@@ -83,6 +83,38 @@ test('a board without a done column has no checkboxes, down to one column', asyn
   await expect(page.getByRole('button', { name: /^Mark/ })).toHaveCount(0);
 });
 
+test('the sub-tasks of a finished task open and close on its card', async ({ newDevice }) => {
+  const { page } = await newDevice();
+  const errors = watchErrors(page);
+  const step = (id: string, title: string) => ({ id, title, done: false });
+  await openWith(page, board([{ title: 'Open', subtasks: [step('a', 'Open step')] }, { title: 'Finished', status: 'done', subtasks: [step('b', 'First step'), step('c', 'Second step')] }]));
+  const steps = page.locator('[data-status=done] .card-steps'), toggle = page.getByRole('button', { name: /sub-tasks done$/ });
+  // Only finished tasks have the button. The others always show the list.
+  await expect(page.getByRole('checkbox', { name: 'Open step' })).toBeVisible();
+  await expect(toggle).toHaveCount(1);
+  await expect(toggle).toHaveText('0/2');
+  await expect(steps).toHaveCount(0);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('checkbox', { name: 'First step' }).click();
+  await expect(toggle).toHaveText('1/2');
+  await expect(page.getByRole('checkbox', { name: 'First step' })).toBeChecked();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await toggle.press('Enter');
+  await expect(steps).toHaveCount(0);
+
+  await toggle.click();
+  await page.reload();
+  await expect(toggle).toHaveText('1/2');
+  await expect(steps).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Move Finished back to To do' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Second step' })).toBeVisible();
+  await expect(toggle).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('the done column shows the newest tasks, and the rest in a pile', async ({ newDevice }) => {
   const { page } = await newDevice();
   const errors = watchErrors(page);

@@ -13,6 +13,8 @@ export default function Board({ project, tasks, readOnly, actions, onOpen }: { p
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ status: Status; index: number } | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
+  // The finished tasks whose sub-tasks are shown. Other cards always show them.
+  const [openSteps, setOpenSteps] = useState<string[]>([]);
   const holdTimer = useRef<number | null>(null);
   const suppressClick = useRef(false);
   useDismiss(menu !== null, () => setMenu(null));
@@ -66,6 +68,8 @@ export default function Board({ project, tasks, readOnly, actions, onOpen }: { p
     const canMove = !readOnly && (project.columns.length > 1 || siblings.length > 1);
     const menuOpen = menu === task.id && canMove;
     const act = (run: () => void) => () => { setMenu(null); run(); };
+    const stepsOpen = openSteps.includes(task.id);
+    const steps = task.subtasks.length > 0 && <ul className="card-steps" onClick={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>{task.subtasks.map(step => <li key={step.id}><label className={step.done ? 'done' : ''}><input type="checkbox" checked={step.done} disabled={readOnly} onChange={e => actions.toggleStep(task, step.id, e.target.checked)}/><span>{step.title}</span></label></li>)}</ul>;
     // Hidden, not removed: a removed card gets no dragend, and would stay away after a cancelled drag.
     return <div className={`task-card-shell ${menuOpen ? 'menu-open' : ''}`} hidden={dropTarget !== null && task.id === draggedId} key={task.id}>
       <div className={`task-card ${finished ? 'is-done' : ''}`} data-task-id={task.id} data-card={task.id} draggable={!readOnly && !window.matchMedia('(pointer: coarse)').matches}
@@ -78,8 +82,9 @@ export default function Board({ project, tasks, readOnly, actions, onOpen }: { p
         onClick={() => { if (suppressClick.current) return; setMenu(null); onOpen(task); }}>
         <div className="task-card-head"><DoneToggle task={task} project={project} busy={actions.toggling.includes(task.id)} readOnly={readOnly} onToggle={() => void actions.toggleDone(task)}/><button type="button" className="task-title">{task.title}</button></div>
         {task.description && <span className="task-description">{task.description}</span>}
-        {task.subtasks.length > 0 && <ul className="card-steps" onClick={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>{task.subtasks.map(step => <li key={step.id}><label className={step.done ? 'done' : ''}><input type="checkbox" checked={step.done} disabled={readOnly} onChange={e => actions.toggleStep(task, step.id, e.target.checked)}/><span>{step.title}</span></label></li>)}</ul>}
-        {(creator || task.due || task.subtasks.length > 0) && <span className="task-meta"><DueDate task={task} finished={finished}/><StepProgress steps={task.subtasks}/>{creator && <span className="avatar" title={`Created by ${creator}`}>{initialsOf(creator)}</span>}</span>}
+        {!finished && steps}
+        {(creator || task.due || task.subtasks.length > 0) && <span className="task-meta"><DueDate task={task} finished={finished}/><StepProgress steps={task.subtasks} open={stepsOpen} onToggle={finished ? () => setOpenSteps(ids => stepsOpen ? ids.filter(id => id !== task.id) : [...ids, task.id]) : undefined}/>{creator && <span className="avatar" title={`Created by ${creator}`}>{initialsOf(creator)}</span>}</span>}
+        {finished && stepsOpen && steps}
       </div>
       {canMove && <button type="button" className="icon-btn menu-btn task-more" aria-label={`Move ${task.title}`} title="Move" aria-expanded={menuOpen} onClick={() => setMenu(menuOpen ? null : task.id)}><MoreHorizontal size={16}/></button>}
       {menuOpen && <div className="pop-menu task-menu" ref={showMenu}>

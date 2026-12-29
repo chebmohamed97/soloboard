@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { CalendarDays, Check, ListTodo, Plus } from 'lucide-react';
+import { CalendarDays, Check, ChevronRight, ListTodo, Plus } from 'lucide-react';
 import { columnById, doneColumn, firstOpen, isFinished } from '../domain/columns';
 import { daysUntil, dueLabel } from '../domain/dates';
 import type { Column, Project, Subtask, Task } from '../domain/types';
@@ -7,10 +7,14 @@ import type { Column, Project, Subtask, Task } from '../domain/types';
 export const isShared = (p?: Project) => !!p && (!p.owned || p.memberCount > 0);
 export const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
 
-export function StepProgress({ steps }: { steps: Subtask[] }) {
+// With onToggle, it is a button that opens and closes the list of sub-tasks.
+export function StepProgress({ steps, open = false, onToggle }: { steps: Subtask[]; open?: boolean; onToggle?: () => void }) {
   if (!steps.length) return null;
   const done = steps.filter(s => s.done).length;
-  return <span className={`step-progress ${done === steps.length ? 'complete' : ''}`} title={`${done} of ${steps.length} sub-tasks done`}><ListTodo size={13}/>{done}/{steps.length}</span>;
+  const className = `step-progress ${done === steps.length ? 'complete' : ''}`, title = `${done} of ${steps.length} sub-tasks done`;
+  const content = <><ListTodo size={13}/>{done}/{steps.length}</>;
+  if (!onToggle) return <span className={className} title={title}>{content}</span>;
+  return <button type="button" className={`${className} steps-toggle`} title={title} aria-label={title} aria-expanded={open} onTouchStart={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onToggle(); }}>{content}<ChevronRight size={13}/></button>;
 }
 
 export function StatusPill({ column }: { column?: Column }) {

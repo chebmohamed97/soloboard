@@ -78,6 +78,11 @@ h1, h2 { font-family: var(--display); font-weight: 700; letter-spacing: -.02em; 
 .status-pill > span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 .step-progress, .due { display: inline-flex; align-items: center; gap: 4px; color: var(--text-3); font-size: .8125rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .step-progress.complete { color: var(--accent-text); }
+.steps-toggle { position: relative; margin: -3px -6px; padding: 3px 6px; border-radius: 6px; }
+.steps-toggle::after { content: ''; position: absolute; inset: -7px -8px; }
+.steps-toggle:hover { background: var(--hover); color: var(--text); }
+.steps-toggle svg:last-child { transition: transform .15s; }
+.steps-toggle[aria-expanded=true] svg:last-child { transform: rotate(90deg); }
 .due.overdue { color: var(--danger); font-weight: 600; }
 .due.today { color: var(--warn); font-weight: 600; }
 .done-toggle { position: relative; flex: none; width: 18px; height: 18px; display: grid; place-items: center; border: 1.5px solid var(--border-strong); border-radius: 50%; color: transparent; transition: background-color .15s, border-color .15s; }

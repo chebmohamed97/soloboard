@@ -33,6 +33,7 @@ Finished tasks add up, so the done column shows only the newest ones, and keeps 
 - The newest 5 are shown. The owner can choose 10, 20 or all of them under **Finished tasks to show** in the editor of the columns. The number belongs to the project, so in a shared project it is the same for everyone.
 - The others are in a pile below, "12 older tasks", which looks the same however many there are. A click spreads them out, and another one stacks them again. It is closed whenever the board is opened. In the list view it is a line instead.
 - A single older task is shown like the others, because a pile would take as much room.
+- The sub-tasks of a finished task are closed whenever the board is opened, and its card shows only how many are done. A click on that number opens the list, where they can be ticked, and another one closes it. Cards in other columns always show the list.
 - The number next to the name of the column counts all finished tasks, and search finds all of them.
 - Which tasks are the newest is a matter of their place, not of dates, so cards can be dragged into and out of the pile. A card dropped on the closed pile becomes the first one in it.
 - The stored order is the same as in every other column, with the newest task at the end. Only showing it turns it around, for people and for agents.
