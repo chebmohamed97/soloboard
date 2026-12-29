@@ -20,7 +20,7 @@ Confirmed on 2026-12-27:
 3. **There is no way around a lost key**: no reset by email, and no copy of the key on the server.
 4. **The key is separate from the sign-in password.** Keycloak receives that password, and people who use Google have none.
 5. **Shared projects are encrypted in another way**, each with its own key. See [Shared projects](#shared-projects).
-6. **Existing online data is deleted, not converted.** The app is in development, see [AGENTS.md](AGENTS.md). Tasks in browsers are kept and uploaded again, encrypted.
+6. **Existing online data is deleted, not converted.** The app is in development, see [AGENTS.md](../AGENTS.md). Tasks in browsers are kept and uploaded again, encrypted.
 
 ## What is protected
 

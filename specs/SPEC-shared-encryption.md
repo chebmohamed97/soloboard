@@ -25,7 +25,7 @@ Confirmed on 2026-12-28, and 1, 2, 4, 7 and 9 changed on 2026-12-29:
 7. **Removing a member does not change the project key.**
 8. **People with an encryption key get their project keys back with it.** See [Getting the key back](#getting-the-key-back).
 9. **Agents cannot share a project, invite or join.** Apart from that, agents work in shared projects as before, with no extra switch for the owner: the server passes on what they read and write, and does not store or log it. See [Agents](#agents).
-10. **Existing shared projects are deleted from the server, not converted**, as [AGENTS.md](AGENTS.md) allows. Whoever wants to keep one uses **Stop sharing** before the update.
+10. **Existing shared projects are deleted from the server, not converted**, as [AGENTS.md](../AGENTS.md) allows. Whoever wants to keep one uses **Stop sharing** before the update.
 
 ## What is protected
 

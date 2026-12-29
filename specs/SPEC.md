@@ -102,4 +102,4 @@ Sharing is per project. The owner invites people by email address, to edit the t
 - Live push updates
 - Advanced issue-tracker features such as sprint planning, custom fields, or reporting
 
-The architecture is described in [AGENTS.md](AGENTS.md), and running the app in [README.md](README.md).
+The architecture is described in [AGENTS.md](../AGENTS.md), and running the app in [README.md](../README.md).

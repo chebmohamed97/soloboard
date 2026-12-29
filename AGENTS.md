@@ -20,13 +20,13 @@ This covers existing server data and availability only. Security, access checks,
 
 ## Where things are documented
 
-- `SPEC.md`: product behaviour and design decisions. Read it before changing what the app does, and keep those decisions there, not in this file.
+- `specs/SPEC.md`: product behaviour and design decisions. Read it before changing what the app does, and keep those decisions there, not in this file.
 - `README.md`: running the app locally, and security notes.
-- `SPEC-offline-first.md`: how personal tasks are stored in the browser, backed up, synced and shared. It takes precedence over `SPEC.md` where they differ.
-- `SPEC-custom-columns.md`: the columns of a project. It takes precedence over both where they differ.
-- `SPEC-encryption.md`: end-to-end encryption of backups and synced copies, and the encryption key. It takes precedence over the others where they differ. Its phase 4 is not built yet.
-- `SPEC-shared-encryption.md`: encryption of shared projects, invite links, and the roles of members. It takes precedence over the others where they differ.
-- `SPEC-mcp.md`: how people's agents use the app over MCP, and what they may do. It takes precedence over the others where they differ. Its phase 6 is not built yet.
+- `specs/SPEC-offline-first.md`: how personal tasks are stored in the browser, backed up, synced and shared. It takes precedence over `specs/SPEC.md` where they differ.
+- `specs/SPEC-custom-columns.md`: the columns of a project. It takes precedence over both where they differ.
+- `specs/SPEC-encryption.md`: end-to-end encryption of backups and synced copies, and the encryption key. It takes precedence over the others where they differ. Its phase 4 is not built yet.
+- `specs/SPEC-shared-encryption.md`: encryption of shared projects, invite links, and the roles of members. It takes precedence over the others where they differ.
+- `specs/SPEC-mcp.md`: how people's agents use the app over MCP, and what they may do. It takes precedence over the others where they differ. Its phase 6 is not built yet.
 
 ## Architecture
 
@@ -39,6 +39,7 @@ This covers existing server data and availability only. Security, access checks,
 | `backend/gen/`, `frontend/src/gen/` | Generated code, kept in the application that uses it |
 | `e2e/` | Browser tests and the isolated test stack |
 | `infra/` | Envoy, public Caddy proxy, and Keycloak configuration |
+| `specs/` | Product behaviour and design decisions |
 
 - Frontend and backend are separate applications in one repo. They share only what is in `shared/`, never implementation code.
 - `frontend/src/` is grouped by concept, not by kind of file. Put new code in the folder of the concept it belongs to, with its tests next to it:

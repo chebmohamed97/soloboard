@@ -36,7 +36,7 @@ docker compose down
 
 - Projects and tasks stored in the browser, usable without an account. After the first visit, the app also opens without a connection.
 - Export to a file and import from one, with a preview and undo.
-- Agents such as Claude Code can read chosen projects over MCP while SoloBoard is open, without an account. As far as you allow it, they can also work on your notes, change tasks, and create, change, delete and share projects. See [SPEC-mcp.md](SPEC-mcp.md).
+- Agents such as Claude Code can read chosen projects over MCP while SoloBoard is open, without an account. As far as you allow it, they can also work on your notes, change tasks, and create, change, delete and share projects. See [SPEC-mcp.md](specs/SPEC-mcp.md).
 - Private notes next to the projects: a title and plain text, at normal size or filling the page.
 - Optional sync between devices with daily online backups, off until you turn it on.
 - Persistent project navigation with create, rename, and confirmed delete flows.
@@ -62,7 +62,7 @@ Backups and synced copies are end-to-end encrypted: the browser encrypts them be
 
 The first device creates an **encryption key** that every other device needs once. Phones can scan it from **Add a device** on the Data page. Nobody can recover a lost key: any device in use can show it again, but without one the online tasks have to be deleted. If somebody else may have seen the key, or a device is lost, **Change** on the Data page replaces it, encrypts what is online again, and can sign out the other devices.
 
-The full design is in [SPEC-offline-first.md](SPEC-offline-first.md) and [SPEC-encryption.md](SPEC-encryption.md).
+The full design is in [SPEC-offline-first.md](specs/SPEC-offline-first.md) and [SPEC-encryption.md](specs/SPEC-encryption.md).
 
 ## Shared projects
 
@@ -80,7 +80,7 @@ The owner opens **Share** on a project and enters an email address. The app show
 
 Changes by others appear within about 20 seconds, or when you return to the tab. If two people edit the same field, the second save is stopped with a notice.
 
-The full design is in [SPEC-shared-encryption.md](SPEC-shared-encryption.md).
+The full design is in [SPEC-shared-encryption.md](specs/SPEC-shared-encryption.md).
 
 Run the backend access tests against an empty, disposable database with `TEST_DATABASE_URL=postgres://... go test ./...` in `backend/`.
 
