@@ -132,7 +132,7 @@ test('the done column shows the newest tasks, and the rest in a pile', async ({ 
   await expect(column(page, 'done')).toHaveText(['New', 'D6', 'D5', 'D4', 'D3', 'D2', 'D1']);
 
   // Up and down are as on the screen, also across the edge of the pile.
-  await page.getByRole('button', { name: 'Move D2', exact: true }).click();
+  await page.getByRole('button', { name: 'Task actions for D2', exact: true }).click();
   await page.getByRole('button', { name: 'Move up' }).click();
   await expect(column(page, 'done')).toHaveText(['New', 'D6', 'D5', 'D4', 'D2', 'D3', 'D1']);
   const task = (title: string) => page.locator('.task-card', { hasText: title });

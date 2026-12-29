@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, MoreHorizontal } from 'lucide-react';
+import { ArrowDown, ArrowUp, MoreHorizontal, Trash2 } from 'lucide-react';
 import { asShown, isFinished, splitPile } from '../domain/columns';
 import { pause } from '../store/online';
 import { DoneToggle, DueDate, initialsOf, isShared, QuickAdd, StepProgress } from '../tasks/tasks';
@@ -65,8 +65,7 @@ export default function Board({ project, tasks, readOnly, actions, onOpen }: { p
     const position = siblings.findIndex(item => item.id === task.id);
     const creator = isShared(project) ? task.createdBy : '';
     const finished = isFinished(project, task.status);
-    const canMove = !readOnly && (project.columns.length > 1 || siblings.length > 1);
-    const menuOpen = menu === task.id && canMove;
+    const menuOpen = menu === task.id && !readOnly;
     const act = (run: () => void) => () => { setMenu(null); run(); };
     const stepsOpen = openSteps.includes(task.id);
     const steps = task.subtasks.length > 0 && <ul className="card-steps" onClick={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>{task.subtasks.map(step => <li key={step.id}><label className={step.done ? 'done' : ''}><input type="checkbox" checked={step.done} disabled={readOnly} onChange={e => actions.toggleStep(task, step.id, e.target.checked)}/><span>{step.title}</span></label></li>)}</ul>;
@@ -86,11 +85,13 @@ export default function Board({ project, tasks, readOnly, actions, onOpen }: { p
         {(creator || task.due || task.subtasks.length > 0) && <span className="task-meta"><DueDate task={task} finished={finished}/><StepProgress steps={task.subtasks} open={stepsOpen} onToggle={finished ? () => setOpenSteps(ids => stepsOpen ? ids.filter(id => id !== task.id) : [...ids, task.id]) : undefined}/>{creator && <span className="avatar" title={`Created by ${creator}`}>{initialsOf(creator)}</span>}</span>}
         {finished && stepsOpen && steps}
       </div>
-      {canMove && <button type="button" className="icon-btn menu-btn task-more" aria-label={`Move ${task.title}`} title="Move" aria-expanded={menuOpen} onClick={() => setMenu(menuOpen ? null : task.id)}><MoreHorizontal size={16}/></button>}
+      {!readOnly && <button type="button" className="icon-btn menu-btn task-more" aria-label={`Task actions for ${task.title}`} title="Task actions" aria-expanded={menuOpen} onClick={() => setMenu(menuOpen ? null : task.id)}><MoreHorizontal size={16}/></button>}
       {menuOpen && <div className="pop-menu task-menu" ref={showMenu}>
         {project.columns.length > 1 && <strong>Move to</strong>}
         {project.columns.filter(column => column.id !== task.status).map(column => <button key={column.id} className={`color-${column.color}`} onClick={act(() => drop(task.id, column.id, column.done ? 0 : Infinity))}><i className="status-dot"/><span>{column.name}</span></button>)}
         {siblings.length > 1 && <>{project.columns.length > 1 && <hr/>}<button disabled={position === 0} onClick={act(() => drop(task.id, task.status, position - 1))}><ArrowUp size={14}/>Move up</button><button disabled={position === siblings.length - 1} onClick={act(() => drop(task.id, task.status, position + 1))}><ArrowDown size={14}/>Move down</button></>}
+        {(project.columns.length > 1 || siblings.length > 1) && <hr/>}
+        <button className="danger-text" onClick={act(() => actions.askToDelete(task))}><Trash2 size={14}/>Delete</button>
       </div>}
     </div>;
   };

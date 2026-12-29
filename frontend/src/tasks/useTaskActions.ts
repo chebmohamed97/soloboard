@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { asShown, doneColumn, firstOpen } from '../domain/columns';
-import { createTask, isConflict, isViewOnly, placeTask, saveSteps, setStatus, steps } from '../store';
+import { createTask, deleteTask, isConflict, isViewOnly, placeTask, saveSteps, setStatus, steps } from '../store';
 import { byOrder } from '../store/edits';
+import type { Confirmation } from '../ui/Modal';
 import type { Project, Status, Task } from '../domain/types';
 
 export type Report = {
@@ -11,8 +12,14 @@ export type Report = {
   toast: (label: string, restore?: () => void) => void;
 };
 
+export const confirmDelete = (onConfirm: () => void): Confirmation => ({ title: 'Delete this task?', body: 'You can undo this for five seconds.', action: 'Delete task', onConfirm });
+export async function deleteWithUndo(task: Task, report: Report) {
+  const deletion = await deleteTask(task);
+  report.toast('Task deleted', () => void deletion.undo().catch(error => report.error(error, 'Undo failed. The deletion window may have expired.')));
+}
+
 // Changes made directly in a list or on the board, outside the task dialog.
-export function useTaskActions(projects: Project[], tasks: Task[], report: Report) {
+export function useTaskActions(projects: Project[], tasks: Task[], report: Report, onConfirm: (confirmation: Confirmation) => void) {
   const latest = useRef(tasks);
   latest.current = tasks;
   // Tasks being ticked off, until that is saved.
@@ -59,6 +66,16 @@ export function useTaskActions(projects: Project[], tasks: Task[], report: Repor
 
   const quickAdd = async (projectId: string, status: Status, title: string) => { await createTask({ title, description: '', due: '', status, subtasks: [], projectId }); };
 
-  return { toggling, place, toggleDone, toggleStep, quickAdd };
+  const remove = async (id: string): Promise<void> => {
+    // It can have changed, or be gone, since the menu was opened.
+    const task = latest.current.find(t => t.id === id);
+    if (!task) return;
+    report.clear();
+    try { await deleteWithUndo(task, report); }
+    catch (error) { failed(error, 'Task could not be deleted. Try again.', () => void remove(id)); }
+  };
+  const askToDelete = (task: Task) => onConfirm(confirmDelete(() => void remove(task.id)));
+
+  return { toggling, askToDelete, place, toggleDone, toggleStep, quickAdd };
 }
 export type TaskActions = ReturnType<typeof useTaskActions>;

@@ -100,7 +100,7 @@ export default function App() {
   });
   const editor = useTaskEditor({ board, isReadOnly, report, onConfirm: setConfirmation, onDeleteFinished: askToDeleteFinished });
   const notes = useNoteEditor({ page, report, onConfirm: setConfirmation, onDeleteFinished: askToDeleteFinished });
-  const actions = useTaskActions(projects, tasks, report);
+  const actions = useTaskActions(projects, tasks, report, setConfirmation);
   const importer = useImporter(showToast);
   const syncSetup = useSyncSetup({
     onToast: showToast,

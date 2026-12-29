@@ -39,6 +39,7 @@ Each project has its own columns. A new one starts with To do, In progress, Wait
 - A new task goes to the bottom of the first open column, or of the column it is added from.
 - The done column is the other way around: the task finished last is on top, and older ones are in a pile below the newest. See [SPEC-custom-columns.md](SPEC-custom-columns.md#finished-tasks).
 - Cards can be dragged between columns and within one, and the order is saved. A card can be dropped on a column or anywhere below it, and a placeholder shows where it will land. Dropped anywhere else, it stays where it was.
+- The menu of a card moves it to another column, or up and down, and deletes the task. On touch screens, holding the card opens it too. It is not there in projects that can only be viewed.
 - The status menu in the task dialog moves a card without dragging. A card moved without a position goes to the bottom, or to the top of the done column.
 
 ### Moving a task to another project

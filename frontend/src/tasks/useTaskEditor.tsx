@@ -4,12 +4,12 @@ import { mergeTask } from '../domain/merge';
 import type { Confirmation } from '../ui/Modal';
 import UnsavedChanges, { useUnsavedWarning } from '../ui/UnsavedChanges';
 import { explain, failureText, isStorageFailure, StorageActions } from '../backup/StorageNotice';
-import { createTask, deleteTask, getTask, isConflict, isViewOnly, moveToProject, saveSteps, steps, TwoCopies, updateTask, useLocal, type useBoard } from '../store';
+import { createTask, getTask, isConflict, isViewOnly, moveToProject, saveSteps, steps, TwoCopies, updateTask, useLocal, type useBoard } from '../store';
 import { limits } from '../store/schema';
 import TaskDialog, { subtaskLimit, withDraft } from './TaskDialog';
 import { isShared } from './tasks';
 import type { Project, Subtask, Task, TaskForm } from '../domain/types';
-import type { Report } from './useTaskActions';
+import { confirmDelete, deleteWithUndo, type Report } from './useTaskActions';
 
 const emptyForm: TaskForm = { title: '', description: '', due: '', status: '', subtasks: [] };
 const formOf = (task: Task): TaskForm => ({ title: task.title, description: task.description, due: task.due || '', status: task.status, subtasks: task.subtasks });
@@ -209,9 +209,8 @@ export function useTaskEditor({ board: { projects, tasks, pending }, isReadOnly,
   const remove = async (task: Task) => {
     report.clear();
     try {
-      const deletion = await deleteTask(task);
+      await deleteWithUndo(task, report);
       setModal(null);
-      report.toast('Task deleted', () => void deletion.undo().catch(error => report.error(error, 'Undo failed. The deletion window may have expired.')));
     } catch (error) { if (isStorageFailure(error)) setNotStored(true); else setNotice(explain(error, 'Task could not be deleted. Try again.')); }
   };
 
@@ -224,7 +223,7 @@ export function useTaskEditor({ board: { projects, tasks, pending }, isReadOnly,
       notice={notStored && failure ? <>{failureText(failure)} Your edits are still here. <span className="modal-notice-actions"><StorageActions keep={modal === 'new' ? undefined : modal.id} onDeleteFinished={onDeleteFinished}/></span></> : notice || dirty && home?.viewOnly && viewOnlyNotice || destination && isShared(destination) && `Everyone in “${destination.name}” will be able to read this task.` || damaged && 'This task is damaged, so it cannot be read or edited. You can still delete it.'}
       dirty={dirty} busy={busy} onSave={() => void save()} onClose={() => { if (dirty) setConfirmClose(true); else close(); }}
       onReset={() => { if (modal !== 'new') openEdit(modal); }}
-      onDelete={() => { if (modal !== 'new') onConfirm({ title: 'Delete this task?', body: 'You can undo this for five seconds.', action: 'Delete task', onConfirm: () => void remove(modal) }); }}/>}
+      onDelete={() => { if (modal !== 'new') onConfirm(confirmDelete(() => void remove(modal))); }}/>}
     {modal && confirmClose && <UnsavedChanges kind="task" canSave={!!form.title.trim()} onDiscard={close} onKeep={() => setConfirmClose(false)} onSave={() => { setConfirmClose(false); void save(); }}/>}
   </>;
   return { openNew, openEdit, element, projectId: (modal && home?.id) || '' };

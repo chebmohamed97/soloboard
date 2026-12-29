@@ -56,7 +56,7 @@ test('tasks are kept across a reload, with their order and details', async ({ ne
   await page.getByRole('button', { name: 'Create task' }).click();
   await expect(card(page, 'Detailed')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Move Gamma' }).click();
+  await page.getByRole('button', { name: 'Task actions for Gamma' }).click();
   await page.getByRole('button', { name: 'Move up' }).click();
   await expect(column(page, 'todo')).toHaveText(['Alpha', 'Gamma', 'Beta', 'Detailed']);
   await page.locator('.task-card', { hasText: 'Alpha' }).dragTo(page.locator('[data-status=progress]'));
@@ -71,6 +71,25 @@ test('tasks are kept across a reload, with their order and details', async ({ ne
   const task = (await storedData(page)).tasks.find(t => t.title === 'Detailed')!;
   expect(task).toMatchObject({ description: 'Some detail', due: expect.stringMatching(/^\d{4}-/) });
   expect(task.subtasks.map(step => [step.title, step.done])).toEqual([['one', true], ['two', false]]);
+});
+
+test('a task is deleted from its menu on the board, and can be brought back', async ({ newDevice }) => {
+  const { page } = await newDevice();
+  await createProject(page, 'Website');
+  await createTask(page, 'Alpha');
+  await createTask(page, 'Beta');
+  const remove = async () => {
+    await page.getByRole('button', { name: 'Task actions for Alpha' }).click();
+    await page.locator('.task-menu').getByRole('button', { name: 'Delete' }).click();
+  };
+  await remove();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+  await expect(column(page, 'todo')).toHaveText(['Alpha', 'Beta']);
+  await remove();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete task' }).click();
+  await expect(column(page, 'todo')).toHaveText(['Beta']);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(column(page, 'todo')).toHaveText(['Alpha', 'Beta']);
 });
 
 test('tasks typed quickly one after another are all kept, also when one cannot be saved', async ({ newDevice }) => {
