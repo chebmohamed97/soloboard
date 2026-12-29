@@ -1,0 +1,130 @@
+package main
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	pb "github.com/soloboard/soloboard/backend/gen/soloboard/v1"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+func TestUserLimiter(t *testing.T) {
+	l, now := newUserLimiter(requestsPerSecond, requestBurst), time.Now()
+	for i := 0; i < requestBurst; i++ {
+		if !l.allow("a", now) {
+			t.Fatalf("request %d refused within the burst", i)
+		}
+	}
+	if l.allow("a", now) {
+		t.Error("request beyond the burst allowed")
+	}
+	if !l.allow("b", now) {
+		t.Error("one user's requests limited another")
+	}
+	if !l.allow("a", now.Add(time.Second)) {
+		t.Error("limit did not recover")
+	}
+	l.allow("b", now.Add(time.Hour))
+	if len(l.users) != 1 {
+		t.Errorf("idle users kept: %d", len(l.users))
+	}
+}
+
+func TestCallLimits(t *testing.T) {
+	l, now := newCallLimits(), time.Now()
+	uploads := []string{pb.SoloBoard_PutSyncedCopy_FullMethodName, pb.SoloBoard_ReplaceDocument_FullMethodName, pb.SoloBoard_ShareLocalProject_FullMethodName}
+	for i := 0; i < uploadBurst; i++ {
+		if !l.allow("a", uploads[i%len(uploads)], now) {
+			t.Fatalf("upload %d refused within the burst", i)
+		}
+	}
+	for _, method := range uploads {
+		if l.allow("a", method, now) {
+			t.Errorf("%s allowed beyond the burst", method)
+		}
+	}
+	if !l.allow("a", pb.SoloBoard_GetSyncedCopy_FullMethodName, now) {
+		t.Error("uploads limited another call")
+	}
+	// Two devices that each send a change every two seconds, for ten minutes.
+	for i := 1; i <= 600; i++ {
+		if !l.allow("b", pb.SoloBoard_PutSyncedCopy_FullMethodName, now.Add(time.Duration(i)*time.Second)) {
+			t.Fatalf("steady syncing refused after %d seconds", i)
+		}
+	}
+}
+
+func TestExhaustedSaysWhy(t *testing.T) {
+	details := status.Convert(exhausted(reasonProjectLimit, "full")).Details()
+	if len(details) != 1 {
+		t.Fatalf("got %v", details)
+	}
+	if info, ok := details[0].(*errdetails.ErrorInfo); !ok || info.Reason != "PROJECT_LIMIT" || info.Domain != "soloboard" {
+		t.Errorf("got %v", details[0])
+	}
+}
+
+func TestInternalHidesDetails(t *testing.T) {
+	err := internal(errors.New("relation secret_table does not exist"))
+	if status.Code(err) != codes.Internal || strings.Contains(err.Error(), "secret_table") {
+		t.Errorf("got %v", err)
+	}
+}
+
+// Needs the same disposable database as TestSharing.
+func TestQuotas(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL is not set")
+	}
+	db, err := sql.Open("pgx", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err = migrate(context.Background(), db); err != nil {
+		t.Fatal(err)
+	}
+	s, id := &server{db: db}, "quota-"+newID()
+	ctx := context.WithValue(context.Background(), identityKey{}, identity{id: id})
+	want := func(what string, err error, code codes.Code) {
+		t.Helper()
+		if status.Code(err) != code {
+			t.Errorf("%s: got %v, want %v", what, err, code)
+		}
+	}
+	exec := func(query string, args ...any) {
+		t.Helper()
+		if _, err := db.Exec(query, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`INSERT INTO accounts(id,key_id) VALUES($1,$2)`, id, testKey)
+	exec(insertProject+`$1,'home','#7c79c9'`, id)
+	create := func(size int) error {
+		_, err := s.CreateTask(ctx, &pb.CreateTaskRequest{ProjectId: "home", Content: document(size), KeyId: testKey})
+		return err
+	}
+	want("largest content", create(maxTaskContent), codes.OK)
+	want("larger content", create(maxTaskContent+1), codes.ResourceExhausted)
+	_, err = s.ShareLocalProject(ctx, emptyProject(strings.Repeat("x", maxProjectContent)))
+	want("long names", err, codes.ResourceExhausted)
+
+	exec(`INSERT INTO tasks(id,owner_id,project_id,content,column_id) SELECT $1||g,$1,'home','SBE1','todo' FROM generate_series(1,$2::int) g`, id, maxActiveTasks-1)
+	want("task over the project limit", create(20), codes.ResourceExhausted)
+	exec(`UPDATE tasks SET deleted_at=now() WHERE owner_id=$1`, id)
+	want("task after deleting", create(20), codes.OK)
+	exec(`INSERT INTO tasks(id,owner_id,project_id,content,column_id,deleted_at) SELECT $1||'d'||g,$1,'home','SBE1','todo',now() FROM generate_series(1,$2::int) g`, id, maxTotalTasks)
+	want("task over the total limit", create(20), codes.ResourceExhausted)
+
+	exec(insertProject+`$1,'p'||g,'#000' FROM generate_series(1,$2::int) g`, id, maxActiveProjects)
+	_, err = s.board(ctx, "x")
+	want("project over the limit", err, codes.ResourceExhausted)
+}

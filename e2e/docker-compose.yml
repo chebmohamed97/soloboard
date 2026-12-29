@@ -1,0 +1,137 @@
+# Isolated end-to-end stack. It must never share anything with the real one:
+# own project name, no named volumes, no public address, no Google, ports on 127.0.0.1.
+# Every credential in this file is a throwaway for tests only.
+# Start it with `bun run up`, which also generates the realm file.
+# Ports are repeated in helpers/env.ts.
+#
+# Two tests run at the same time. Each runner has its own envoy, backend and
+# database. The heavy parts are shared.
+name: sbtest-soloboard
+
+services:
+  postgres:
+    image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    mem_limit: 256m
+    environment:
+      POSTGRES_DB: soloboard
+      POSTGRES_USER: soloboard
+      POSTGRES_PASSWORD: test-only-postgres
+    ports:
+      - "127.0.0.1:18432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    configs:
+      - source: databases
+        target: /docker-entrypoint-initdb.d/databases.sql
+    healthcheck:
+      # Over TCP, because the temporary server of the first start only has a socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U soloboard -d soloboard"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  # Receives every email Keycloak sends. Nothing leaves this machine.
+  mailpit:
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    mem_limit: 128m
+    ports:
+      - "127.0.0.1:18425:8025"
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+    mem_limit: 1100m
+    # The same mode and heap as the real stack.
+    command: ["start", "--db=dev-file", "--cache=local", "--http-enabled=true", "--import-realm", "--http-relative-path=/auth", "--hostname-strict=false"]
+    environment:
+      JAVA_OPTS_KC_HEAP: -Xms64m -Xmx384m
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: test-only-admin
+    volumes:
+      - ./.generated/realm.json:/opt/keycloak/data/import/realm.json:ro
+    ports:
+      - "127.0.0.1:18490:8080"
+    healthcheck:
+      # Asks for the realm itself, so that healthy means the import is done.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /auth/realms/soloboard HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3; read -r line <&3; [[ $$line == *' 200 '* ]]"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+
+  # Run by `bun run up`, once Keycloak answers.
+  keycloak-config:
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+    profiles: [setup]
+    entrypoint: ["/bin/sh", "/opt/keycloak/configure-realm.sh"]
+    environment:
+      KEYCLOAK_ADMIN_USERNAME: admin
+      KEYCLOAK_ADMIN_PASSWORD: test-only-admin
+      KEYCLOAK_BACKEND_SECRET: test-only-backend
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_FROM: soloboard@example.test
+    volumes:
+      - ../infra/keycloak/configure-realm.sh:/opt/keycloak/configure-realm.sh:ro
+
+  # Shares the network of its envoy. Stopping a backend then leaves the network of
+  # this machine alone, whose changes make Chromium drop running requests.
+  backend: &backend
+    build:
+      # SBTEST_BACKEND_CONTEXT builds another copy of the source, for example
+      # while the working tree does not compile.
+      context: ${SBTEST_BACKEND_CONTEXT:-..}/backend
+    mem_limit: 256m
+    network_mode: service:envoy
+    environment: &backend-environment
+      DATABASE_URL: postgres://soloboard:test-only-postgres@postgres:5432/soloboard?sslmode=disable
+      GRPC_ADDR: :50051
+      MCP_ADDR: :50052
+      # Tokens name the address the browser used; the keys are fetched inside the network.
+      OIDC_ISSUER: http://keycloak:8080/auth/realms/soloboard
+      OIDC_EXPECTED_ISSUER: http://localhost:18490/auth/realms/soloboard
+      OIDC_CLIENT_ID: soloboard-web
+      KEYCLOAK_BACKEND_SECRET: test-only-backend
+    healthcheck:
+      test: ["CMD", "/soloboard", "healthcheck"]
+      interval: 2s
+      timeout: 1s
+      start_period: 5s
+      retries: 20
+    depends_on: &backend-needs
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      envoy:
+        condition: service_started
+
+  backend1:
+    <<: *backend
+    network_mode: service:envoy1
+    environment:
+      <<: *backend-environment
+      DATABASE_URL: postgres://soloboard:test-only-postgres@postgres:5432/soloboard1?sslmode=disable
+    depends_on:
+      <<: *backend-needs
+      envoy1:
+        condition: service_started
+
+  envoy: &envoy
+    image: envoyproxy/envoy:v1.39.6@sha256:1fde8efee875e4e4f6a39a90fe49d9338e1caacce5762034ef9fb4bbb9ad6aed
+    mem_limit: 256m
+    command: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warning", "--concurrency", "1"]
+    volumes:
+      - ../infra/envoy.yaml:/etc/envoy/envoy.yaml:ro
+    extra_hosts: ["backend:127.0.0.1"]
+    ports:
+      - "127.0.0.1:18481:8080"
+      - "127.0.0.1:18452:50052"
+
+  envoy1:
+    <<: *envoy
+    ports:
+      - "127.0.0.1:18482:8080"
+      - "127.0.0.1:18453:50052"
+
+configs:
+  databases:
+    content: CREATE DATABASE soloboard1;

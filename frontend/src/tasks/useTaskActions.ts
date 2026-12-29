@@ -1,0 +1,62 @@
+import { useRef, useState } from 'react';
+import { doneColumn, firstOpen } from '../domain/columns';
+import { createTask, isConflict, isViewOnly, placeTask, saveSteps, setStatus, steps } from '../store';
+import { byOrder } from '../store/edits';
+import type { Project, Status, Task } from '../domain/types';
+
+export type Report = {
+  clear: () => void;
+  // A failure to store something is shown by StorageNotice instead of this message.
+  error: (error: unknown, message: string, retry?: () => void) => void;
+  toast: (label: string, restore?: () => void) => void;
+};
+
+// Changes made directly in a list or on the board, outside the task dialog.
+export function useTaskActions(projects: Project[], tasks: Task[], report: Report) {
+  const latest = useRef(tasks);
+  latest.current = tasks;
+  // Tasks being ticked off, until that is saved.
+  const [toggling, setToggling] = useState<string[]>([]);
+  const columnOf = (task: Task, status: Status) => latest.current.filter(t => t.projectId === task.projectId && t.status === status).sort(byOrder);
+
+  // Trying again cannot help once a column is gone. The board shows the current ones by then.
+  const failed = (error: unknown, message: string, retry: () => void) => isConflict(error) ? report.error(error, 'This was changed somewhere else, so your change was not made.')
+    : isViewOnly(error) ? report.error(error, 'You can only view this project now, so your change was not made.') : report.error(error, message, retry);
+
+  // index counts the tasks in the column without this one.
+  const place = async (id: string, status: Status, index: number): Promise<void> => {
+    const task = latest.current.find(t => t.id === id);
+    if (!task) return;
+    report.clear();
+    const ids = columnOf(task, status).map(t => t.id).filter(other => other !== id);
+    ids.splice(Math.max(0, Math.min(index, ids.length)), 0, id);
+    try { await placeTask(task, status, ids); }
+    catch (error) { failed(error, 'Task order could not be saved. Try again.', () => void place(id, status, index)); }
+  };
+
+  const toggleDone = async (task: Task) => {
+    const project = projects.find(p => p.id === task.projectId), done = project && doneColumn(project);
+    if (!project || !done || toggling.includes(task.id)) return;
+    const open = firstOpen(project);
+    const from = task.status;
+    const index = columnOf(task, from).findIndex(t => t.id === task.id);
+    report.clear();
+    setToggling(current => [...current, task.id]);
+    try {
+      await setStatus(task, from === done.id ? open.id : done.id);
+      report.toast(from === done.id ? `Moved back to ${open.name}` : 'Task done', () => void place(task.id, from, index));
+    } catch (error) { failed(error, 'Task could not be updated.', () => void toggleDone(task)); }
+    setToggling(current => current.filter(id => id !== task.id));
+  };
+
+  const toggleStep = (task: Task, stepId: string, done: boolean) => {
+    const notSaved = (error: unknown) => { if (isViewOnly(error)) steps.forget(task.id); failed(error, 'Sub-task could not be saved.', () => { report.clear(); steps.send(task.id).catch(notSaved); }); };
+    report.clear();
+    saveSteps(task, task.subtasks.map(s => s.id === stepId ? { ...s, done } : s)).catch(notSaved);
+  };
+
+  const quickAdd = async (projectId: string, status: Status, title: string) => { await createTask({ title, description: '', due: '', status, subtasks: [], projectId }); };
+
+  return { toggling, place, toggleDone, toggleStep, quickAdd };
+}
+export type TaskActions = ReturnType<typeof useTaskActions>;

@@ -1,0 +1,85 @@
+import { useRef, useState } from 'react';
+import { CalendarDays, Check, ListTodo, Plus } from 'lucide-react';
+import { columnById, doneColumn, firstOpen, isFinished } from '../domain/columns';
+import { daysUntil, dueLabel } from '../domain/dates';
+import type { Column, Project, Subtask, Task } from '../domain/types';
+
+export const isShared = (p?: Project) => !!p && (!p.owned || p.memberCount > 0);
+export const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+
+export function StepProgress({ steps }: { steps: Subtask[] }) {
+  if (!steps.length) return null;
+  const done = steps.filter(s => s.done).length;
+  return <span className={`step-progress ${done === steps.length ? 'complete' : ''}`} title={`${done} of ${steps.length} sub-tasks done`}><ListTodo size={13}/>{done}/{steps.length}</span>;
+}
+
+export function StatusPill({ column }: { column?: Column }) {
+  return column && <span className={`status-pill color-${column.color}`} title={column.name}><i className="status-dot"/><span>{column.name}</span></span>;
+}
+
+export function DueDate({ task, finished }: { task: Task; finished: boolean }) {
+  if (!task.due) return null;
+  const days = daysUntil(task.due);
+  const tone = finished ? '' : days < 0 ? 'overdue' : days === 0 ? 'today' : '';
+  return <span className={`due ${tone}`}><CalendarDays size={13}/>{tone === 'overdue' && 'Overdue · '}{dueLabel(task.due)}</span>;
+}
+
+// A board without a done column has nothing to tick.
+export function DoneToggle({ task, project, busy, readOnly = false, onToggle }: { task: Task; project: Project; busy: boolean; readOnly?: boolean; onToggle: () => void }) {
+  if (!doneColumn(project)) return null;
+  const done = isFinished(project, task.status), open = firstOpen(project).name;
+  return <button type="button" className={`done-toggle ${done !== busy ? 'checked' : ''}`} disabled={busy || readOnly} title={done ? `Move back to ${open}` : 'Mark as done'} aria-label={done ? `Move ${task.title} back to ${open}` : `Mark ${task.title} as done`} onClick={e => { e.stopPropagation(); onToggle(); }}><Check size={12} strokeWidth={3}/></button>;
+}
+
+// One task on one line, used wherever tasks are listed outside the board.
+export function TaskRow({ task, project, showProject = false, showStatus = true, busy, readOnly, onOpen, onToggle }: { task: Task; project: Project; showProject?: boolean; showStatus?: boolean; busy: boolean; readOnly?: boolean; onOpen: () => void; onToggle: () => void }) {
+  const finished = isFinished(project, task.status);
+  return <li className={`task-row ${finished ? 'is-done' : ''}`} data-card={task.id}>
+    <DoneToggle task={task} project={project} busy={busy} readOnly={readOnly} onToggle={onToggle}/>
+    <button type="button" className="task-row-main" onClick={onOpen}>
+      <span className="task-row-copy"><span className="task-row-title">{task.title}</span>{task.description && <span className="task-row-description">{task.description}</span>}</span>
+      <span className="task-row-meta"><StepProgress steps={task.subtasks}/><DueDate task={task} finished={finished}/>{showProject && <span className="task-row-project"><i className="project-dot" style={{ background: project.color }}/><span>{project.name}</span></span>}{showStatus && <StatusPill column={columnById(project, task.status)}/>}</span>
+    </button>
+  </li>;
+}
+
+// Adds tasks by title alone. Stays open after Enter so several can be typed in a row.
+export function QuickAdd({ label, onAdd }: { label: string; onAdd: (title: string) => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [failed, setFailed] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  // Titles still to be saved, in order, so that the next one can be typed meanwhile.
+  const waiting = useRef<string[]>([]);
+  const saving = useRef(false);
+  // What was being typed when an earlier title failed and took its place in the field.
+  const draft = useRef('');
+  const save = async () => {
+    if (saving.current) return;
+    saving.current = true; setFailed(false);
+    while (waiting.current.length) {
+      const next = waiting.current.shift()!;
+      try { await onAdd(next); }
+      catch {
+        draft.current = input.current?.value ?? '';
+        setTitle(next); setFailed(true); setOpen(true);
+        break;
+      }
+    }
+    saving.current = false;
+  };
+  const add = () => {
+    if (!title.trim()) return;
+    if (failed) waiting.current.unshift(title.trim()); else waiting.current.push(title.trim());
+    setTitle(draft.current); draft.current = '';
+    input.current?.focus();
+    void save();
+  };
+  const close = () => { setTitle(''); draft.current = ''; setOpen(false); void save(); };
+  if (!open) return <button type="button" className="quick-add-btn" aria-label={label} onClick={() => setOpen(true)}><Plus size={15}/>Add task</button>;
+  return <form className="quick-add" onSubmit={e => { e.preventDefault(); add(); }}>
+    <input ref={input} autoFocus aria-label={label} placeholder="What needs doing?" maxLength={500} value={title} onChange={e => setTitle(e.target.value)} onBlur={() => { if (!title.trim() && !draft.current) close(); }} onKeyDown={e => { if (e.key === 'Escape') close(); }}/>
+    <button type="submit" className="primary-btn" disabled={!title.trim()}>Add</button>
+    {failed && <p role="alert">Could not be saved. Try again.</p>}
+  </form>;
+}

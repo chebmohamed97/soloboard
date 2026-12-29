@@ -1,0 +1,8 @@
+{
+  "users": [
+    { "id": "a11ce000-0000-4000-8000-000000000001", "username": "alice", "firstName": "Alice", "lastName": "Test", "email": "alice@example.test" },
+    { "id": "b0b00000-0000-4000-8000-000000000002", "username": "bob", "firstName": "Bob", "lastName": "Test", "email": "bob@example.test" },
+    { "id": "ca401000-0000-4000-8000-000000000003", "username": "carol", "firstName": "Carol", "lastName": "Test", "email": "carol@example.test" },
+    { "id": "da4e0000-0000-4000-8000-000000000004", "username": "dave", "firstName": "Dave", "lastName": "Test", "email": "dave@example.test" }
+  ]
+}

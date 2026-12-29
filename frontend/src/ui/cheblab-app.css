@@ -1,0 +1,43 @@
+/* The "ChebLab App" line under an app's name, which links to cheblab.dev. The original is in the cheblab
+   repository (public/cheblab-app.css); apps keep an unedited copy.
+
+   <a class="cheblab-app" href="https://cheblab.dev"><b>ChebLab</b> App</a>
+
+   Keep it outside the app's own home link: links cannot contain links.
+
+   It takes its font and size from the name around it. An app can set
+   --cheblab-tile and --cheblab-text to match its own colours. */
+.cheblab-app {
+  position: relative;
+  display: block;
+  width: max-content;
+  margin-top: 3px;
+  color: var(--cheblab-text, inherit);
+  font-size: max(.72em, 12px);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cheblab-app b {
+  display: inline-block;
+  margin-right: 2px;
+  padding: 2px 5px 3px;
+  background: var(--cheblab-tile, #b02340);
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+  transform: rotate(-3deg);
+  transition: transform .25s cubic-bezier(.2, .8, .2, 1);
+}
+/* Easier to tap: reaches below and beside the line, away from the app's name. */
+.cheblab-app::after { content: ''; position: absolute; inset: 0 -14px -18px 0; }
+.cheblab-app:focus-visible { outline: 2px solid currentColor; outline-offset: 0; }
+.cheblab-app:focus-visible b { transform: scale(1.08); }
+@media (hover: hover) {
+  .cheblab-app:hover b { transform: scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cheblab-app b { transition: none; }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "soloboard-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "up": "bun scripts/stack.ts up",
+    "down": "bun scripts/stack.ts down",
+    "dev": "bun scripts/dev.ts",
+    "test": "bun --bun playwright test",
+    "typecheck": "../frontend/node_modules/.bin/tsc -p ."
+  },
+  "devDependencies": {
+    "@bufbuild/protobuf": "1.10.0",
+    "@connectrpc/connect": "1.6.1",
+    "@connectrpc/connect-web": "1.6.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.15.0",
+    "pg": "^8.16.0"
+  }
+}

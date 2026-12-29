@@ -1,0 +1,268 @@
+syntax = "proto3";
+
+package soloboard.v1;
+
+option go_package = "github.com/soloboard/soloboard/backend/gen/soloboard/v1;soloboardv1";
+
+import "google/protobuf/empty.proto";
+
+// The content of a shared project is encrypted by the browser with the key of the
+// project, so the server cannot read names, titles or dates. `content` is always
+// such a document. It starts with SBE1, and key_id names the key: 16 hexadecimal
+// digits derived from it. A write with another key ID than the project's is
+// refused (FAILED_PRECONDITION with the reason WRONG_KEY).
+
+// `color` is a palette name that each theme has its own shade for. Tasks in the
+// `done` column are finished; at most one column has it.
+message Column { string id = 1; reserved 2; string color = 3; bool done = 4; }
+message Project {
+  string id = 1;
+  reserved 2;
+  string color = 3;
+  string created_at = 4;
+  // Whether the signed-in user owns the project.
+  bool owned = 5;
+  int32 member_count = 6;
+  string owner_name = 7;
+  // In board order.
+  repeated Column columns = 8;
+  // Its name, and the names of its columns.
+  bytes content = 9;
+  // Counts changes to the content and the columns, so that a write based on an
+  // older copy can be refused (ABORTED).
+  int32 version = 10;
+  string key_id = 11;
+  reserved 12, 13;
+  // What the signed-in user may do as a member: editor or viewer. Empty for the owner.
+  string role = 14;
+  // The user's own copy of the key of the project, encrypted with the encryption
+  // key that own_key_id names. Both are empty if there is none.
+  string own_key_id = 15;
+  bytes own_sealed_key = 16;
+}
+
+message Task {
+  string id = 1;
+  string project_id = 2;
+  reserved 3 to 6, 10;
+  int32 position = 7;
+  string created_at = 8;
+  string updated_at = 9;
+  // Counts edits, so that a write based on an older copy can be refused.
+  int32 version = 11;
+  string created_by_name = 12;
+  // A column of the task's project.
+  string column_id = 13;
+  // Title, description, due date and sub-tasks.
+  bytes content = 14;
+}
+
+message ListProjectsResponse { repeated Project projects = 1; }
+message ProjectRequest { string project_id = 1; }
+message RenameProjectRequest { string project_id = 1; bytes content = 2; string key_id = 3; int32 version = 4; }
+message DeleteProjectResponse { string undo_token = 1; }
+message UndoDeleteRequest { string undo_token = 1; }
+// Replaces the columns of a project, for its owner. `moves` says which
+// column receives the tasks of each deleted one.
+message UpdateColumnsRequest { string project_id = 1; repeated Column columns = 2; map<string, string> moves = 3; bytes content = 4; string key_id = 5; int32 version = 6; }
+// account_key_id names the encryption key of the account that the copy is encrypted with.
+message SaveProjectKeyRequest { string project_id = 1; string account_key_id = 2; bytes sealed_key = 3; }
+message ListTasksRequest { string project_id = 1; }
+message ListTasksResponse { repeated Task tasks = 1; }
+message CreateTaskRequest { string project_id = 1; string column_id = 2; bytes content = 3; string key_id = 4; }
+// An empty column_id leaves the task where it is.
+message UpdateTaskRequest { string task_id = 1; string column_id = 2; bytes content = 3; string key_id = 4; int32 version = 5; }
+// With a version, the task is only deleted if it was not changed since.
+message TaskRequest { string task_id = 1; int32 version = 2; }
+// Deleted together, so that one undo brings all of them back.
+message DeleteFinishedTasksResponse { repeated Task tasks = 1; string undo_token = 2; }
+message MoveTaskRequest { string task_id = 1; reserved 2 to 4; string column_id = 5; }
+// seen_ids is the column as it should look with the task in it. It may have
+// changed since, so the task goes next to the neighbours that are still there.
+message PlaceTaskRequest { string task_id = 1; string column_id = 2; repeated string seen_ids = 3; }
+message HomeResponse { repeated Project projects = 1; repeated Task open_tasks = 2; }
+// Only somebody signed in with this address can use it. The role is editor or viewer.
+message CreateInviteRequest { string project_id = 1; string email = 2; string role = 3; }
+// For somebody who is a member already, the link only brings the key to another
+// browser: it changes no role and does not expire, so expires_at is empty.
+message Invite { string token = 1; string expires_at = 2; bool member = 3; }
+message OpenInvite { string email = 1; string role = 2; string expires_at = 3; }
+message ListInvitesResponse { repeated OpenInvite invites = 1; }
+message CancelInviteRequest { string project_id = 1; string email = 2; }
+message AcceptInviteRequest { string token = 1; }
+message Member { string user_id = 1; string name = 2; string email = 3; bool owner = 4; bool you = 5; string role = 6; }
+message ListMembersResponse { repeated Member members = 1; }
+message RemoveMemberRequest { string project_id = 1; string user_id = 2; }
+message SetMemberRoleRequest { string project_id = 1; string user_id = 2; string role = 3; }
+
+// Documents are compressed and encrypted by the browser, and start with SBE1. The
+// server cannot read them. key_id names the key they are encrypted with.
+message BackupInfo {
+  string id = 1;
+  // The calendar day on the device that made it, YYYY-MM-DD.
+  string day = 2;
+  string updated_at = 3;
+  int32 project_count = 4;
+  int32 task_count = 5;
+  int64 size_bytes = 6;
+  string key_id = 7;
+}
+message ListBackupsResponse { repeated BackupInfo backups = 1; }
+message BackupRequest { string backup_id = 1; }
+message Backup { BackupInfo info = 1; bytes document = 2; }
+
+enum SyncedCopyState {
+  SYNCED_COPY_STATE_UNSPECIFIED = 0;
+  // The account has no synced copy: never created, or deleted.
+  SYNCED_COPY_STATE_NONE = 1;
+  // The device already has this revision; document is empty.
+  SYNCED_COPY_STATE_UNCHANGED = 2;
+  SYNCED_COPY_STATE_CURRENT = 3;
+}
+message GetSyncedCopyRequest { string copy_id = 1; int64 known_revision = 2; }
+message SyncedCopy {
+  SyncedCopyState state = 1;
+  // Changes when the copy is deleted and created again, so that a device still
+  // following the old one stops instead of combining with the new one.
+  string copy_id = 2;
+  int64 revision = 3;
+  string updated_at = 4;
+  bytes document = 5;
+  string key_id = 6;
+}
+// An empty copy_id creates the copy, and is refused (ABORTED) if one exists.
+// Otherwise ABORTED means base_revision is outdated, and FAILED_PRECONDITION
+// means that this copy was deleted or replaced, so the device must stop syncing,
+// unless its reason is WRONG_KEY.
+message PutSyncedCopyRequest { string copy_id = 1; int64 base_revision = 2; string day = 3; int32 project_count = 4; int32 task_count = 5; bytes document = 6; string key_id = 7; }
+message PutSyncedCopyResponse { string copy_id = 1; int64 revision = 2; string updated_at = 3; }
+
+message LocalTask { string column_id = 1; bytes content = 2; }
+// Tasks are listed in board order within each column. Repeating a request_id
+// returns the project created the first time.
+message ShareLocalProjectRequest {
+  string request_id = 1;
+  string color = 2;
+  repeated Column columns = 3;
+  bytes content = 4;
+  repeated LocalTask tasks = 5;
+  string key_id = 6;
+  reserved 7, 8;
+  // The key of the project, encrypted with the encryption key of the account that
+  // account_key_id names. Without it, only this browser could open the project.
+  string account_key_id = 9;
+  bytes own_sealed_key = 10;
+}
+message ProjectWithTasks { Project project = 1; repeated Task tasks = 2; }
+
+// key_id names the account's encryption key without revealing it: 16 hexadecimal
+// digits derived from the key. It is empty while the account has none.
+message Encryption {
+  string key_id = 1;
+  // The synced copy is still encrypted with an older key.
+  bool synced_copy_outdated = 2;
+}
+message EncryptionKeyRequest {
+  string key_id = 1;
+  // The key to replace. Empty to register the account's first one.
+  string current_key_id = 2;
+  // Refuses every other sign-in to the account from before this call.
+  bool sign_out_others = 3;
+}
+message ReplaceDocumentRequest {
+  // Empty for the synced copy.
+  string backup_id = 1;
+  string previous_key_id = 2;
+  string key_id = 3;
+  bytes document = 4;
+}
+message ResetEncryptionRequest { string current_key_id = 1; string key_id = 2; }
+
+// A tool call of an agent, for the browser that it is connected to.
+message AgentCall {
+  string id = 1;
+  string tool = 2;
+  // A JSON object, as the agent sent it.
+  string arguments = 3;
+}
+// call is not set if none came while waiting.
+message AwaitAgentCallResponse { AgentCall call = 1; }
+message AnswerAgentCallRequest {
+  string call_id = 1;
+  // What the agent gets to read.
+  string text = 2;
+  bool is_error = 3;
+}
+
+service SoloBoard {
+  // These two need no sign-in. The browser sends its secret as the bearer token,
+  // and the agent's access code is derived from it (backend/agents.go).
+  // Waits up to 25 seconds for a call. Each is handed out once.
+  rpc AwaitAgentCall(google.protobuf.Empty) returns (AwaitAgentCallResponse);
+  // Does nothing if the agent is no longer waiting.
+  rpc AnswerAgentCall(AnswerAgentCallRequest) returns (google.protobuf.Empty);
+  rpc GetEncryption(google.protobuf.Empty) returns (Encryption);
+  // Registers the account's first key, or replaces it. If the account's key is
+  // not current_key_id, nothing changes. The answer names the key that the
+  // account has now. Stored documents keep the key they have.
+  rpc SetEncryptionKey(EncryptionKeyRequest) returns (Encryption);
+  // Stores the same document under the account's new key. Does nothing if it is
+  // gone, or no longer encrypted with previous_key_id. Everything but the
+  // document stays, and it cannot become larger.
+  rpc ReplaceDocument(ReplaceDocumentRequest) returns (google.protobuf.Empty);
+  // Starting over: deletes the synced copy and all backups, and registers
+  // another key. The caller's copies of project keys go as well. Does nothing if the account's key is not current_key_id, so the
+  // answer names the key that the account has now.
+  rpc ResetEncryption(ResetEncryptionRequest) returns (Encryption);
+  rpc ListBackups(google.protobuf.Empty) returns (ListBackupsResponse);
+  rpc GetBackup(BackupRequest) returns (Backup);
+  rpc DeleteBackup(BackupRequest) returns (google.protobuf.Empty);
+  rpc DeleteAllBackups(google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc GetSyncedCopy(GetSyncedCopyRequest) returns (SyncedCopy);
+  // Also keeps it as the backup of the day, replacing an earlier one.
+  rpc PutSyncedCopy(PutSyncedCopyRequest) returns (PutSyncedCopyResponse);
+  // Deletes the synced copy and all backups, which turns sync off on every
+  // device. The account, its key and its
+  // shared projects stay.
+  rpc DeleteOnlineData(google.protobuf.Empty) returns (google.protobuf.Empty);
+  // Deletes everything the account has stored online, including the projects it
+  // shares, then the account itself. Ends all its sign-ins. Can be repeated with
+  // the same sign-in if the answer was lost, or if only the last step failed,
+  // which the answer says with the reason ACCOUNT_KEPT.
+  rpc DeleteAccount(google.protobuf.Empty) returns (google.protobuf.Empty);
+  // Refused (WRONG_KEY) if account_key_id is not the current encryption key.
+  rpc ShareLocalProject(ShareLocalProjectRequest) returns (ProjectWithTasks);
+  // Removes the project for everyone and returns it. The owner can repeat the
+  // call to receive the same content again if the answer was lost.
+  rpc StopSharing(ProjectRequest) returns (ProjectWithTasks);
+  // These three are for the owner. A new invite for an address
+  // replaces the open one, and a member gets a new link the same way.
+  rpc CreateInvite(CreateInviteRequest) returns (Invite);
+  rpc ListInvites(ProjectRequest) returns (ListInvitesResponse);
+  rpc CancelInvite(CancelInviteRequest) returns (google.protobuf.Empty);
+  rpc AcceptInvite(AcceptInviteRequest) returns (Project);
+  rpc ListMembers(ProjectRequest) returns (ListMembersResponse);
+  rpc RemoveMember(RemoveMemberRequest) returns (google.protobuf.Empty);
+  // For the owner.
+  rpc SetMemberRole(SetMemberRoleRequest) returns (google.protobuf.Empty);
+  rpc ListProjects(google.protobuf.Empty) returns (ListProjectsResponse);
+  rpc RenameProject(RenameProjectRequest) returns (Project);
+  rpc UpdateColumns(UpdateColumnsRequest) returns (ProjectWithTasks);
+  // Keeps the caller's own copy of the key, for people with an encryption key.
+  // Refused (WRONG_KEY) if it is encrypted with another than the current one.
+  rpc SaveProjectKey(SaveProjectKeyRequest) returns (google.protobuf.Empty);
+  rpc DeleteProject(ProjectRequest) returns (DeleteProjectResponse);
+  rpc UndoDeleteProject(UndoDeleteRequest) returns (google.protobuf.Empty);
+  rpc GetHome(google.protobuf.Empty) returns (HomeResponse);
+  rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+  rpc CreateTask(CreateTaskRequest) returns (Task);
+  rpc UpdateTask(UpdateTaskRequest) returns (Task);
+  // To the end of a column.
+  rpc MoveTask(MoveTaskRequest) returns (Task);
+  // Returns all tasks of the project.
+  rpc PlaceTask(PlaceTaskRequest) returns (ListTasksResponse);
+  rpc DeleteTask(TaskRequest) returns (DeleteProjectResponse);
+  rpc DeleteFinishedTasks(ProjectRequest) returns (DeleteFinishedTasksResponse);
+  // Brings back everything that was deleted with this token.
+  rpc UndoDeleteTask(UndoDeleteRequest) returns (google.protobuf.Empty);
+}

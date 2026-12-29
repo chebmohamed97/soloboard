@@ -1,0 +1,105 @@
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, MoreHorizontal } from 'lucide-react';
+import { isFinished } from '../domain/columns';
+import { pause } from '../store/online';
+import { DoneToggle, DueDate, initialsOf, isShared, QuickAdd, StepProgress } from '../tasks/tasks';
+import type { TaskActions } from '../tasks/useTaskActions';
+import type { Project, Status, Task } from '../domain/types';
+import { showMenu, useDismiss } from '../ui/useDismiss';
+
+// tasks are those of the project, in order.
+export default function Board({ project, tasks, readOnly, actions, onOpen }: { project: Project; tasks: Task[]; readOnly: boolean; actions: TaskActions; onOpen: (task: Task) => void }) {
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ status: Status; index: number } | null>(null);
+  const [menu, setMenu] = useState<string | null>(null);
+  const holdTimer = useRef<number | null>(null);
+  const suppressClick = useRef(false);
+  useDismiss(menu !== null, () => setMenu(null));
+  useEffect(() => { pause(draggedId !== null); return () => pause(false); }, [draggedId]);
+  const endDrag = () => { setDraggedId(null); setDropTarget(null); };
+  const saving = useRef(false);
+  // The preview stays until the move is saved, so that the card does not jump back in between.
+  const drop = (id: string, status: Status, index: number) => { saving.current = true; void actions.place(id, status, index).finally(() => { saving.current = false; endDrag(); }); };
+  const board = useRef<HTMLDivElement>(null);
+  // Where a card dropped at this point would land: in the column there, or the one higher up when the point is below it.
+  const targetAt = (x: number, y: number) => {
+    const area = board.current?.getBoundingClientRect();
+    if (!area || x < area.left || x > area.right || y < area.top) return null;
+    const outside = (start: number, end: number, at: number) => Math.max(start - at, 0, at - end);
+    const nearest = [...board.current!.querySelectorAll<HTMLElement>('.board-column')].map(element => {
+      const box = element.getBoundingClientRect();
+      return { element, dx: outside(box.left, box.right, x), dy: outside(box.top, box.bottom, y) };
+    }).sort((a, b) => a.dx - b.dx || a.dy - b.dy)[0];
+    // The gap between columns is 14px. Further away is the empty space next to the last one.
+    if (!nearest || nearest.dx > 14) return null;
+    const cards = [...nearest.element.querySelectorAll<HTMLElement>('.task-card')].filter(card => card.dataset.taskId !== draggedId);
+    const index = cards.findIndex(card => { const box = card.getBoundingClientRect(); return y < box.top + box.height / 2; });
+    return { status: nearest.element.dataset.status!, index: index < 0 ? cards.length : index };
+  };
+  // On the document, because a card can also be dropped below the board.
+  useEffect(() => {
+    if (!draggedId) return;
+    const over = (e: DragEvent) => {
+      if (saving.current) return;
+      const next = targetAt(e.clientX, e.clientY);
+      if (next) e.preventDefault();
+      setDropTarget(current => current?.status === next?.status && current?.index === next?.index ? current : next);
+    };
+    const dropped = (e: DragEvent) => {
+      const target = targetAt(e.clientX, e.clientY);
+      if (!target || saving.current) return;
+      e.preventDefault();
+      drop(draggedId, target.status, target.index);
+    };
+    document.addEventListener('dragover', over);
+    document.addEventListener('drop', dropped);
+    return () => { document.removeEventListener('dragover', over); document.removeEventListener('drop', dropped); };
+  });
+  const cancelHold = () => { if (holdTimer.current !== null) window.clearTimeout(holdTimer.current); holdTimer.current = null; };
+
+  const taskCard = (task: Task) => {
+    const siblings = tasks.filter(item => item.status === task.status);
+    const position = siblings.findIndex(item => item.id === task.id);
+    const creator = isShared(project) ? task.createdBy : '';
+    const finished = isFinished(project, task.status);
+    const canMove = !readOnly && (project.columns.length > 1 || siblings.length > 1);
+    const menuOpen = menu === task.id && canMove;
+    const act = (run: () => void) => () => { setMenu(null); run(); };
+    // Hidden, not removed: a removed card gets no dragend, and would stay away after a cancelled drag.
+    return <div className={`task-card-shell ${menuOpen ? 'menu-open' : ''}`} hidden={dropTarget !== null && task.id === draggedId} key={task.id}>
+      <div className={`task-card ${finished ? 'is-done' : ''}`} data-task-id={task.id} data-card={task.id} draggable={!readOnly && !window.matchMedia('(pointer: coarse)').matches}
+        onDragStart={e => { setDraggedId(task.id); e.dataTransfer.setData('taskId', task.id); e.dataTransfer.effectAllowed = 'move'; }}
+        onDragEnd={() => { if (!saving.current) endDrag(); }}
+        onTouchStart={() => { holdTimer.current = window.setTimeout(() => { suppressClick.current = true; setMenu(task.id); }, 500); }}
+        onTouchMove={cancelHold} onTouchCancel={cancelHold}
+        onTouchEnd={() => { cancelHold(); window.setTimeout(() => { suppressClick.current = false; }, 650); }}
+        onContextMenu={e => e.preventDefault()}
+        onClick={() => { if (suppressClick.current) return; setMenu(null); onOpen(task); }}>
+        <div className="task-card-head"><DoneToggle task={task} project={project} busy={actions.toggling.includes(task.id)} readOnly={readOnly} onToggle={() => void actions.toggleDone(task)}/><button type="button" className="task-title">{task.title}</button></div>
+        {task.description && <span className="task-description">{task.description}</span>}
+        {task.subtasks.length > 0 && <ul className="card-steps" onClick={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>{task.subtasks.map(step => <li key={step.id}><label className={step.done ? 'done' : ''}><input type="checkbox" checked={step.done} disabled={readOnly} onChange={e => actions.toggleStep(task, step.id, e.target.checked)}/><span>{step.title}</span></label></li>)}</ul>}
+        {(creator || task.due || task.subtasks.length > 0) && <span className="task-meta"><DueDate task={task} finished={finished}/><StepProgress steps={task.subtasks}/>{creator && <span className="avatar" title={`Created by ${creator}`}>{initialsOf(creator)}</span>}</span>}
+      </div>
+      {canMove && <button type="button" className="icon-btn menu-btn task-more" aria-label={`Move ${task.title}`} title="Move" aria-expanded={menuOpen} onClick={() => setMenu(menuOpen ? null : task.id)}><MoreHorizontal size={16}/></button>}
+      {menuOpen && <div className="pop-menu task-menu" ref={showMenu}>
+        {project.columns.length > 1 && <strong>Move to</strong>}
+        {project.columns.filter(column => column.id !== task.status).map(column => <button key={column.id} className={`color-${column.color}`} onClick={act(() => drop(task.id, column.id, Infinity))}><i className="status-dot"/><span>{column.name}</span></button>)}
+        {siblings.length > 1 && <>{project.columns.length > 1 && <hr/>}<button disabled={position === 0} onClick={act(() => drop(task.id, task.status, position - 1))}><ArrowUp size={14}/>Move up</button><button disabled={position === siblings.length - 1} onClick={act(() => drop(task.id, task.status, position + 1))}><ArrowDown size={14}/>Move down</button></>}
+      </div>}
+    </div>;
+  };
+
+  // Without preventDefault, a file dropped here by accident would replace the app.
+  return <div className="board-columns" ref={board} onDragOver={e => { if (!draggedId) e.preventDefault(); }} onDrop={e => e.preventDefault()}>{project.columns.map(col => {
+    const colTasks = tasks.filter(t => t.status === col.id);
+    const ordered = colTasks.filter(t => t.id !== draggedId);
+    const showPreview = tasks.some(t => t.id === draggedId) && dropTarget?.status === col.id;
+    const targetIndex = showPreview ? Math.min(dropTarget.index, ordered.length) : -1;
+    const preview = <div key="drop-preview" className="drop-preview" aria-hidden="true"/>;
+    return <section className={`board-column color-${col.color} ${showPreview ? 'is-drop-target' : ''}`} data-status={col.id} key={col.id}>
+      <div className="column-heading"><i className="status-dot"/><h2>{col.name}</h2><span className="count">{colTasks.length}</span></div>
+      <div className="column-cards">{colTasks.map(task => <Fragment key={task.id}>{task.id !== draggedId && targetIndex === ordered.indexOf(task) && preview}{taskCard(task)}</Fragment>)}{showPreview && targetIndex === ordered.length && preview}</div>
+      {!readOnly && <QuickAdd key={project.id} label={`Add task to ${col.name}`} onAdd={title => actions.quickAdd(project.id, col.id, title)}/>}
+    </section>;
+  })}</div>;
+}

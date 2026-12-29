@@ -1,0 +1,159 @@
+services:
+  caddy:
+    restart: unless-stopped
+    # Room for the waiting tabs of agents (maxTabs in backend/limits.go), as for backend and envoy.
+    mem_limit: 1536m
+    environment:
+      # Below mem_limit, so that memory is reclaimed before the container is stopped.
+      GOMEMLIMIT: 1200MiB
+      SOLOBOARD_URL: ${SOLOBOARD_URL:-http://localhost:8088}
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-X-Forwarded-For}
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # The image's binary asks for this and does not start without it. It is not used.
+    cap_add: [NET_BIND_SERVICE]
+    user: "1000:1000"
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+    ports:
+      # On this machine only. Caddy believes any address a visitor from a private
+      # network claims to have, so never open this port to one.
+      - "127.0.0.1:8088:8080"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+      envoy:
+        condition: service_started
+
+  keycloak:
+    restart: unless-stopped
+    mem_limit: 1536m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+    # The hostname stays dynamic: the backend reaches Keycloak as keycloak:8080,
+    # visitors through Caddy, and the admin console is on localhost.
+    # Keycloak itself speaks HTTP. dev-file is the H2 file in the volume.
+    command: ["start", "--db=dev-file", "--cache=local", "--http-enabled=true", "--import-realm", "--http-relative-path=/auth", "--proxy-headers=xforwarded", "--hostname-strict=false"]
+    environment:
+      # Java would otherwise let the heap grow to 70% of mem_limit.
+      JAVA_OPTS_KC_HEAP: -Xms64m -Xmx384m
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+    volumes:
+      - ./infra/keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+      - soloboard-keycloak:/opt/keycloak/data/h2
+    ports:
+      # Admin console, reachable only from this machine.
+      - "127.0.0.1:8090:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 5s
+      timeout: 2s
+      retries: 30
+
+  keycloak-config:
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+    entrypoint: ["/bin/sh", "/opt/keycloak/configure-realm.sh"]
+    environment:
+      SOLOBOARD_URL: ${SOLOBOARD_URL:-http://localhost:8088}
+      KEYCLOAK_ADMIN_USERNAME: admin
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+      KEYCLOAK_BACKEND_SECRET: ${KEYCLOAK_BACKEND_SECRET:?set KEYCLOAK_BACKEND_SECRET in .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    volumes:
+      - ./infra/keycloak/configure-realm.sh:/opt/keycloak/configure-realm.sh:ro
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
+  postgres:
+    restart: unless-stopped
+    mem_limit: 512m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # The image's postgres user, so that it need not start as root.
+    user: "70:70"
+    image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_DB: soloboard
+      POSTGRES_USER: soloboard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - soloboard-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U soloboard -d soloboard"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  backend:
+    restart: unless-stopped
+    mem_limit: 1g
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    build:
+      context: ./backend
+    environment:
+      DATABASE_URL: postgres://soloboard:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/soloboard?sslmode=disable
+      GRPC_ADDR: :50051
+      MCP_ADDR: :50052
+      GOMEMLIMIT: 850MiB
+      OIDC_ISSUER: http://keycloak:8080/auth/realms/soloboard
+      OIDC_EXPECTED_ISSUER: ${SOLOBOARD_URL:-http://localhost:8088}/auth/realms/soloboard
+      OIDC_CLIENT_ID: soloboard-web
+      # For deleting accounts.
+      KEYCLOAK_BACKEND_SECRET: ${KEYCLOAK_BACKEND_SECRET:?set KEYCLOAK_BACKEND_SECRET in .env}
+    healthcheck:
+      test: ["CMD", "/soloboard", "healthcheck"]
+      interval: 3s
+      timeout: 1s
+      start_period: 5s
+      retries: 10
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  envoy:
+    restart: unless-stopped
+    mem_limit: 1g
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # The image's envoy user.
+    user: "101:101"
+    image: envoyproxy/envoy:v1.39.6@sha256:1fde8efee875e4e4f6a39a90fe49d9338e1caacce5762034ef9fb4bbb9ad6aed
+    command: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "info"]
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - ./infra/envoy.yaml:/etc/envoy/envoy.yaml:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  frontend:
+    restart: unless-stopped
+    mem_limit: 128m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    build:
+      context: ./frontend
+
+volumes:
+  soloboard-postgres:
+  soloboard-keycloak:

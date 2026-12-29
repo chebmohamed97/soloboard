@@ -1,0 +1,30 @@
+# Serves the built app inside the Compose network. What visitors can reach, and
+# the security headers, are in infra/Caddyfile.
+{
+  admin off
+  persist_config off
+}
+
+:8080 {
+  root * /srv
+
+  # These names change with their content, so browsers can keep them.
+  @built {
+    path /assets/*
+    file
+  }
+  header @built Cache-Control "public, max-age=31536000, immutable"
+
+  # Everything else is the app, whose pages all start from index.html. A missing
+  # built file must stay a 404: a cache in front could keep the page in its place.
+  @page not path /assets/*
+  handle @page {
+    header Cache-Control no-cache
+    try_files {path} /index.html
+    file_server
+  }
+
+  handle {
+    file_server
+  }
+}

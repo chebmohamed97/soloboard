@@ -1,0 +1,93 @@
+{
+  servers {
+    # Only something on a private address may say who the visitor is.
+    trusted_proxies static private_ranges
+    trusted_proxies_strict
+    client_ip_headers {$CLIENT_IP_HEADER:X-Forwarded-For}
+  }
+}
+
+(frontend) {
+  # Limits which scripts can run, since the sign-in token is readable by them.
+  header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  header Strict-Transport-Security "max-age=31536000"
+  header X-Content-Type-Options nosniff
+  header Referrer-Policy no-referrer
+  reverse_proxy frontend:8080
+}
+
+:8080 {
+  # Set when a request came in over plain HTTP although the address is HTTPS.
+  @insecure header X-Forwarded-Proto http
+  redir @insecure {$SOLOBOARD_URL}{uri} 308
+
+  # Only what signing in needs is public: the soloboard realm and its static assets.
+  # The admin console, admin API and master realm stay private; reach them on
+  # http://localhost:8090/auth/admin/ from the machine running the stack.
+  @keycloakPublic {
+    path /auth/realms/soloboard /auth/realms/soloboard/* /auth/resources/*
+    not path *;* /auth/realms/soloboard/clients-registrations*
+  }
+  handle @keycloakPublic {
+    reverse_proxy keycloak:8080 {
+      # Keycloak builds its own address from these. Caddy sets X-Forwarded-Proto.
+      header_up X-Forwarded-Host {hostport}
+      header_up -X-Forwarded-Port
+      header_up -X-Forwarded-Prefix
+      header_up -Forwarded
+    }
+  }
+
+  @keycloak path /auth /auth/*
+  handle @keycloak {
+    respond 404
+  }
+
+  # Only the calls that carry a whole board may be large (maxRequestBytes in
+  # backend/limits.go).
+  @largeCall path /soloboard.v1.SoloBoard/PutSyncedCopy /soloboard.v1.SoloBoard/ReplaceDocument /soloboard.v1.SoloBoard/ShareLocalProject
+  request_body @largeCall {
+    max_size 4260KB
+  }
+  @call {
+    path /soloboard.v1.SoloBoard/*
+    not path /soloboard.v1.SoloBoard/PutSyncedCopy /soloboard.v1.SoloBoard/ReplaceDocument /soloboard.v1.SoloBoard/ShareLocalProject
+  }
+  request_body @call {
+    max_size 1MiB
+  }
+
+  handle /soloboard.v1.SoloBoard/* {
+    reverse_proxy envoy:8080 {
+      # For the limits per visitor (backend/agents.go). Replaces what the visitor sent.
+      header_up X-Visitor-Address {client_ip}
+    }
+  }
+
+  # Agents, see SPEC-mcp.md. The limit is maxAgentCallBytes in backend/limits.go.
+  handle /mcp {
+    request_body {
+      max_size 256KiB
+    }
+    reverse_proxy backend:50052 {
+      header_up X-Visitor-Address {client_ip}
+    }
+  }
+
+  # The built app. A new file in frontend/public has to be added here. Without
+  # that, the service worker (sw.js) cannot save the app for use offline either.
+  @app path / /index.html /sw.js /manifest.json /soloboard-mark.svg /icon-192.png /icon-512.png /apple-touch-icon.png /assets/*
+  handle @app {
+    import frontend
+  }
+
+  # The app's page addresses, so that opening or reloading one works (frontend/src/app/router.ts).
+  @page path_regexp ^/(my-tasks|notes|data|install|about|projects/[A-Za-z0-9_-]+)$
+  handle @page {
+    import frontend
+  }
+
+  handle {
+    respond 404
+  }
+}
