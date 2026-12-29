@@ -131,7 +131,7 @@ What an agent sends and receives passes through the server, so the key may not b
 
 ### Encrypted content
 
-There is one encrypted document per task (title, description, due date, sub-tasks) and one per project (its name, and the column names by column id). Each is JSON in the `SBE1` format of [SPEC-encryption.md](SPEC-encryption.md#encrypted-documents). The additional data also names the kind, project or task, so that one cannot stand in for the other.
+There is one encrypted document per task (title, description, due date, sub-tasks) and one per project (its name, the column names by column id, and how many finished tasks are shown if that is not the usual number). Each is JSON in the `SBE1` format of [SPEC-encryption.md](SPEC-encryption.md#encrypted-documents). The additional data also names the kind, project or task, so that one cannot stand in for the other.
 
 The server can still delete tasks, return older ones, or swap the content of two tasks of a project. It cannot make up content without the key.
 

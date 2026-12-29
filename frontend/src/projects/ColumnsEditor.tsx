@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import { doneColumn, maxColumnName, maxColumns } from '../domain/columns';
-import { addColumn, chooseDone, removeColumn, renameColumn, shiftColumn, type ColumnsDraft } from './columnsDraft';
+import { doneColumn, maxColumnName, maxColumns, shownChoices, shownIn } from '../domain/columns';
+import { addColumn, chooseDone, chooseShown, removeColumn, renameColumn, shiftColumn, type ColumnsDraft } from './columnsDraft';
 import { newId } from '../store/edits';
 
 // The list of columns, used both for a new project and for an existing one.
@@ -59,6 +59,14 @@ export default function ColumnsEditor({ draft, onChange }: { draft: ColumnsDraft
       </select>
     </label>
     <p className="columns-note">{doneColumn(draft) ? 'Tasks in the done column are finished. Ticking a task moves it there.' : 'Without a done column, tasks have no checkbox and always stay open.'}</p>
+    {doneColumn(draft) && <>
+      <label className="columns-choice"><span>Finished tasks to show</span>
+        <select value={shownIn(draft)} onChange={e => onChange(chooseShown(draft, shownChoices.find(n => String(n) === e.target.value)!))}>
+          {shownChoices.map(n => <option key={n} value={n}>{n === 'all' ? 'All' : `${n} newest`}</option>)}
+        </select>
+      </label>
+      <p className="columns-note">Older ones are kept in a pile below. Nothing is deleted.</p>
+    </>}
     <p className="sr-only" role="status">{announcement}</p>
   </div>;
 }

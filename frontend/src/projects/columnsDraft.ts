@@ -1,4 +1,4 @@
-import { isFinished, nextColor } from '../domain/columns';
+import { isFinished, nextColor, shownIn, withShown, type Shown } from '../domain/columns';
 import type { Column, Status } from '../domain/types';
 
 // Columns being edited, before they are saved. `moves` says where the tasks of
@@ -9,7 +9,8 @@ export const draftOf = (columns: Column[]): ColumnsDraft => ({ columns, moves: {
 export const addColumn = ({ columns, moves }: ColumnsDraft, id: string): ColumnsDraft => ({ columns: [...columns, { id, name: '', color: nextColor(columns), done: false }], moves });
 export const renameColumn = ({ columns, moves }: ColumnsDraft, id: string, name: string): ColumnsDraft => ({ columns: columns.map(c => c.id === id ? { ...c, name } : c), moves });
 // An empty id means that the board has no done column.
-export const chooseDone = ({ columns, moves }: ColumnsDraft, id: string): ColumnsDraft => ({ columns: columns.map(c => ({ ...c, done: c.id === id })), moves });
+export const chooseDone = ({ columns, moves }: ColumnsDraft, id: string): ColumnsDraft => ({ columns: withShown(columns.map(c => ({ ...c, done: c.id === id })), shownIn({ columns })), moves });
+export const chooseShown = ({ columns, moves }: ColumnsDraft, shown: Shown): ColumnsDraft => ({ columns: withShown(columns, shown), moves });
 export const sendTasksTo = ({ columns, moves }: ColumnsDraft, from: string, to: string): ColumnsDraft => ({ columns, moves: { ...moves, [from]: to } });
 
 export function shiftColumn({ columns, moves }: ColumnsDraft, id: string, by: 1 | -1): ColumnsDraft {

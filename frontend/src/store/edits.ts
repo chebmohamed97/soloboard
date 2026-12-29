@@ -1,4 +1,4 @@
-import { columnById, columnFor, columnsKey, columnsProblem, defaultColumns, sameColumns } from '../domain/columns';
+import { columnById, columnFor, columnsKey, columnsProblem, defaultColumns, sameColumns, shownIn, withShown } from '../domain/columns';
 import type { Board, Column, Note, Status, StoredProject, StoredTask, Subtask } from '../domain/types';
 import { workspaceId } from './schema';
 
@@ -35,7 +35,7 @@ const putTask = (board: Board, task: StoredTask): Edit<StoredTask> => ({ board: 
 const sameSteps = (a: Subtask[], b: Subtask[]) => JSON.stringify(a.map(s => [s.id, s.title, s.done])) === JSON.stringify(b.map(s => [s.id, s.title, s.done]));
 
 const cleanColumns = (columns: Column[]) => {
-  const clean = columns.map(({ id, name, color, done }): Column => ({ id, name: name.trim(), color, done }));
+  const clean = withShown(columns.map(({ id, name, color, done, shown }): Column => ({ id, name: name.trim(), color, done, shown })), shownIn({ columns }));
   const problem = columnsProblem(clean);
   if (problem) throw new EditError('conflict', problem);
   return clean;

@@ -37,14 +37,15 @@ Due dates are calendar days, and follow the device's timezone.
 Each project has its own columns. A new one starts with To do, In progress, Waiting and Done. Waiting covers both work paused by the person and work blocked by someone else.
 
 - A new task goes to the bottom of the first open column, or of the column it is added from.
+- The done column is the other way around: the task finished last is on top, and older ones are in a pile below the newest. See [SPEC-custom-columns.md](SPEC-custom-columns.md#finished-tasks).
 - Cards can be dragged between columns and within one, and the order is saved. A card can be dropped on a column or anywhere below it, and a placeholder shows where it will land. Dropped anywhere else, it stays where it was.
-- The status menu in the task dialog moves a card without dragging. A card moved without a position goes to the bottom.
+- The status menu in the task dialog moves a card without dragging. A card moved without a position goes to the bottom, or to the top of the done column.
 
 ### Moving a task to another project
 
 The project at the top of the task dialog can be changed. The task moves when it is saved, which can be undone for five seconds.
 
-- It goes to the bottom of the column with the same name. If there is none, a finished task goes to the done column, and any other to the first open column. The dialog shows the other project's columns, so another one can be chosen before saving.
+- It goes to the bottom of the column with the same name, or to the top if that is the done column. If there is none, a finished task goes to the done column, and any other to the first open column. The dialog shows the other project's columns, so another one can be chosen before saving.
 - Only projects that the person can edit are offered. When the other project is shared, the dialog says that its members will be able to read the task.
 - Between projects in the browser it stays the same task. Shared projects have keys of their own, so a move to or from one creates the task there first and then deletes the original. It gets a new ID, and the person who moved it becomes its creator. If the original was changed in the meantime, the copy is removed again and nothing is moved. If the connection drops halfway, the task can be in both projects but never in none, and the app says so.
 

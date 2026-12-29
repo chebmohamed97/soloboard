@@ -203,6 +203,14 @@ describe('update_project', () => {
     await refused('update_project', { ...base, columns: kept }, 'changed since', 'Blocked');
   });
 
+  test('keeps the number of finished tasks to show, also with another done column', async () => {
+    const { run, version, here, local } = await setup();
+    await local.change(data => ({ board: { ...data, projects: data.projects.map(p => p.id === 'website' ? { ...p, columns: p.columns.map(c => c.done ? { ...c, shown: 20 as const } : c) } : p) }, result: undefined }));
+    const columns = [{ name: 'To do' }, { name: 'In progress' }, { name: 'Waiting', done: true }, { name: 'Done', done: false }];
+    await run('update_project', { project: 'website', columns, columns_version: await version('website') });
+    expect(here('website')!.columns.map(c => c.shown)).toEqual([undefined, undefined, 20, undefined]);
+  });
+
   test('changes the columns on the server', async () => {
     const { run, refused, version, world } = await setup();
     const columns = [{ name: 'To do' }, { name: 'Done' }], columnsVersion = await version('team');

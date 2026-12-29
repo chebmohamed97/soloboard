@@ -109,6 +109,13 @@ describe('columns', () => {
     const same = start();
     expect(edit(same, defaultColumns())).toBe(same);
   });
+  test('the number of finished tasks to show is saved, and is a change of its own', () => {
+    const shown = (b: Board) => b.projects[0].columns.map(c => c.shown);
+    const ten = edit(start(), [todo, progress, waiting, { ...done, shown: 10 }]);
+    expect(shown(ten)).toEqual([undefined, undefined, undefined, 10]);
+    expect(edit(ten, ten.projects[0].columns)).toBe(ten);
+    expect(shown(edit(ten, defaultColumns()))).toEqual([undefined, undefined, undefined, undefined]);
+  });
   test('no task can be put into a column that is gone', () => {
     const b = edit(board(task('a')), [todo, progress]);
     expect(() => setStatus(b, later, 'a', 'done')).toThrow(/column was deleted/);

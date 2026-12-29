@@ -3,7 +3,8 @@ import type { columnColors } from './columns';
 // The id of a column in the task's project.
 export type Status = string;
 // `done`: tasks in this column are finished. At most one column has it.
-export type Column = { id: string; name: string; color: typeof columnColors[number]; done: boolean };
+// `shown`: how many finished tasks it shows before the pile. Missing for the usual 5.
+export type Column = { id: string; name: string; color: typeof columnColors[number]; done: boolean; shown?: 10 | 20 | 'all' };
 export type Subtask = { id: string; title: string; done: boolean };
 
 // What this browser keeps, and what backups and synced copies contain. All times are ISO 8601 in UTC.

@@ -26,7 +26,24 @@ export function finishedIn(projects: (Columns & { id: string })[]) {
   return (task: { projectId: string; status: Status }) => done.get(task.projectId) === task.status;
 }
 export const sameColumns = (a: Column[], b: Column[]) => a === b || columnsKey(a) === columnsKey(b);
-export const columnsKey = (columns: Column[]) => JSON.stringify(columns.map(c => [c.id, c.name, c.color, c.done]));
+export const columnsKey = (columns: Column[]) => JSON.stringify(columns.map(c => [c.id, c.name, c.color, c.done, ...(c.shown ? [c.shown] : [])]));
+
+// How many finished tasks the done column shows. The others are in a pile below them.
+export const shownChoices = [5, 10, 20, 'all'] as const;
+export type Shown = typeof shownChoices[number];
+export const shownIn = (project: Columns): Shown => doneColumn(project)?.shown ?? 5;
+// Only the done column has the number, and only if it is not the usual one.
+export const withShown = (columns: Column[], shown: Shown): Column[] => columns.map(({ shown: _, ...column }) => column.done && shown !== 5 ? { ...column, shown } : column);
+
+// The done column is shown from its end, so that the task finished last is on top.
+// Turns the stored order into the shown one, and back.
+export const asShown = <T>(project: Columns, status: Status, column: T[]) => isFinished(project, status) ? [...column].reverse() : column;
+// `shown` is a column as asShown() returns it. A pile of one would take as much room as its card.
+export function splitPile<T>(project: Columns, status: Status, shown: T[]): { top: T[]; older: T[] } {
+  const limit = shownIn(project);
+  if (!isFinished(project, status) || limit === 'all' || shown.length <= limit + 1) return { top: shown, older: [] };
+  return { top: shown.slice(0, limit), older: shown.slice(limit) };
+}
 
 // Where a task goes whose column may be gone. `known` are the lists it can have come from.
 export function columnFor(project: Columns, status: Status, known: Column[][]): Status {

@@ -1,4 +1,4 @@
-import { columnById, columnColors, columnsProblem, defaultColumns, maxColumns } from '../domain/columns';
+import { columnById, columnColors, columnsProblem, defaultColumns, maxColumns, shownChoices, shownIn } from '../domain/columns';
 import type { Board, Column, Note, StoredProject, StoredTask, Subtask } from '../domain/types';
 
 export const schemaVersion = 3;
@@ -74,7 +74,9 @@ function readColumns(value: unknown, what: string): Column[] {
     const id = identifier(item.id, `A column of ${what}`), color = columnColors.find(c => c === item.color);
     if (seen.has(id)) fail(`${what} has two columns with the same ID.`);
     seen.add(id);
-    return { id, name: item.name, color: color ?? fail(`A column of ${what} has an invalid colour.`), done: item.done };
+    // An unknown number only changes how much is shown, so it is no reason to refuse the data.
+    const shown = item.done ? shownChoices.find(n => n === item.shown) : undefined;
+    return { id, name: item.name, color: color ?? fail(`A column of ${what} has an invalid colour.`), done: item.done, ...(shown && shown !== 5 ? { shown } : {}) };
   });
   const problem = columnsProblem(columns);
   return problem ? fail(`The columns of ${what} are not valid. ${problem}`) : columns;
@@ -147,18 +149,21 @@ export const readItem = (value: unknown): StoredProject | StoredTask | Note =>
   isObject(value) && 'projectId' in value ? readTask(value, 0) : isObject(value) && 'text' in value ? readNote(value, 0) : readProject(value, 0);
 
 // What is encrypted in a shared project: one document per task, and one for the
-// project with its name and those of its columns. The server knows the rest.
+// project with its name, those of its columns, and how many finished tasks are shown. The server knows the rest.
 export const taskDocument = ({ title, description, due, subtasks }: TaskContent) => JSON.stringify({ title, description, ...(due ? { due } : {}), subtasks });
 export function readTaskDocument(document: string): TaskContent {
   const value = parse(document);
   return isObject(value) ? readContent(value, 0) : fail('The task is not valid.');
 }
-export const projectDocument = (name: string, columns: Column[]) => JSON.stringify({ name, columns: Object.fromEntries(columns.map(c => [c.id, c.name])) });
+export const projectDocument = (name: string, columns: Column[]) => {
+  const shown = shownIn({ columns });
+  return JSON.stringify({ name, columns: Object.fromEntries(columns.map(c => [c.id, c.name])), ...(shown !== 5 ? { shown } : {}) });
+};
 export function readProjectDocument(document: string, columns: Column[]): Pick<StoredProject, 'name' | 'columns'> {
   const value = parse(document);
   if (!isObject(value) || !isObject(value.columns)) return fail('The project is not valid.');
   const names = value.columns;
-  return { name: filledText(value.name, limits.projectName, 'The name of the project'), columns: readColumns(columns.map(c => ({ ...c, name: Object.hasOwn(names, c.id) ? names[c.id] : undefined })), 'the project') };
+  return { name: filledText(value.name, limits.projectName, 'The name of the project'), columns: readColumns(columns.map(c => ({ ...c, name: Object.hasOwn(names, c.id) ? names[c.id] : undefined, shown: value.shown })), 'the project') };
 }
 function parse(document: string): unknown {
   try { return JSON.parse(document); } catch { return fail('It is not readable.'); }

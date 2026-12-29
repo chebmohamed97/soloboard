@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { defaultColumns } from '../domain/columns';
-import { addColumn, chooseDone, doneChange, draftOf, removeColumn, shiftColumn } from './columnsDraft';
+import { addColumn, chooseDone, chooseShown, doneChange, draftOf, removeColumn, shiftColumn } from './columnsDraft';
 
 const draft = () => draftOf(defaultColumns());
 const ids = ({ columns }: { columns: { id: string }[] }) => columns.map(c => c.id);
@@ -24,6 +24,13 @@ describe('editing columns', () => {
   test('the last column stays', () => {
     const last = ['progress', 'waiting', 'done'].reduce(removeColumn, draft());
     expect(ids(removeColumn(last, 'todo'))).toEqual(['todo']);
+  });
+  test('the number of finished tasks to show follows the done column', () => {
+    const shown = (d: ReturnType<typeof draft>) => d.columns.map(c => c.shown);
+    const ten = chooseShown(draft(), 10);
+    expect(shown(ten)).toEqual([undefined, undefined, undefined, 10]);
+    expect(shown(chooseDone(ten, 'waiting'))).toEqual([undefined, undefined, 10, undefined]);
+    expect(shown(chooseDone(ten, ''))).toEqual([undefined, undefined, undefined, undefined]);
   });
   test('counts the tasks that become finished or open', () => {
     const statuses = ['todo', 'waiting', 'waiting', 'done'], before = defaultColumns();

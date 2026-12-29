@@ -83,6 +83,64 @@ test('a board without a done column has no checkboxes, down to one column', asyn
   await expect(page.getByRole('button', { name: /^Mark/ })).toHaveCount(0);
 });
 
+test('the done column shows the newest tasks, and the rest in a pile', async ({ newDevice }) => {
+  const { page } = await newDevice();
+  const errors = watchErrors(page);
+  const pile = page.getByRole('button', { name: /older tasks$/ }), stored = async () => (await storedData(page)).tasks.filter(t => t.status === 'done').sort((a, b) => a.order - b.order).map(t => t.title).join(' ');
+  await openWith(page, board([{ title: 'New' }, ...[1, 2, 3, 4, 5, 6].map(n => ({ title: `D${n}`, status: 'done', order: n }))]));
+  // One older task is no pile.
+  await expect(pile).toHaveCount(0);
+  await expect(column(page, 'done')).toHaveText(['D6', 'D5', 'D4', 'D3', 'D2', 'D1']);
+
+  await page.getByRole('button', { name: 'Mark New as done' }).click();
+  await expect(column(page, 'done')).toHaveText(['New', 'D6', 'D5', 'D4', 'D3']);
+  await expect(pile).toHaveText('2 older tasks');
+  await expect(page.locator('[data-status=done] .count')).toHaveText('7');
+  await pile.click();
+  await expect(column(page, 'done')).toHaveText(['New', 'D6', 'D5', 'D4', 'D3', 'D2', 'D1']);
+
+  // Up and down are as on the screen, also across the edge of the pile.
+  await page.getByRole('button', { name: 'Move D2', exact: true }).click();
+  await page.getByRole('button', { name: 'Move up' }).click();
+  await expect(column(page, 'done')).toHaveText(['New', 'D6', 'D5', 'D4', 'D2', 'D3', 'D1']);
+  const task = (title: string) => page.locator('.task-card', { hasText: title });
+  await task('D1').dragTo(task('New'), { targetPosition: { x: 60, y: 4 } });
+  await expect(column(page, 'done')).toHaveText(['D1', 'New', 'D6', 'D5', 'D4', 'D2', 'D3']);
+  expect(await stored()).toBe('D3 D2 D4 D5 D6 New D1');
+
+  // Dropped on the closed pile, a card is the first one in it.
+  await pile.click();
+  await expect(column(page, 'done')).toHaveText(['D1', 'New', 'D6', 'D5', 'D4']);
+  await createTask(page, 'Other');
+  await task('Other').dragTo(pile);
+  await expect(pile).toHaveText('3 older tasks');
+  expect(await stored()).toBe('D3 D2 Other D4 D5 D6 New D1');
+
+  // The list has the same order, with a line instead of the pile. It starts closed.
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  const rows = page.locator('.task-rows .task-row-title');
+  await expect(rows).toHaveText(['D1', 'New', 'D6', 'D5', 'D4']);
+  await pile.click();
+  await expect(rows).toHaveText(['D1', 'New', 'D6', 'D5', 'D4', 'Other', 'D2', 'D3']);
+  await page.getByRole('button', { name: 'Board', exact: true }).click();
+  await expect(pile).toHaveAttribute('aria-expanded', 'false');
+
+  // The number belongs to the project, and is kept.
+  await editColumns(page);
+  await expect(page.getByLabel('Finished tasks to show')).toHaveValue('5');
+  await page.getByLabel('Finished tasks to show').selectOption({ label: 'All' });
+  await save(page);
+  await expect(pile).toHaveCount(0);
+  await expect(column(page, 'done')).toHaveCount(8);
+  await page.reload();
+  await expect(column(page, 'done')).toHaveCount(8);
+  expect((await website(page)).columns.find(c => c.done)?.shown).toBe('all');
+  await editColumns(page);
+  await page.getByLabel('Done column').selectOption({ label: 'None' });
+  await expect(page.getByLabel('Finished tasks to show')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('on a phone the columns are stacked and can be edited', async ({ newDevice }) => {
   const { page } = await newDevice({ viewport: { width: 375, height: 700 }, hasTouch: true });
   await openWith(page, board([{ title: 'A' }]));
@@ -144,10 +202,16 @@ test('the owner of a shared project edits its columns, a member only uses them',
   await nameOf(a, 1).fill('Ideas');
   await editor(a).getByRole('button', { name: 'Delete Waiting' }).click();
   await editor(a).getByLabel('Move 1 task from “Waiting” to').selectOption({ label: 'Ideas' });
+  await a.getByLabel('Finished tasks to show').selectOption({ label: '10 newest' });
   await save(a);
   await expect(headings(a)).toHaveText(['Ideas', 'Doing', 'Done']);
   await expect(column(a, 'todo')).toHaveText(['A', 'B']);
   await refreshing(b, () => expect(headings(b)).toHaveText(['Ideas', 'Doing', 'Done'], { timeout: 25_000 }));
+  // The number is kept online.
+  await a.reload();
+  await editColumns(a);
+  await expect(a.getByLabel('Finished tasks to show')).toHaveValue('10');
+  await editor(a).getByRole('button', { name: 'Cancel' }).click();
   await b.locator('.task-card', { hasText: 'B' }).dragTo(b.locator('[data-status=progress]'));
   await expect.poll(async () => (await onlineTasks(shared.id)).find(t => t.title === 'B')?.column).toBe('progress');
 });

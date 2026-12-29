@@ -259,6 +259,7 @@ The app:
 
 Tasks:
 
+- Tasks are listed as on the board, and position 1 is the top. The done column has the newest task on top.
 - Columns are given by name or id. An unknown one is refused, with the columns that exist. Without one, a new task goes to the first open column.
 - Due dates are `YYYY-MM-DD`. An empty one removes the date.
 - In a personal project, all tasks of one `create_tasks` call are created, or none. In a shared one they are created one after the other. If that stops halfway, the answer lists the ones that exist.

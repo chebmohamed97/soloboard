@@ -1,4 +1,4 @@
-import { columnInProject, firstOpen, isFinished } from '../domain/columns';
+import { asShown, columnInProject, firstOpen, isFinished } from '../domain/columns';
 import type { Board, StoredProject, StoredTask, Subtask } from '../domain/types';
 import { columnOf, createTask, deleteTasks, moveToProject, newId, placeTask, restore, setStatus, updateSubtasks, updateTask, type Edit, type NewTask } from '../store/edits';
 import { isCalendarDay, limits } from '../store/schema';
@@ -73,10 +73,11 @@ async function changeTask(sources: ToolSources, { task: id, version, title, desc
     return column === undefined ? task.status : statusIn(project, column);
   };
   const edited = (task: StoredTask, status: string) => ({ id, title: title?.trim() ?? task.title, description: description ?? task.description, due: due ?? task.due, status, version: task.version });
-  const inOrder = (tasks: StoredTask[], projectId: string, status: string) => {
-    const ids = columnOf(tasks, projectId, status).map(t => t.id).filter(other => other !== id);
+  // Positions count from the top of the board.
+  const inOrder = (tasks: StoredTask[], project: StoredProject, status: string) => {
+    const ids = asShown(project, status, columnOf(tasks, project.id, status).map(t => t.id).filter(other => other !== id));
     ids.splice(position! - 1, 0, id);
-    return ids;
+    return asShown(project, status, ids);
   };
 
   const found = await findTask(sources, id);
@@ -85,7 +86,7 @@ async function changeTask(sources: ToolSources, { task: id, version, title, desc
       const { project, task } = taskHere(sources, data, id) ?? refuse(noTask);
       const status = check(project, task);
       const { board } = isEdit ? updateTask(data, now, edited(task, task.status)) : { board: data };
-      const moved = position !== undefined ? placeTask(board, now, id, status, inOrder(board.tasks, project.id, status)) : setStatus(board, now, id, status);
+      const moved = position !== undefined ? placeTask(board, now, id, status, inOrder(board.tasks, project, status)) : setStatus(board, now, id, status);
       return { board: moved.board, result: undefined };
     });
     return latestHere(sources, id);
@@ -98,7 +99,7 @@ async function changeTask(sources: ToolSources, { task: id, version, title, desc
   if (position === undefined) return detail(project, current);
   try {
     need(sources, project, wanted);
-    const all = await save(sources, () => sources.shared.placeTask(task, status, inOrder(tasks, project.id, status)));
+    const all = await save(sources, () => sources.shared.placeTask(task, status, inOrder(tasks, project, status)));
     return detail(project, all.find(t => t.id === id) ?? current);
   } catch (error) {
     if (!(error instanceof Refusal) || current === task) throw error;

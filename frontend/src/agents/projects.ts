@@ -1,4 +1,4 @@
-import { columnById, columnsKey, columnsProblem, doneColumn, nameKey, nextColor } from '../domain/columns';
+import { columnById, columnsKey, columnsProblem, doneColumn, nameKey, nextColor, shownIn, withShown } from '../domain/columns';
 import type { Column, StoredProject, StoredTask } from '../domain/types';
 import { createProject, deleteProject, newId, renameProject, restore, updateColumns } from '../store/edits';
 import { shortHash } from '../store/hash';
@@ -81,7 +81,7 @@ function readColumns(place: Place, tasks: StoredTask[], { columns: wanted = [], 
     const count = kept.has(column.id) || Object.hasOwn(moves, column.id) ? 0 : tasks.filter(t => t.projectId === project.id && t.status === column.id).length;
     if (count) refuse(`The column “${column.name}” has ${count} ${count === 1 ? 'task' : 'tasks'}. Say in move_tasks which column ${count === 1 ? 'it goes' : 'they go'} to. Nothing was changed.`);
   }
-  return { id: project.id, before: project.columns, columns, moves };
+  return { id: project.id, before: project.columns, columns: withShown(columns, shownIn(project)), moves };
 }
 
 async function update(sources: ToolSources, input: UpdateInput) {

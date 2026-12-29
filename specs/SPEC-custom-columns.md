@@ -25,10 +25,22 @@ No other column has a special meaning. New tasks go to the first open column unl
 
 Up next on Home shows open tasks that are overdue or due within 7 days, for every board.
 
+## Finished tasks
+
+Finished tasks add up, so the done column shows only the newest ones, and keeps the others out of the way without deleting them.
+
+- The task finished last is on top. Everything else follows from that: a task added to the done column goes to the top, and moving up and down is as on the screen.
+- The newest 5 are shown. The owner can choose 10, 20 or all of them under **Finished tasks to show** in the editor of the columns. The number belongs to the project, so in a shared project it is the same for everyone.
+- The others are in a pile below, "12 older tasks", which looks the same however many there are. A click spreads them out, and another one stacks them again. It is closed whenever the board is opened. In the list view it is a line instead.
+- A single older task is shown like the others, because a pile would take as much room.
+- The number next to the name of the column counts all finished tasks, and search finds all of them.
+- Which tasks are the newest is a matter of their place, not of dates, so cards can be dragged into and out of the pile. A card dropped on the closed pile becomes the first one in it.
+- The stored order is the same as in every other column, with the newest task at the end. Only showing it turns it around, for people and for agents.
+
 ## Editing columns
 
 - When creating a project, the columns are shown as one collapsed line that can be opened to change them. Creating a project with the default columns takes no extra steps.
-- On an existing project, "Edit columns" on the board opens the same editor: add, rename, reorder, delete, and choose the done column. Everything is applied together on Save, or not at all.
+- On an existing project, "Edit columns" on the board opens the same editor: add, rename, reorder, delete, choose the done column, and how many finished tasks it shows. Everything is applied together on Save, or not at all.
 - The Workspace can be edited like any project.
 - Every action works by keyboard and on a phone.
 - Deleting an empty column needs no question. Deleting one that holds tasks asks which remaining column receives them, with the neighbouring column suggested. They are added after the tasks already there. Tasks are never deleted with a column.
@@ -50,9 +62,12 @@ Up next on Home shows open tasks that are overdue or due within 7 days, for ever
 Browser data, backup files and synced copies move to `schemaVersion` 2:
 
 - A project has `columns`: a list of `{ id, name, color, done }`. `color` is a palette name, not a colour value, so it suits the light and dark themes.
+- The done column can have `shown`: 10, 20 or `"all"`. Without it, 5 finished tasks are shown. An unknown value counts as none. It was added later without a new version, because older data is valid as it is.
 - A task's `status` is the id of a column in its project. Reading data in which it is not is an error.
 - Version 1 data is upgraded by giving every project the default columns, whose ids are the old statuses: `todo`, `progress`, `waiting`, `done`. Tasks do not change.
 - Version 1 backups can still be imported. Older versions of the app refuse version 2 data instead of misreading it.
+
+In a shared project, `shown` is encrypted together with the names, so the server does not know it.
 
 PostgreSQL stores the columns with the project, and the column id with the task. Existing rows are converted the same way.
 

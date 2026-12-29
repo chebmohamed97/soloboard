@@ -369,6 +369,23 @@ button.new-project-card:hover { border-color: var(--text-3); background: var(--s
 .task-menu { top: 36px; right: 6px; max-width: calc(100% - 12px); max-height: 320px; overflow-y: auto; }
 .task-menu span { min-width: 0; overflow-wrap: anywhere; }
 .drop-preview { height: 60px; border: 1.5px dashed var(--accent); border-radius: var(--radius); pointer-events: none; }
+/* The older finished tasks. The edges of two more cards show below the first, however many there are. */
+.older-pile { display: block; position: relative; isolation: isolate; width: 100%; padding-bottom: 14px; }
+.older-pile span, .older-row span { display: flex; align-items: center; gap: 9px; color: var(--text-2); font-size: .9375rem; font-weight: 600; line-height: 1.35; }
+.older-pile span, .older-pile::before, .older-pile::after { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-sm); }
+.older-pile span { position: relative; z-index: 2; padding: 12px; transition: border-color .15s; }
+.older-pile::before, .older-pile::after { content: ''; position: absolute; height: 30px; }
+.older-pile::before { left: 7px; right: 7px; bottom: 7px; z-index: 1; }
+.older-pile::after { left: 14px; right: 14px; bottom: 0; }
+.older-pile:hover span { border-color: var(--border-strong); }
+.older-pile[aria-expanded=true] { margin-bottom: -4px; padding-bottom: 0; }
+.older-pile[aria-expanded=true]::before, .older-pile[aria-expanded=true]::after { display: none; }
+.older-pile[aria-expanded=true] span { padding: 8px 12px; border-color: transparent; background: none; box-shadow: none; }
+.older-pile svg, .older-row svg { flex: none; transition: transform .15s; }
+.older-pile[aria-expanded=true] svg, .older-row[aria-expanded=true] svg { transform: rotate(90deg); }
+.older-row { display: block; width: 100%; min-height: 48px; padding: 12px 14px; }
+.task-row + li > .older-row, li:has(> .older-row) + .task-row { border-top: 1px solid var(--border); }
+.older-row:hover { background: var(--hover); }
 .quick-add-btn { display: flex; align-items: center; gap: 7px; width: 100%; height: 36px; padding: 0 8px; border-radius: var(--radius-sm); color: var(--text-3); font-size: .875rem; font-weight: 500; }
 .quick-add-btn:hover { background: var(--hover); color: var(--text); }
 .column-cards:not(:empty) + .quick-add-btn, .column-cards:not(:empty) + .quick-add { margin-top: 8px; }

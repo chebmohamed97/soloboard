@@ -40,7 +40,7 @@ async function listTasks(sources: ToolSources, { project: only, search = '', col
       && (includeFinished || wanted?.done || !isFinished(project, t.status))
       && (!dueBefore || (!!t.due && t.due < dueBefore))
       && (!text || t.title.toLowerCase().includes(text) || t.description.toLowerCase().includes(text)))
-      .sort((a, b) => (position.get(a.status) ?? -1) - (position.get(b.status) ?? -1) || byOrder(a, b))
+      .sort((a, b) => (position.get(a.status) ?? -1) - (position.get(b.status) ?? -1) || (isFinished(project, a.status) ? byOrder(b, a) : byOrder(a, b)))
       .map(t => summary(project, t));
   });
   const end = offset + pageSize;

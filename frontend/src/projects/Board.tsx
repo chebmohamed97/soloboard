@@ -1,13 +1,14 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, MoreHorizontal } from 'lucide-react';
-import { isFinished } from '../domain/columns';
+import { asShown, isFinished, splitPile } from '../domain/columns';
 import { pause } from '../store/online';
 import { DoneToggle, DueDate, initialsOf, isShared, QuickAdd, StepProgress } from '../tasks/tasks';
 import type { TaskActions } from '../tasks/useTaskActions';
 import type { Project, Status, Task } from '../domain/types';
+import OlderTasks from './OlderTasks';
 import { showMenu, useDismiss } from '../ui/useDismiss';
 
-// tasks are those of the project, in order.
+// tasks are those of the project, in the stored order.
 export default function Board({ project, tasks, readOnly, actions, onOpen }: { project: Project; tasks: Task[]; readOnly: boolean; actions: TaskActions; onOpen: (task: Task) => void }) {
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ status: Status; index: number } | null>(null);
@@ -58,7 +59,7 @@ export default function Board({ project, tasks, readOnly, actions, onOpen }: { p
   const cancelHold = () => { if (holdTimer.current !== null) window.clearTimeout(holdTimer.current); holdTimer.current = null; };
 
   const taskCard = (task: Task) => {
-    const siblings = tasks.filter(item => item.status === task.status);
+    const siblings = asShown(project, task.status, tasks.filter(item => item.status === task.status));
     const position = siblings.findIndex(item => item.id === task.id);
     const creator = isShared(project) ? task.createdBy : '';
     const finished = isFinished(project, task.status);
@@ -83,7 +84,7 @@ export default function Board({ project, tasks, readOnly, actions, onOpen }: { p
       {canMove && <button type="button" className="icon-btn menu-btn task-more" aria-label={`Move ${task.title}`} title="Move" aria-expanded={menuOpen} onClick={() => setMenu(menuOpen ? null : task.id)}><MoreHorizontal size={16}/></button>}
       {menuOpen && <div className="pop-menu task-menu" ref={showMenu}>
         {project.columns.length > 1 && <strong>Move to</strong>}
-        {project.columns.filter(column => column.id !== task.status).map(column => <button key={column.id} className={`color-${column.color}`} onClick={act(() => drop(task.id, column.id, Infinity))}><i className="status-dot"/><span>{column.name}</span></button>)}
+        {project.columns.filter(column => column.id !== task.status).map(column => <button key={column.id} className={`color-${column.color}`} onClick={act(() => drop(task.id, column.id, column.done ? 0 : Infinity))}><i className="status-dot"/><span>{column.name}</span></button>)}
         {siblings.length > 1 && <>{project.columns.length > 1 && <hr/>}<button disabled={position === 0} onClick={act(() => drop(task.id, task.status, position - 1))}><ArrowUp size={14}/>Move up</button><button disabled={position === siblings.length - 1} onClick={act(() => drop(task.id, task.status, position + 1))}><ArrowDown size={14}/>Move down</button></>}
       </div>}
     </div>;
@@ -91,14 +92,18 @@ export default function Board({ project, tasks, readOnly, actions, onOpen }: { p
 
   // Without preventDefault, a file dropped here by accident would replace the app.
   return <div className="board-columns" ref={board} onDragOver={e => { if (!draggedId) e.preventDefault(); }} onDrop={e => e.preventDefault()}>{project.columns.map(col => {
-    const colTasks = tasks.filter(t => t.status === col.id);
+    const colTasks = asShown(project, col.id, tasks.filter(t => t.status === col.id));
+    const { top, older } = splitPile(project, col.id, colTasks);
     const ordered = colTasks.filter(t => t.id !== draggedId);
     const showPreview = tasks.some(t => t.id === draggedId) && dropTarget?.status === col.id;
     const targetIndex = showPreview ? Math.min(dropTarget.index, ordered.length) : -1;
+    // A card dropped right above the pile is shown there, also while the pile is closed.
+    const abovePile = top.filter(t => t.id !== draggedId).length;
     const preview = <div key="drop-preview" className="drop-preview" aria-hidden="true"/>;
+    const cards = (list: Task[]) => list.map(task => <Fragment key={task.id}>{task.id !== draggedId && targetIndex !== abovePile && targetIndex === ordered.indexOf(task) && preview}{taskCard(task)}</Fragment>);
     return <section className={`board-column color-${col.color} ${showPreview ? 'is-drop-target' : ''}`} data-status={col.id} key={col.id}>
       <div className="column-heading"><i className="status-dot"/><h2>{col.name}</h2><span className="count">{colTasks.length}</span></div>
-      <div className="column-cards">{colTasks.map(task => <Fragment key={task.id}>{task.id !== draggedId && targetIndex === ordered.indexOf(task) && preview}{taskCard(task)}</Fragment>)}{showPreview && targetIndex === ordered.length && preview}</div>
+      <div className="column-cards">{cards(top)}{targetIndex === abovePile && preview}{older.length > 0 && <OlderTasks count={older.length}>{cards(older)}{targetIndex !== abovePile && targetIndex === ordered.length && preview}</OlderTasks>}</div>
       {!readOnly && <QuickAdd key={project.id} label={`Add task to ${col.name}`} onAdd={title => actions.quickAdd(project.id, col.id, title)}/>}
     </section>;
   })}</div>;

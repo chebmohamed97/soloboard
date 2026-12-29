@@ -201,6 +201,12 @@ describe('update_task', () => {
     expect(column('todo')).toEqual(['C', 'B', 'A']);
     await run('update_task', { task: 'b', column: 'done', position: 2 });
     expect(column('done')).toEqual(['F', 'B', 'G']);
+    // The done column is shown from its end, so 1 is the last one stored.
+    await run('update_task', { task: 'b', position: 1 });
+    expect(column('done')).toEqual(['F', 'G', 'B']);
+    await run('update_task', { task: 'b', position: 99 });
+    expect(column('done')).toEqual(['B', 'F', 'G']);
+    expect((await run('list_tasks', { project: 'website', column: 'done' })).data.tasks.map((t: { title: string }) => t.title)).toEqual(['G', 'F', 'B']);
   });
 
   test('never overwrites what was changed since, also in another tab at the last moment', async () => {

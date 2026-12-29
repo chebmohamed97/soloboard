@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
 export type LocalTask = { id: string; projectId: string; title: string; description: string; status: string; order: number; subtasks: { id: string; title: string; done: boolean }[]; version: number; due?: string };
-export type LocalColumn = { id: string; name: string; color: string; done: boolean };
+export type LocalColumn = { id: string; name: string; color: string; done: boolean; shown?: number | 'all' };
 export type LocalProject = { id: string; name: string; color: string; columns: LocalColumn[] };
 export type LocalData = { schemaVersion: number; revision: number; projects: LocalProject[]; tasks: LocalTask[] };
 
