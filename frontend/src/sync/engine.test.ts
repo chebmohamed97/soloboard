@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { buildBackup } from '../backup/backup';
-import { createLocalStore, type SyncState } from '../store/local';
+import { createLocalStore, dataKey, type SyncState } from '../store/local';
 import type { SyncNotices, SyncStatus } from './engine';
 import { content, encode, World, type Device, type Fate, type Tab } from './testing';
 import { TransportError, type TransportErrorCode } from './transport';
@@ -258,13 +258,60 @@ describe('exchanging', () => {
   });
 });
 
+describe('tasks that were damaged', () => {
+  // The tab has to be opened again to notice.
+  async function damaged(world: World) {
+    const [a, b] = await synced(world, 2), { device } = a;
+    await create(b, 'Second');
+    await world.clock.advance(minute);
+    a.kill();
+    device.storage.setItem(dataKey, '{"schemaVersion":');
+    const tab = device.open();
+    tab.engine.start();
+    await world.clock.advance(second);
+    expect(tab.store.snapshot().mode).toBe('unreadable');
+    return { tab, b };
+  }
+  const board = (tab: Tab) => content(tab.store.snapshot().data);
+
+  test('are replaced by the synced copy, and sync goes on', async () => {
+    const world = new World(), { tab, b } = await damaged(world);
+    const found = await finish(world, tab.engine.inspect());
+    expect(found).toMatchObject({ exists: true, tasks: 2 });
+    await finish(world, tab.engine.recover());
+    expect(board(tab)).toBe(board(b));
+    expect(tab.engine.status()).toMatchObject({ phase: 'idle', waiting: false });
+    await create(tab, 'Third');
+    await world.clock.advance(minute);
+    expect(titles(b).length).toBe(3);
+  });
+  test('stay as they are if there is no copy, or it does not arrive', async () => {
+    const world = new World(), { tab } = await damaged(world), { copy } = world.server;
+    world.server.copy = null;
+    expect(await codeOf(finish(world, tab.engine.recover()))).toBe('missing');
+    world.server.copy = copy;
+    tab.device.setOnline(false);
+    expect(await codeOf(finish(world, tab.engine.recover()))).toBe('offline');
+    expect(tab.store.raw()).toBe('{"schemaVersion":');
+    expect(tab.store.snapshot().mode).toBe('unreadable');
+  });
+  test('can be replaced by a backup that then replaces the copy on every device', async () => {
+    const world = new World(), { tab, b } = await damaged(world), { data } = b.store.snapshot();
+    await tab.store.recover({ projects: data.projects, notes: [], tasks: [{ ...data.tasks[0], id: 'from-the-backup', title: 'From the backup' }] });
+    await finish(world, tab.engine.enable('browser-only'));
+    await world.clock.advance(minute);
+    expect(titles(tab)).toEqual(['From the backup']);
+    expect(board(b)).toBe(board(tab));
+    expect(content(world.server.board())).toBe(board(tab));
+  });
+});
+
 describe('ending', () => {
-  test('deleting the copy and the backups turns sync off everywhere and keeps the tasks', async () => {
+  test('deleting the copy turns sync off everywhere and keeps the tasks', async () => {
     const world = new World(), [a, b] = await synced(world, 2);
-    expect(world.server.backups).toBe(1);
-    await finish(world, a.engine.deleteCopyAndBackups());
+    await finish(world, a.engine.deleteCopy());
     await world.clock.advance(30 * second);
-    expect([world.server.copy, world.server.backups]).toEqual([null, 0]);
+    expect(world.server.copy).toBeNull();
     expect([titles(a), titles(b)]).toEqual([['First'], ['First']]);
     expect([a.engine.status().phase, b.engine.status().phase]).toEqual(['off', 'off']);
     expect([a.engine.status().ended, b.engine.status().ended]).toEqual([false, true]);
@@ -277,7 +324,7 @@ describe('ending', () => {
   test('a copy that was deleted and created again is not touched', async () => {
     const world = new World(), [a, b] = await synced(world, 2);
     b.device.setOnline(false);
-    await finish(world, a.engine.deleteCopyAndBackups());
+    await finish(world, a.engine.deleteCopy());
     await finish(world, a.engine.enable('create'));
     const { copy } = world.server;
     await create(b, 'Offline');

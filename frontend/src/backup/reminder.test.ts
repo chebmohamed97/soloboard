@@ -41,12 +41,19 @@ describe('the reminder to back up', () => {
     expect(backupReminder(board(10, {}, { updatedAt: april }), settings, now)?.exported?.changedTasks).toBe(0);
   });
   test('says how old the last backup is', () => {
-    const text = (days: number, changedTasks: number) => reminderText({ tasks: 40, imported: false, exported: { days, changedTasks } });
+    const text = (days: number, changedTasks: number) => reminderText({ tasks: 40, imported: false, exported: { days, changedTasks } }, false);
     expect(text(125, 37)).toBe('Your last backup was 4 months ago, and 37 tasks have changed since. They are only in this browser.');
     expect(text(31, 1)).toBe('Your last backup was 31 days ago, and 1 task has changed since. It is only in this browser.');
     expect(text(400, 0)).toBe('Your last backup was over a year ago, and there have been other changes since. They are only in this browser.');
-    expect(reminderText({ tasks: 12, imported: false })).toBe('You have never backed up your 12 tasks. They are only in this browser.');
-    expect(reminderText({ tasks: 12, imported: true })).toBe('You have not backed up your 12 tasks since your last import. Changes are only in this browser.');
+    expect(reminderText({ tasks: 12, imported: false }, false)).toBe('You have never backed up your 12 tasks. They are only in this browser.');
+    expect(reminderText({ tasks: 12, imported: true }, false)).toBe('You have not backed up your 12 tasks since your last import. Changes are only in this browser.');
+  });
+  test('says what sync does not keep', () => {
+    const reason = 'Sync only keeps the latest version, so it cannot bring back something you deleted.';
+    expect(reminderText({ tasks: 40, imported: false, exported: { days: 45, changedTasks: 12 } }, true)).toBe(`Your last export was 45 days ago, and 12 tasks have changed since. ${reason}`);
+    expect(reminderText({ tasks: 40, imported: false, exported: { days: 45, changedTasks: 0 } }, true)).toBe(`Your last export was 45 days ago, and there have been other changes since. ${reason}`);
+    expect(reminderText({ tasks: 12, imported: false }, true)).toBe(`You have never exported your 12 tasks. ${reason}`);
+    expect(reminderText({ tasks: 12, imported: true }, true)).toBe(`You have not exported your 12 tasks since your last import. ${reason}`);
   });
   test('is new until it was shown, and again after it was answered', () => {
     expect(isNewReminder({})).toBe(true);

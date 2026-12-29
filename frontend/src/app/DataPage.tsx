@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Undo2, Upload } from 'lucide-react';
-import { showSize } from '../backup/BackupList';
 import type { AgentSetup } from '../agents/useAgentSetup';
 import type { SyncSetup } from '../sync/SyncSetup';
 import type { NewKey } from '../encryption/useNewKey';
@@ -15,6 +14,8 @@ import { explain } from '../backup/StorageNotice';
 import { undoImport, useCanUndoImport, useLocal, useOnline, workspaceId } from '../store';
 import { isAlmostFull, storageLimit } from '../store/local';
 
+const showSize = (units: number) => units < 1024 * 1024 ? `${Math.ceil(units / 1024)} KB` : `${Number((units / 1024 / 1024).toFixed(1))} MB`;
+
 // `showAgents` is a new object each time the person asks to see the section about agents, and null a moment later.
 type Props = { syncSetup: SyncSetup; newKey: NewKey; agentSetup: AgentSetup; showAgents: object | null; onImport: () => void; onConfirm: (confirmation: Confirmation) => void; onToast: (label: string) => void; onError: (message: string) => void };
 
@@ -26,8 +27,8 @@ export default function DataPage({ syncSetup, newKey, agentSetup, showAgents, on
   const hasOnline = useOnline().projects.length > 0;
   const almostFull = isAlmostFull(state);
   const readOnly = mode === 'newer';
-  // Loads what is online again after it was deleted.
-  const [onlineDeletions, setOnlineDeletions] = useState(0);
+  // Looks for synced tasks again after they were deleted.
+  const [copyDeletions, setCopyDeletions] = useState(0);
   const agentsTitle = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!showAgents) return;
@@ -40,7 +41,7 @@ export default function DataPage({ syncSetup, newKey, agentSetup, showAgents, on
     <section className="section data-section" aria-labelledby="data-browser">
       <div className="data-intro">
         <h2 id="data-browser">This browser</h2>
-        <p>Clearing your browsing data also deletes these tasks, and some browsers remove them if you do not visit for a while. {data.sync ? 'Sync keeps a copy in your account.' : 'Turn on sync and backup, or export a backup now and then.'}</p>
+        <p>Clearing your browsing data also deletes these tasks, and some browsers remove them if you do not visit for a while. {data.sync ? 'Sync keeps the latest version in your account.' : 'Turn on sync, or export a backup now and then.'}</p>
       </div>
       <div className="data-card">
         <dl className="facts">
@@ -56,7 +57,7 @@ export default function DataPage({ syncSetup, newKey, agentSetup, showAgents, on
     <section className="section data-section" aria-labelledby="data-file">
       <div className="data-intro">
         <h2 id="data-file">Backup file</h2>
-        <p>A readable file with all projects, tasks and notes in this browser. It is not encrypted.{hasOnline && ' Online projects are not included.'}</p>
+        <p>A copy of all projects, tasks and notes in this browser, to go back to if you delete something by mistake. Anyone who has the file can read it.{hasOnline && ' Online projects are not included.'}</p>
       </div>
       <div className="data-card">
         {readOnly ? <div className="data-actions"><button className="outline-btn" onClick={downloadRaw}><Download size={15}/>Download raw data</button></div> : <div className="data-actions">
@@ -67,12 +68,12 @@ export default function DataPage({ syncSetup, newKey, agentSetup, showAgents, on
         {canUndo && <p>You can undo it until you change something or close this page.</p>}
       </div>
     </section>
-    <section className="section data-section" aria-labelledby="data-online">
+    <section className="section data-section" aria-labelledby="data-sync">
       <div className="data-intro">
-        <h2 id="data-online">Online</h2>
-        <p>Have the same tasks on all your devices, with daily backups in your account. Only your devices can read it, not the people who run this server. Your encryption key also opens your shared projects.</p>
+        <h2 id="data-sync">Sync</h2>
+        <p>Have the same tasks on all your devices. Your account keeps the latest version only. Only your devices can read it, not the people who run this server. Your encryption key also opens your shared projects.</p>
       </div>
-      <OnlineSection key={onlineDeletions} newKey={newKey} syncSetup={syncSetup} onConfirm={onConfirm} onToast={onToast} onError={onError}/>
+      <OnlineSection key={copyDeletions} newKey={newKey} syncSetup={syncSetup} onConfirm={onConfirm} onToast={onToast} onError={onError}/>
     </section>
     <section className={`section data-section agents-section ${showAgents ? 'is-highlighted' : ''}`} aria-labelledby="data-agents">
       <div className="data-intro">
@@ -81,6 +82,6 @@ export default function DataPage({ syncSetup, newKey, agentSetup, showAgents, on
       </div>
       <AgentsSection setup={agentSetup} onConfirm={onConfirm}/>
     </section>
-    <DeleteSection onConfirm={onConfirm} onOnlineDeleted={() => setOnlineDeletions(count => count + 1)} onToast={onToast} onError={onError}/>
+    <DeleteSection onConfirm={onConfirm} onCopyDeleted={() => setCopyDeletions(count => count + 1)} onToast={onToast} onError={onError}/>
   </section>;
 }

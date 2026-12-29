@@ -208,7 +208,7 @@ local.subscribe(() => { if (lastImport && lastImport.revision !== local.snapshot
 const subscribeImport = (listener: () => void) => { importListeners.add(listener); return () => { importListeners.delete(listener); }; };
 export const useCanUndoImport = () => useSyncExternalStore(subscribeImport, () => lastImport !== null);
 
-// Writes imported or restored data in one step. `apply` turns the latest board into the new one.
+// Writes imported data in one step. `apply` turns the latest board into the new one.
 export async function importBoard(apply: (current: Board) => Board) {
   const done = await local.change(data => {
     const { projects, tasks, notes, revision } = data;

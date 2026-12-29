@@ -104,13 +104,6 @@ func (f fixture) listed(ctx context.Context) map[string]bool {
 	return ids
 }
 
-func (f fixture) backups(ctx context.Context) []*pb.BackupInfo {
-	f.Helper()
-	out, err := f.ListBackups(ctx, &emptypb.Empty{})
-	f.must(err)
-	return out.Backups
-}
-
 // document has the size in bytes and starts like an encrypted one.
 func document(size int) []byte {
 	out := make([]byte, size)
@@ -118,8 +111,6 @@ func document(size int) []byte {
 	copy(out, sealedHeader)
 	return out
 }
-
-func dayFromNow(days int) string { return time.Now().UTC().AddDate(0, 0, days).Format(time.DateOnly) }
 
 // parallel runs n calls at once and returns their errors.
 func parallel(n int, call func(i int) error) []error {
@@ -137,127 +128,19 @@ func parallel(n int, call func(i int) error) []error {
 	return errs
 }
 
-// sync stores the next revision of the synced copy, and with it the day's backup.
-func (f fixture) sync(ctx context.Context, day string, doc []byte) (*pb.PutSyncedCopyResponse, error) {
+// sync stores the next revision of the synced copy.
+func (f fixture) sync(ctx context.Context, doc []byte) (*pb.PutSyncedCopyResponse, error) {
 	f.Helper()
 	now, err := f.GetSyncedCopy(ctx, &pb.GetSyncedCopyRequest{})
 	f.must(err)
-	return f.PutSyncedCopy(ctx, &pb.PutSyncedCopyRequest{CopyId: now.CopyId, BaseRevision: now.Revision, Day: day, ProjectCount: 2, TaskCount: 3, Document: doc, KeyId: testKey})
-}
-
-func TestBackups(t *testing.T) {
-	f := newFixture(t)
-	ann, bob := f.as("Ann"), f.as("Bob")
-
-	for what, change := range map[string]func(*pb.PutSyncedCopyRequest){
-		"no day":           func(r *pb.PutSyncedCopyRequest) { r.Day = "" },
-		"impossible day":   func(r *pb.PutSyncedCopyRequest) { r.Day = "2026-02-30" },
-		"past day":         func(r *pb.PutSyncedCopyRequest) { r.Day = dayFromNow(-3) },
-		"future day":       func(r *pb.PutSyncedCopyRequest) { r.Day = dayFromNow(3) },
-		"projects":         func(r *pb.PutSyncedCopyRequest) { r.ProjectCount = -1 },
-		"tasks":            func(r *pb.PutSyncedCopyRequest) { r.TaskCount = -1 },
-		"empty document":   func(r *pb.PutSyncedCopyRequest) { r.Document = nil },
-		"plain document":   func(r *pb.PutSyncedCopyRequest) { r.Document = []byte(`{"projects":[]}`) },
-		"only compressed":  func(r *pb.PutSyncedCopyRequest) { r.Document = []byte{0x1f, 0x8b, 0x08, 0, 0} },
-		"header cut short": func(r *pb.PutSyncedCopyRequest) { r.Document = sealedHeader[:3] },
-		"no key id":        func(r *pb.PutSyncedCopyRequest) { r.KeyId = "" },
-		"odd key id":       func(r *pb.PutSyncedCopyRequest) { r.KeyId = "0123456789ABCDEF" },
-	} {
-		req := &pb.PutSyncedCopyRequest{Day: dayFromNow(0), Document: document(20), KeyId: testKey}
-		change(req)
-		_, err := f.PutSyncedCopy(ann, req)
-		f.want(what, err, codes.InvalidArgument)
-	}
-	_, err := f.sync(ann, dayFromNow(0), document(maxDocumentBytes+1))
-	f.want("too large", err, codes.ResourceExhausted)
-	if len(f.backups(ann)) != 0 {
-		t.Fatal("a refused backup was stored")
-	}
-
-	_, err = f.sync(ann, dayFromNow(0), document(100))
-	f.must(err)
-	first := f.backups(ann)[0]
-	latest := document(200)
-	_, err = f.sync(ann, dayFromNow(0), latest)
-	f.must(err)
-	second := f.backups(ann)[0]
-	if first.Id != second.Id || second.SizeBytes != 200 || second.Day != dayFromNow(0) || second.ProjectCount != 2 || second.TaskCount != 3 || second.UpdatedAt <= first.UpdatedAt || second.KeyId != testKey {
-		t.Errorf("same day: %v then %v", first, second)
-	}
-	for _, day := range []int{1, -1} {
-		_, err = f.sync(ann, dayFromNow(day), document(100))
-		f.must(err)
-	}
-	if got := f.backups(ann); len(got) != 3 || got[0].Day != dayFromNow(1) || got[2].Day != dayFromNow(-1) {
-		t.Errorf("three days: %v", got)
-	}
-	got, err := f.GetBackup(ann, &pb.BackupRequest{BackupId: first.Id})
-	f.must(err)
-	if !bytes.Equal(got.Document, latest) || !proto.Equal(got.Info, second) {
-		t.Errorf("downloaded %v, %d bytes", got.Info, len(got.Document))
-	}
-
-	// Another account.
-	if len(f.backups(bob)) != 0 {
-		t.Error("another account lists the backups")
-	}
-	_, err = f.GetBackup(bob, &pb.BackupRequest{BackupId: first.Id})
-	f.want("other account reads", err, codes.NotFound)
-	_, err = f.DeleteBackup(bob, &pb.BackupRequest{BackupId: first.Id})
-	f.want("other account deletes", err, codes.NotFound)
-	_, err = f.sync(bob, dayFromNow(0), document(50))
-	f.must(err)
-	_, err = f.DeleteAllBackups(bob, &emptypb.Empty{})
-	f.must(err)
-	if got, err = f.GetBackup(ann, &pb.BackupRequest{BackupId: first.Id}); err != nil || !bytes.Equal(got.Document, latest) {
-		t.Errorf("another account changed the backup: %v", err)
-	}
-
-	_, err = f.DeleteBackup(ann, &pb.BackupRequest{BackupId: first.Id})
-	f.must(err)
-	_, err = f.DeleteBackup(ann, &pb.BackupRequest{BackupId: first.Id})
-	f.want("delete twice", err, codes.NotFound)
-	if len(f.backups(ann)) != 2 {
-		t.Error("deleting one backup removed others")
-	}
-	// The synced copy is not a backup.
-	_, err = f.sync(ann, dayFromNow(0), latest)
-	f.must(err)
-	_, err = f.DeleteAllBackups(ann, &emptypb.Empty{})
-	f.must(err)
-	if len(f.backups(ann)) != 0 {
-		t.Error("backups left after deleting all")
-	}
-	if copied, err := f.GetSyncedCopy(ann, &pb.GetSyncedCopyRequest{}); err != nil || !bytes.Equal(copied.Document, latest) {
-		t.Errorf("deleting the backups changed the synced copy: %v", err)
-	}
-}
-
-func TestBackupRetention(t *testing.T) {
-	f := newFixture(t)
-	ann, bob := f.as("Ann"), f.as("Bob")
-	// Days without a backup do not count: the newest seven that have one stay.
-	for i := 1; i <= 9; i++ {
-		for _, who := range []context.Context{ann, bob} {
-			f.exec(`INSERT INTO backups(id,owner_id,day,updated_at,project_count,task_count,document,key_id) VALUES($1,$2,$3,now(),1,1,$4,$5)`, newID(), userID(who), dayFromNow(-i*10), document(30), testKey)
-		}
-	}
-	_, err := f.sync(ann, dayFromNow(0), document(30))
-	f.must(err)
-	got := f.backups(ann)
-	if len(got) != maxBackupDays || got[0].Day != dayFromNow(0) || got[maxBackupDays-1].Day != dayFromNow(-60) {
-		t.Errorf("after the daily limit: %v", got)
-	}
-	if n := len(f.backups(bob)); n != 9 {
-		t.Errorf("another account has %d backups left", n)
-	}
+	return f.PutSyncedCopy(ctx, &pb.PutSyncedCopyRequest{CopyId: now.CopyId, BaseRevision: now.Revision, Document: doc, KeyId: testKey})
 }
 
 func TestSyncedCopy(t *testing.T) {
 	f := newFixture(t)
 	ann, bob := f.as("Ann"), f.as("Bob")
 	put := func(ctx context.Context, copyID string, base int64, doc []byte) (*pb.PutSyncedCopyResponse, error) {
-		return f.PutSyncedCopy(ctx, &pb.PutSyncedCopyRequest{CopyId: copyID, BaseRevision: base, Day: dayFromNow(0), ProjectCount: 1, TaskCount: 2, Document: doc, KeyId: testKey})
+		return f.PutSyncedCopy(ctx, &pb.PutSyncedCopyRequest{CopyId: copyID, BaseRevision: base, Document: doc, KeyId: testKey})
 	}
 	get := func(ctx context.Context, copyID string, known int64) *pb.SyncedCopy {
 		t.Helper()
@@ -272,12 +155,22 @@ func TestSyncedCopy(t *testing.T) {
 	}
 	_, err := put(ann, "unknown", 0, document(30))
 	f.want("a copy that never existed", err, codes.FailedPrecondition)
-	_, err = put(ann, "", 0, []byte("plain"))
-	f.want("plain document", err, codes.InvalidArgument)
-	_, err = f.PutSyncedCopy(ann, &pb.PutSyncedCopyRequest{Day: dayFromNow(0), Document: document(30)})
-	f.want("no key id", err, codes.InvalidArgument)
+	for what, req := range map[string]*pb.PutSyncedCopyRequest{
+		"empty document":   {KeyId: testKey},
+		"plain document":   {KeyId: testKey, Document: []byte(`{"projects":[]}`)},
+		"only compressed":  {KeyId: testKey, Document: []byte{0x1f, 0x8b, 0x08, 0, 0}},
+		"header cut short": {KeyId: testKey, Document: sealedHeader[:3]},
+		"no key id":        {Document: document(30)},
+		"odd key id":       {KeyId: "0123456789ABCDEF", Document: document(30)},
+	} {
+		_, err = f.PutSyncedCopy(ann, req)
+		f.want(what, err, codes.InvalidArgument)
+	}
 	_, err = put(ann, "", 0, document(maxDocumentBytes+1))
 	f.want("too large", err, codes.ResourceExhausted)
+	if got := get(ann, "", 0); got.State != none {
+		t.Error("a refused document was stored")
+	}
 
 	one := document(100)
 	created, err := put(ann, "", 0, one)
@@ -304,23 +197,13 @@ func TestSyncedCopy(t *testing.T) {
 	f.want("outdated base", err, codes.Aborted)
 	_, err = put(ann, created.CopyId, next.Revision+1, document(30))
 	f.want("base from the future", err, codes.Aborted)
-	list := f.backups(ann)
-	if len(list) != 1 || list[0].SizeBytes != 120 || list[0].TaskCount != 2 {
-		t.Fatalf("backup of the synced copy: %v", list)
-	}
-	kept, err := f.GetBackup(ann, &pb.BackupRequest{BackupId: list[0].Id})
-	f.must(err)
-	if !bytes.Equal(kept.Document, two) {
-		t.Error("the backup is not the latest synced copy")
-	}
-
 	// Another account.
 	if got := get(bob, created.CopyId, 0); got.State != none {
 		t.Errorf("another account sees %v", got.State)
 	}
 	_, err = put(bob, created.CopyId, next.Revision, document(30))
 	f.want("other account writes", err, codes.FailedPrecondition)
-	_, err = f.DeleteOnlineData(bob, &emptypb.Empty{})
+	_, err = f.DeleteSyncedCopy(bob, &emptypb.Empty{})
 	f.must(err)
 	if got := get(ann, "", 0); !bytes.Equal(got.Document, two) {
 		t.Error("another account changed the copy")
@@ -351,7 +234,7 @@ func TestSyncedCopy(t *testing.T) {
 	}
 
 	// Deleting it stops the devices that follow it, also after a new one exists.
-	_, err = f.DeleteOnlineData(ann, &emptypb.Empty{})
+	_, err = f.DeleteSyncedCopy(ann, &emptypb.Empty{})
 	f.must(err)
 	if got := get(ann, created.CopyId, revision); got.State != none {
 		t.Errorf("after deleting: %v", got.State)
@@ -701,7 +584,7 @@ func TestEncryptionKey(t *testing.T) {
 		return out.KeyId
 	}
 	sync := func(id, copyID string) (*pb.PutSyncedCopyResponse, error) {
-		return f.PutSyncedCopy(ann, &pb.PutSyncedCopyRequest{CopyId: copyID, Day: dayFromNow(0), Document: document(30), KeyId: id})
+		return f.PutSyncedCopy(ann, &pb.PutSyncedCopyRequest{CopyId: copyID, Document: document(30), KeyId: id})
 	}
 	wantWrongKey := func(what string, err error) {
 		t.Helper()
@@ -751,15 +634,19 @@ func TestEncryptionKey(t *testing.T) {
 	f.must(err)
 	_, err = sync(phone, copied.CopyId)
 	wantWrongKey("sync with another key", err)
-	_, err = f.sync(bob, dayFromNow(0), document(30))
+	_, err = f.sync(bob, document(30))
 	f.must(err)
 
+	copies := func(who context.Context) int {
+		t.Helper()
+		return f.count(`SELECT count(*) FROM synced_copies WHERE owner_id=$1`, userID(who))
+	}
 	// Starting over needs the key id that the account has now.
-	if got := reset(phone, "3333333333333333"); got != laptop || len(f.backups(ann)) != 1 {
+	if got := reset(phone, "3333333333333333"); got != laptop || copies(ann) != 1 {
 		t.Errorf("an outdated device started over: %q", got)
 	}
-	if got := reset(laptop, phone); got != phone || key(ann) != phone || len(f.backups(ann)) != 0 {
-		t.Errorf("after starting over: %q, %v", got, f.backups(ann))
+	if got := reset(laptop, phone); got != phone || key(ann) != phone || copies(ann) != 0 {
+		t.Errorf("after starting over: %q, %d copies", got, copies(ann))
 	}
 	if out, err := f.GetSyncedCopy(ann, &pb.GetSyncedCopyRequest{}); err != nil || out.State != pb.SyncedCopyState_SYNCED_COPY_STATE_NONE {
 		t.Errorf("synced copy after starting over: %v, %v", out, err)
@@ -769,10 +656,10 @@ func TestEncryptionKey(t *testing.T) {
 	// Its answer may get lost, so repeating it is harmless.
 	_, err = sync(phone, "")
 	f.must(err)
-	if got := reset(laptop, phone); got != phone || len(f.backups(ann)) != 1 {
-		t.Errorf("repeating it: %q, %v", got, f.backups(ann))
+	if got := reset(laptop, phone); got != phone || copies(ann) != 1 {
+		t.Errorf("repeating it: %q, %d copies", got, copies(ann))
 	}
-	if key(bob) != testKey || len(f.backups(bob)) != 1 {
+	if key(bob) != testKey || copies(bob) != 1 {
 		t.Error("another account changed")
 	}
 }
@@ -782,10 +669,8 @@ func TestChangingTheKey(t *testing.T) {
 	const second, third = "2222222222222222", "3333333333333333"
 	ann, bob := f.as("Ann"), f.as("Bob")
 	for _, who := range []context.Context{ann, bob} {
-		for _, day := range []int{-1, 0} {
-			_, err := f.sync(who, dayFromNow(day), document(30))
-			f.must(err)
-		}
+		_, err := f.sync(who, document(30))
+		f.must(err)
 	}
 	change := func(from, to string) *pb.Encryption {
 		t.Helper()
@@ -793,8 +678,8 @@ func TestChangingTheKey(t *testing.T) {
 		f.must(err)
 		return out
 	}
-	replace := func(ctx context.Context, id, from, to string, doc []byte) error {
-		_, err := f.ReplaceDocument(ctx, &pb.ReplaceDocumentRequest{BackupId: id, PreviousKeyId: from, KeyId: to, Document: doc})
+	replace := func(from, to string, doc []byte) error {
+		_, err := f.ReplaceDocument(ann, &pb.ReplaceDocumentRequest{PreviousKeyId: from, KeyId: to, Document: doc})
 		return err
 	}
 	current := func() *pb.SyncedCopy {
@@ -816,40 +701,18 @@ func TestChangingTheKey(t *testing.T) {
 	if out := change(testKey, second); out.KeyId != second {
 		t.Errorf("repeating it: %v", out)
 	}
-	before := f.backups(ann)
-	if len(before) != 2 {
-		t.Fatalf("changing the key left %d backups", len(before))
-	}
-
 	sealed := append(bytes.Clone(sealedHeader), "encrypted again"...)
-	first := before[0]
-	f.want("under the old key", replace(ann, first.Id, testKey, testKey, sealed), codes.FailedPrecondition)
-	f.want("not encrypted", replace(ann, first.Id, testKey, second, []byte("{}")), codes.InvalidArgument)
-	f.want("larger", replace(ann, first.Id, testKey, second, document(31)), codes.InvalidArgument)
-	f.want("too large", replace(ann, first.Id, testKey, second, document(maxDocumentBytes+1)), codes.ResourceExhausted)
-	// None of these is there to be replaced.
-	f.must(replace(ann, first.Id, third, second, sealed))
-	f.must(replace(ann, f.backups(bob)[0].Id, testKey, second, sealed))
-	f.must(replace(ann, "gone", testKey, second, sealed))
-	if n := f.count(`SELECT count(*) FROM backups WHERE key_id<>$1 AND owner_id IN ($2,$3)`, testKey, userID(ann), userID(bob)); n != 0 {
-		t.Errorf("%d backups changed", n)
+	f.want("under the old key", replace(testKey, testKey, sealed), codes.FailedPrecondition)
+	f.want("not encrypted", replace(testKey, second, []byte("{}")), codes.InvalidArgument)
+	f.want("larger", replace(testKey, second, document(31)), codes.InvalidArgument)
+	f.want("too large", replace(testKey, second, document(maxDocumentBytes+1)), codes.ResourceExhausted)
+	// It is not encrypted with this one, so there is nothing to replace.
+	f.must(replace(third, second, sealed))
+	if got := current(); got.KeyId != testKey || !bytes.Equal(got.Document, copied.Document) {
+		t.Errorf("the synced copy changed: %v", got)
 	}
 
-	f.must(replace(ann, first.Id, testKey, second, sealed))
-	got, err := f.GetBackup(ann, &pb.BackupRequest{BackupId: first.Id})
-	f.must(err)
-	want := proto.Clone(first).(*pb.BackupInfo)
-	want.KeyId, want.SizeBytes = second, int64(len(sealed))
-	if !bytes.Equal(got.Document, sealed) || !proto.Equal(got.Info, want) {
-		t.Errorf("replaced backup: %v, want %v", got, want)
-	}
-	if after := f.backups(ann); after[1].KeyId != testKey {
-		t.Errorf("other backups changed: %v", after)
-	}
-	// Doing it twice changes nothing.
-	f.must(replace(ann, first.Id, testKey, second, document(10)))
-
-	f.must(replace(ann, "", testKey, second, sealed))
+	f.must(replace(testKey, second, sealed))
 	if got := current(); got.CopyId != copied.CopyId || got.Revision != copied.Revision || got.KeyId != second || !bytes.Equal(got.Document, sealed) {
 		t.Errorf("replaced synced copy: %v", got)
 	}
@@ -858,9 +721,9 @@ func TestChangingTheKey(t *testing.T) {
 	}
 	// A newer upload is never replaced by what was there before.
 	newer := document(20)
-	_, err = f.PutSyncedCopy(ann, &pb.PutSyncedCopyRequest{CopyId: copied.CopyId, BaseRevision: copied.Revision, Day: dayFromNow(0), Document: newer, KeyId: second})
+	_, err = f.PutSyncedCopy(ann, &pb.PutSyncedCopyRequest{CopyId: copied.CopyId, BaseRevision: copied.Revision, Document: newer, KeyId: second})
 	f.must(err)
-	f.must(replace(ann, "", testKey, second, sealed))
+	f.must(replace(testKey, second, sealed))
 	if got := current(); got.Revision != copied.Revision+1 || !bytes.Equal(got.Document, newer) {
 		t.Errorf("an old document replaced a newer one: %v", got)
 	}
@@ -944,14 +807,14 @@ func TestLargeMessages(t *testing.T) {
 	client := pb.NewSoloBoardClient(conn)
 
 	doc := document(maxDocumentBytes)
-	_, err := client.PutSyncedCopy(context.Background(), &pb.PutSyncedCopyRequest{Day: dayFromNow(0), Document: doc, KeyId: testKey})
+	_, err := client.PutSyncedCopy(context.Background(), &pb.PutSyncedCopyRequest{Document: doc, KeyId: testKey})
 	f.must(err)
-	got, err := client.GetBackup(context.Background(), &pb.BackupRequest{BackupId: f.backups(ctx)[0].Id})
+	got, err := client.GetSyncedCopy(context.Background(), &pb.GetSyncedCopyRequest{})
 	f.must(err)
 	if !bytes.Equal(got.Document, doc) {
-		t.Error("the largest backup came back different")
+		t.Error("the largest document came back different")
 	}
-	_, err = client.PutSyncedCopy(context.Background(), &pb.PutSyncedCopyRequest{Day: dayFromNow(0), Document: document(maxRequestBytes), KeyId: testKey})
+	_, err = client.PutSyncedCopy(context.Background(), &pb.PutSyncedCopyRequest{Document: document(maxRequestBytes), KeyId: testKey})
 	f.want("over the message limit", err, codes.ResourceExhausted)
 }
 

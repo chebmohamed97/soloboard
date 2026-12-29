@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { explainProblem } from '../backup/onlineBackup';
+import { explainKeyProblem } from '../encryption/accountKey';
 import { countBoard, ExportFirst, isEmpty, plural } from '../backup/ImportDialog';
 import { useLocal, useOnline } from '../store';
 import { isAccountKept } from '../store/exhausted';
@@ -37,14 +37,14 @@ export default function DeleteAccountDialog({ onClose, onDeleted }: { onClose: (
     setBusy(true); setError('');
     try { onDeleted(await deleteAccount(clear && canClear)); }
     catch (e) {
-      setError(isAccountKept(e) ? 'Everything online was deleted, but not your account itself. Try again.' : `Your account was not deleted. ${explainProblem(e)}`);
+      setError(isAccountKept(e) ? 'Everything online was deleted, but not your account itself. Try again.' : `Your account was not deleted. ${explainKeyProblem(e)}`);
       setBusy(false);
     }
   };
   return <Modal label="Delete your account?" className="modal-small" role="alertdialog" onClose={close}>
     <form onSubmit={event => void submit(event)}>
       <h2>Delete your account?</h2>
-      <p className="modal-copy">This deletes your account, the synced copy and all backups. You are signed out on all your devices. This cannot be undone.</p>
+      <p className="modal-copy">This deletes your account and the synced copy. You are signed out on all your devices. This cannot be undone.</p>
       <OnlineProjects/>
       {canClear && <label className="check-row"><input type="checkbox" checked={clear} disabled={busy} onChange={e => setClear(e.target.checked)}/><span><b>Also clear this browser</b><small>Otherwise your {countBoard(data)} stay here, without an account.</small></span></label>}
       <TypeToConfirm value={typed} onChange={setTyped} disabled={busy}/>

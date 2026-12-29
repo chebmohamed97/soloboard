@@ -5,7 +5,7 @@ import { listed, plural } from '../backup/ImportDialog';
 import AddDevice from '../encryption/AddDevice';
 import { useOwnKey } from '../encryption/keyStore';
 import type { Confirmation } from '../ui/Modal';
-import { useNow } from '../backup/onlineBackup';
+import { useNow } from '../ui/useNow';
 import { timeAgo } from './status';
 import { useLocal } from '../store';
 import type { CopyInfo } from '../sync';
@@ -40,24 +40,24 @@ export default function SyncSection({ setup, onConfirm, onToast, onError }: Prop
     setBusy(false);
   };
   const turnOff = () => onConfirm({
-    title: 'Turn off sync and backup on this device?', action: 'Turn off',
-    body: `Your tasks stay in this browser, but changes made here are no longer uploaded or backed up. Your other devices, the synced copy in your account and your online backups are not affected.${sync.waiting ? ' Your latest changes have not been uploaded yet, so your other devices do not get them.' : ''}`,
-    onConfirm: () => void run(() => syncEngine().disable(), 'Sync and backup are off on this device', 'Sync and backup could not be turned off.'),
+    title: 'Turn off sync on this device?', action: 'Turn off',
+    body: `Your tasks stay in this browser, but changes made here are no longer uploaded. Your other devices and the synced copy in your account are not affected.${sync.waiting ? ' Your latest changes have not been uploaded yet, so your other devices do not get them.' : ''}`,
+    onConfirm: () => void run(() => syncEngine().disable(), 'Sync is off on this device', 'Sync could not be turned off.'),
   });
 
-  const problem = isOn && sync.phase === 'paused' && sync.paused ? syncProblemText(sync.paused.reason, sync.paused.message) : '';
+  const problem = isOn && sync.phase === 'paused' && sync.paused ? syncProblemText(sync.paused.reason) : '';
   const last = sync.lastSyncedAt ? ` Last synced ${timeAgo(sync.lastSyncedAt, now)}.` : '';
   const status = setup.busy && !isOn ? 'Turning on…'
-    : !isOn ? copy?.exists ? `Your account has ${listed([plural(Math.max(0, copy.projects - 1), 'synced project'), plural(copy.tasks, 'synced task'), ...(copy.notes ? [plural(copy.notes, 'synced note')] : [])])}.` : 'Changes stay in this browser and are not backed up online.'
+    : !isOn ? copy?.exists ? `Your account has ${listed([plural(Math.max(0, copy.projects - 1), 'synced project'), plural(copy.tasks, 'synced task'), ...(copy.notes ? [plural(copy.notes, 'synced note')] : [])])}.` : 'Changes stay in this browser.'
     : problem ? `Paused. ${problem}`
     : sync.phase === 'offline' ? `You are offline. Changes are uploaded once you are connected.${last}`
     : sync.phase === 'retrying' ? `The server cannot be reached right now. Trying again shortly.${last}`
     : sync.waiting ? `Your latest changes are waiting to upload.${last}`
-    : sync.phase === 'syncing' ? 'Syncing…' : `${last.trim()} A backup is kept for each of the last 7 days with changes.`.trim();
+    : sync.phase === 'syncing' ? 'Syncing…' : last.trim();
   return <>
-    {data.sync && !isOurs && <div className="modal-notice" role="note">The tasks in this browser are synced with another account, so sync and backup are paused.<div className="modal-notice-actions"><button disabled={setup.busy} onClick={setup.start}>Sync them with this account</button></div></div>}
+    {data.sync && !isOurs && <div className="modal-notice" role="note">The tasks in this browser are synced with another account, so sync is paused.<div className="modal-notice-actions"><button disabled={setup.busy} onClick={setup.start}>Sync them with this account</button></div></div>}
     <div className="setting">
-      <span className="setting-copy"><b id="sync-device">Sync and backup</b><small id="sync-device-status" className={problem ? 'is-problem' : ''}>{status}</small></span>
+      <span className="setting-copy"><b id="sync-device">Sync this device with your account</b><small id="sync-device-status" className={problem ? 'is-problem' : ''}>{status}</small></span>
       <button className="switch" role="switch" aria-checked={isOn} aria-labelledby="sync-device" aria-describedby="sync-device-status" disabled={busy || setup.busy || mode !== 'stored'} onClick={isOn ? turnOff : setup.start}><i/></button>
     </div>
     {isOn && <div className="data-actions">

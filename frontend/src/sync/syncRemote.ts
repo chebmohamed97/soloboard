@@ -25,7 +25,7 @@ export const transportErrorOf = (error: unknown) => new TransportError(codeOf(er
 
 const answer = async <T>(request: Promise<T>) => { try { return await request; } catch (error) { throw transportErrorOf(error); } };
 
-export type SyncRpc = Pick<PromiseClient<typeof SoloBoard>, 'getSyncedCopy' | 'putSyncedCopy' | 'deleteOnlineData'>;
+export type SyncRpc = Pick<PromiseClient<typeof SoloBoard>, 'getSyncedCopy' | 'putSyncedCopy' | 'deleteSyncedCopy'>;
 const patience = { timeoutMs: 55000 };
 
 export function createSyncTransport(rpc: SyncRpc): SyncTransport {
@@ -40,11 +40,10 @@ export function createSyncTransport(rpc: SyncRpc): SyncTransport {
         default: throw new TransportError('offline', 'The server gave an unknown answer.');
       }
     },
-    async put({ copyId, baseRevision, day, projectCount, taskCount, document, keyId }) {
-      // The Workspace is always there and is not counted, as in other backups.
-      const saved = await answer(rpc.putSyncedCopy({ copyId, baseRevision: BigInt(baseRevision), day, projectCount: Math.max(0, projectCount - 1), taskCount, document, keyId }, patience));
+    async put({ copyId, baseRevision, document, keyId }) {
+      const saved = await answer(rpc.putSyncedCopy({ copyId, baseRevision: BigInt(baseRevision), document, keyId }, patience));
       return { copyId: saved.copyId, revision: Number(saved.revision), updatedAt: saved.updatedAt };
     },
-    async deleteAll() { await answer(rpc.deleteOnlineData(new Empty(), patience)); },
+    async delete() { await answer(rpc.deleteSyncedCopy(new Empty(), patience)); },
   };
 }

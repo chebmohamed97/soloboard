@@ -4,7 +4,7 @@
 
 SoloBoard is a project board for collecting tasks and moving them through a small, focused workflow, on your own or with a few people on a shared project.
 
-Your tasks live in your browser and need no account. Signing in adds sync between devices with online backup, and shared projects.
+Your tasks live in your browser and need no account. Signing in adds sync between devices, and shared projects.
 
 ## Run it locally
 
@@ -38,7 +38,7 @@ docker compose down
 - Export to a file and import from one, with a preview and undo.
 - Agents such as Claude Code can read chosen projects over MCP while SoloBoard is open, without an account. As far as you allow it, they can also work on your notes, change tasks, and create, change, delete and share projects. See [SPEC-mcp.md](specs/SPEC-mcp.md).
 - Private notes next to the projects: a title and plain text, at normal size or filling the page.
-- Optional sync between devices with daily online backups, off until you turn it on.
+- Optional sync between devices, off until you turn it on. It keeps the latest version online, and an exported file is the backup.
 - Persistent project navigation with create, rename, and confirmed delete flows.
 - Each page has its own address (`/`, `/my-tasks`, `/notes`, `/data`, `/install`, `/about`, `/projects/<id>`), so reload, bookmarks and back/forward work.
 - Home overview with what needs attention next (overdue or due within a week) and progress per project. My tasks lists everything open, grouped by project in board order.
@@ -56,9 +56,9 @@ docker compose down
 
 - **In the browser.** Projects and tasks are saved in localStorage on that device. Clearing site data removes them, and Safari may clear them after seven days without a visit, so keep a backup.
 - **In a file.** The Data page exports everything to a file and imports it again, either adding to what is there or replacing it.
-- **Sync.** With sync on, devices on the same account share one copy. Changes made offline are combined on reconnecting. The server keeps a backup of that copy for each of the last seven days with changes, which you can restore on any device.
+- **Sync.** With sync on, devices on the same account share one copy. Changes made offline are combined on reconnecting. The server keeps only the latest version, so export a file to be able to go back to an earlier one. If the tasks in a browser are ever damaged, it can go on from the synced copy or from such a file.
 
-Backups and synced copies are end-to-end encrypted: the browser encrypts them before uploading, and the server never gets the key. Whoever runs the server can still see email addresses, the number of projects and tasks, and when something was uploaded. Tasks in the browser and exported files are not encrypted. Shared projects are encrypted in another way, see below.
+Synced copies are end-to-end encrypted: the browser encrypts them before uploading, and the server never gets the key. Whoever runs the server can still see names and email addresses, and when and how much was uploaded. Tasks in the browser and exported files are not encrypted. Shared projects are encrypted in another way, see below.
 
 The first device creates an **encryption key** that every other device needs once. Phones can scan it from **Add a device** on the Data page. Nobody can recover a lost key: any device in use can show it again, but without one the online tasks have to be deleted. If somebody else may have seen the key, or a device is lost, **Change** on the Data page replaces it, encrypts what is online again, and can sign out the other devices.
 

@@ -31,9 +31,7 @@ export function ExportFirst({ children }: { children: ReactNode }) {
   return <p className="export-first"><button type="button" className="outline-btn" onClick={() => setName(exportBackup())}>{children}</button><span role="status">{name && `Exported ${name}`}</span></p>;
 }
 
-// online: the backup comes from the account, not from a file.
-export function Preview({ backup, online = false, onClose, onDone }: { backup: Backup; online?: boolean; onClose: () => void; onDone: (label: string) => void }) {
-  const words = online ? { title: 'Restore a backup', made: 'Backed up', nothing: 'Nothing was restored.', busy: 'Restoring…', done: 'Restored' } : { title: 'Import a backup', made: 'Exported', nothing: 'Nothing was imported.', busy: 'Importing…', done: 'Imported' };
+function Preview({ backup, onClose, onDone }: { backup: Backup; onClose: () => void; onDone: (label: string) => void }) {
   const { data, mode } = useLocal();
   const recovering = mode === 'unreadable';
   const [replace, setReplace] = useState(false);
@@ -43,28 +41,29 @@ export function Preview({ backup, online = false, onClose, onDone }: { backup: B
   const run = async () => {
     setBusy(true); setError('');
     try {
-      if (recovering) await replaceUnreadable(backup.board, online);
+      if (recovering) await replaceUnreadable(backup.board);
       else await importBoard(current => replace ? backup.board : mergeBoards(current, backup.board).board);
-      updateDevice({ lastImportAt: new Date().toISOString() });
+      updateDevice({ lastImportAt: new Date().toISOString(), ...(recovering && { recoveredFrom: backup.exportedAt }) });
       onClose();
-      onDone(recovering || replace ? `${words.done} ${countBoard(backup.board)}` : 'Backup added to your tasks');
-    } catch (e) { setError(`${words.nothing} ${explain(e, 'Something went wrong. Try again.')}`); setBusy(false); }
+      onDone(recovering || replace ? `Imported ${countBoard(backup.board)}` : 'Backup added to your tasks');
+    } catch (e) { setError(`Nothing was imported. ${explain(e, 'Something went wrong. Try again.')}`); setBusy(false); }
   };
   return <>
-    <Modal label={words.title} className="import-modal" onClose={onClose}>
-      <div className="modal-top"><h2>{words.title}</h2><button className="icon-btn" onClick={onClose} aria-label="Close"><X size={18}/></button></div>
+    <Modal label="Import a backup" className="import-modal" onClose={onClose}>
+      <div className="modal-top"><h2>Import a backup</h2><button className="icon-btn" onClick={onClose} aria-label="Close"><X size={18}/></button></div>
       <dl className="facts">
-        <div><dt>{words.made}</dt><dd>{showDate(backup.exportedAt)}</dd></div>
+        <div><dt>Exported</dt><dd>{showDate(backup.exportedAt)}</dd></div>
         <div><dt>In the backup</dt><dd>{countBoard(backup.board)}</dd></div>
         {!recovering && <div><dt>In this browser now</dt><dd>{countBoard(data)}</dd></div>}
       </dl>
-      {!recovering && <fieldset className="choices"><legend className="sr-only">{online ? 'How to restore' : 'How to import'}</legend>
+      {!recovering && <fieldset className="choices"><legend className="sr-only">How to import</legend>
         <label><input type="radio" name="import-mode" data-autofocus checked={!replace} onChange={() => setReplace(false)}/><span><b>Add to my tasks</b><small>{addSummary(data, backup.board)} Nothing is removed, but tasks and notes you deleted since the backup come back.</small></span></label>
         <label><input type="radio" name="import-mode" checked={replace} onChange={() => setReplace(true)}/><span><b>Replace everything</b><small>This browser will hold exactly what is in the backup.</small></span></label>
       </fieldset>}
       {!recovering && data.sync && <div className="modal-notice" role="note">Sync is on, so the result reaches every device you sync.</div>}
+      {recovering && <div className="modal-notice" role="note">If you use sync, this backup also replaces the tasks in your account once you turn sync on again here.</div>}
       {error && <p className="field-error" role="alert">{error}</p>}
-      <div className="modal-footer"><button className="outline-btn" onClick={onClose}>Cancel</button><button className="primary-btn" disabled={busy} onClick={() => { if (replace && !isEmpty(data)) setConfirming(true); else void run(); }}>{busy ? words.busy : recovering ? 'Use this backup' : replace ? 'Replace everything' : 'Add to my tasks'}</button></div>
+      <div className="modal-footer"><button className="outline-btn" onClick={onClose}>Cancel</button><button className="primary-btn" disabled={busy} onClick={() => { if (replace && !isEmpty(data)) setConfirming(true); else void run(); }}>{busy ? 'Importing…' : recovering ? 'Use this backup' : replace ? 'Replace everything' : 'Add to my tasks'}</button></div>
     </Modal>
     {confirming && <ConfirmDialog title="Replace everything?" body={`${countBoard(data)} in this browser will be replaced by the backup.${data.sync ? ' Sync is on, so this also replaces the tasks on every device you sync.' : ''}`} action="Replace everything" first={<ExportFirst>Export current tasks first</ExportFirst>} onConfirm={() => void run()} onClose={() => setConfirming(false)}/>}
   </>;

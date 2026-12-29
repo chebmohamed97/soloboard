@@ -1856,241 +1856,6 @@ func (x *SetMemberRoleRequest) GetRole() string {
 	return ""
 }
 
-// Documents are compressed and encrypted by the browser, and start with SBE1. The
-// server cannot read them. key_id names the key they are encrypted with.
-type BackupInfo struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// The calendar day on the device that made it, YYYY-MM-DD.
-	Day           string `protobuf:"bytes,2,opt,name=day,proto3" json:"day,omitempty"`
-	UpdatedAt     string `protobuf:"bytes,3,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	ProjectCount  int32  `protobuf:"varint,4,opt,name=project_count,json=projectCount,proto3" json:"project_count,omitempty"`
-	TaskCount     int32  `protobuf:"varint,5,opt,name=task_count,json=taskCount,proto3" json:"task_count,omitempty"`
-	SizeBytes     int64  `protobuf:"varint,6,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
-	KeyId         string `protobuf:"bytes,7,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *BackupInfo) Reset() {
-	*x = BackupInfo{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[29]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *BackupInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*BackupInfo) ProtoMessage() {}
-
-func (x *BackupInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[29]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use BackupInfo.ProtoReflect.Descriptor instead.
-func (*BackupInfo) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{29}
-}
-
-func (x *BackupInfo) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *BackupInfo) GetDay() string {
-	if x != nil {
-		return x.Day
-	}
-	return ""
-}
-
-func (x *BackupInfo) GetUpdatedAt() string {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return ""
-}
-
-func (x *BackupInfo) GetProjectCount() int32 {
-	if x != nil {
-		return x.ProjectCount
-	}
-	return 0
-}
-
-func (x *BackupInfo) GetTaskCount() int32 {
-	if x != nil {
-		return x.TaskCount
-	}
-	return 0
-}
-
-func (x *BackupInfo) GetSizeBytes() int64 {
-	if x != nil {
-		return x.SizeBytes
-	}
-	return 0
-}
-
-func (x *BackupInfo) GetKeyId() string {
-	if x != nil {
-		return x.KeyId
-	}
-	return ""
-}
-
-type ListBackupsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Backups       []*BackupInfo          `protobuf:"bytes,1,rep,name=backups,proto3" json:"backups,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListBackupsResponse) Reset() {
-	*x = ListBackupsResponse{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[30]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListBackupsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListBackupsResponse) ProtoMessage() {}
-
-func (x *ListBackupsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[30]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListBackupsResponse.ProtoReflect.Descriptor instead.
-func (*ListBackupsResponse) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{30}
-}
-
-func (x *ListBackupsResponse) GetBackups() []*BackupInfo {
-	if x != nil {
-		return x.Backups
-	}
-	return nil
-}
-
-type BackupRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	BackupId      string                 `protobuf:"bytes,1,opt,name=backup_id,json=backupId,proto3" json:"backup_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *BackupRequest) Reset() {
-	*x = BackupRequest{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[31]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *BackupRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*BackupRequest) ProtoMessage() {}
-
-func (x *BackupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[31]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use BackupRequest.ProtoReflect.Descriptor instead.
-func (*BackupRequest) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{31}
-}
-
-func (x *BackupRequest) GetBackupId() string {
-	if x != nil {
-		return x.BackupId
-	}
-	return ""
-}
-
-type Backup struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Info          *BackupInfo            `protobuf:"bytes,1,opt,name=info,proto3" json:"info,omitempty"`
-	Document      []byte                 `protobuf:"bytes,2,opt,name=document,proto3" json:"document,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Backup) Reset() {
-	*x = Backup{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[32]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Backup) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Backup) ProtoMessage() {}
-
-func (x *Backup) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[32]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Backup.ProtoReflect.Descriptor instead.
-func (*Backup) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{32}
-}
-
-func (x *Backup) GetInfo() *BackupInfo {
-	if x != nil {
-		return x.Info
-	}
-	return nil
-}
-
-func (x *Backup) GetDocument() []byte {
-	if x != nil {
-		return x.Document
-	}
-	return nil
-}
-
 type GetSyncedCopyRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CopyId        string                 `protobuf:"bytes,1,opt,name=copy_id,json=copyId,proto3" json:"copy_id,omitempty"`
@@ -2101,7 +1866,7 @@ type GetSyncedCopyRequest struct {
 
 func (x *GetSyncedCopyRequest) Reset() {
 	*x = GetSyncedCopyRequest{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[33]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2113,7 +1878,7 @@ func (x *GetSyncedCopyRequest) String() string {
 func (*GetSyncedCopyRequest) ProtoMessage() {}
 
 func (x *GetSyncedCopyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[33]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2126,7 +1891,7 @@ func (x *GetSyncedCopyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSyncedCopyRequest.ProtoReflect.Descriptor instead.
 func (*GetSyncedCopyRequest) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{33}
+	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GetSyncedCopyRequest) GetCopyId() string {
@@ -2159,7 +1924,7 @@ type SyncedCopy struct {
 
 func (x *SyncedCopy) Reset() {
 	*x = SyncedCopy{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[34]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2171,7 +1936,7 @@ func (x *SyncedCopy) String() string {
 func (*SyncedCopy) ProtoMessage() {}
 
 func (x *SyncedCopy) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[34]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2184,7 +1949,7 @@ func (x *SyncedCopy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncedCopy.ProtoReflect.Descriptor instead.
 func (*SyncedCopy) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{34}
+	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *SyncedCopy) GetState() SyncedCopyState {
@@ -2237,18 +2002,15 @@ type PutSyncedCopyRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CopyId        string                 `protobuf:"bytes,1,opt,name=copy_id,json=copyId,proto3" json:"copy_id,omitempty"`
 	BaseRevision  int64                  `protobuf:"varint,2,opt,name=base_revision,json=baseRevision,proto3" json:"base_revision,omitempty"`
-	Day           string                 `protobuf:"bytes,3,opt,name=day,proto3" json:"day,omitempty"`
-	ProjectCount  int32                  `protobuf:"varint,4,opt,name=project_count,json=projectCount,proto3" json:"project_count,omitempty"`
-	TaskCount     int32                  `protobuf:"varint,5,opt,name=task_count,json=taskCount,proto3" json:"task_count,omitempty"`
-	Document      []byte                 `protobuf:"bytes,6,opt,name=document,proto3" json:"document,omitempty"`
-	KeyId         string                 `protobuf:"bytes,7,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	Document      []byte                 `protobuf:"bytes,3,opt,name=document,proto3" json:"document,omitempty"`
+	KeyId         string                 `protobuf:"bytes,4,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PutSyncedCopyRequest) Reset() {
 	*x = PutSyncedCopyRequest{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[35]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2260,7 +2022,7 @@ func (x *PutSyncedCopyRequest) String() string {
 func (*PutSyncedCopyRequest) ProtoMessage() {}
 
 func (x *PutSyncedCopyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[35]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2273,7 +2035,7 @@ func (x *PutSyncedCopyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutSyncedCopyRequest.ProtoReflect.Descriptor instead.
 func (*PutSyncedCopyRequest) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{35}
+	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *PutSyncedCopyRequest) GetCopyId() string {
@@ -2286,27 +2048,6 @@ func (x *PutSyncedCopyRequest) GetCopyId() string {
 func (x *PutSyncedCopyRequest) GetBaseRevision() int64 {
 	if x != nil {
 		return x.BaseRevision
-	}
-	return 0
-}
-
-func (x *PutSyncedCopyRequest) GetDay() string {
-	if x != nil {
-		return x.Day
-	}
-	return ""
-}
-
-func (x *PutSyncedCopyRequest) GetProjectCount() int32 {
-	if x != nil {
-		return x.ProjectCount
-	}
-	return 0
-}
-
-func (x *PutSyncedCopyRequest) GetTaskCount() int32 {
-	if x != nil {
-		return x.TaskCount
 	}
 	return 0
 }
@@ -2336,7 +2077,7 @@ type PutSyncedCopyResponse struct {
 
 func (x *PutSyncedCopyResponse) Reset() {
 	*x = PutSyncedCopyResponse{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[36]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2348,7 +2089,7 @@ func (x *PutSyncedCopyResponse) String() string {
 func (*PutSyncedCopyResponse) ProtoMessage() {}
 
 func (x *PutSyncedCopyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[36]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2361,7 +2102,7 @@ func (x *PutSyncedCopyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutSyncedCopyResponse.ProtoReflect.Descriptor instead.
 func (*PutSyncedCopyResponse) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{36}
+	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *PutSyncedCopyResponse) GetCopyId() string {
@@ -2395,7 +2136,7 @@ type LocalTask struct {
 
 func (x *LocalTask) Reset() {
 	*x = LocalTask{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[37]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2407,7 +2148,7 @@ func (x *LocalTask) String() string {
 func (*LocalTask) ProtoMessage() {}
 
 func (x *LocalTask) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[37]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2420,7 +2161,7 @@ func (x *LocalTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LocalTask.ProtoReflect.Descriptor instead.
 func (*LocalTask) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{37}
+	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *LocalTask) GetColumnId() string {
@@ -2457,7 +2198,7 @@ type ShareLocalProjectRequest struct {
 
 func (x *ShareLocalProjectRequest) Reset() {
 	*x = ShareLocalProjectRequest{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[38]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2469,7 +2210,7 @@ func (x *ShareLocalProjectRequest) String() string {
 func (*ShareLocalProjectRequest) ProtoMessage() {}
 
 func (x *ShareLocalProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[38]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2482,7 +2223,7 @@ func (x *ShareLocalProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShareLocalProjectRequest.ProtoReflect.Descriptor instead.
 func (*ShareLocalProjectRequest) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{38}
+	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ShareLocalProjectRequest) GetRequestId() string {
@@ -2551,7 +2292,7 @@ type ProjectWithTasks struct {
 
 func (x *ProjectWithTasks) Reset() {
 	*x = ProjectWithTasks{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[39]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2563,7 +2304,7 @@ func (x *ProjectWithTasks) String() string {
 func (*ProjectWithTasks) ProtoMessage() {}
 
 func (x *ProjectWithTasks) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[39]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2576,7 +2317,7 @@ func (x *ProjectWithTasks) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectWithTasks.ProtoReflect.Descriptor instead.
 func (*ProjectWithTasks) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{39}
+	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ProjectWithTasks) GetProject() *Project {
@@ -2606,7 +2347,7 @@ type Encryption struct {
 
 func (x *Encryption) Reset() {
 	*x = Encryption{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[40]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2618,7 +2359,7 @@ func (x *Encryption) String() string {
 func (*Encryption) ProtoMessage() {}
 
 func (x *Encryption) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[40]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2631,7 +2372,7 @@ func (x *Encryption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Encryption.ProtoReflect.Descriptor instead.
 func (*Encryption) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{40}
+	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *Encryption) GetKeyId() string {
@@ -2661,7 +2402,7 @@ type EncryptionKeyRequest struct {
 
 func (x *EncryptionKeyRequest) Reset() {
 	*x = EncryptionKeyRequest{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[41]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2673,7 +2414,7 @@ func (x *EncryptionKeyRequest) String() string {
 func (*EncryptionKeyRequest) ProtoMessage() {}
 
 func (x *EncryptionKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[41]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2686,7 +2427,7 @@ func (x *EncryptionKeyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EncryptionKeyRequest.ProtoReflect.Descriptor instead.
 func (*EncryptionKeyRequest) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{41}
+	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *EncryptionKeyRequest) GetKeyId() string {
@@ -2711,19 +2452,17 @@ func (x *EncryptionKeyRequest) GetSignOutOthers() bool {
 }
 
 type ReplaceDocumentRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Empty for the synced copy.
-	BackupId      string `protobuf:"bytes,1,opt,name=backup_id,json=backupId,proto3" json:"backup_id,omitempty"`
-	PreviousKeyId string `protobuf:"bytes,2,opt,name=previous_key_id,json=previousKeyId,proto3" json:"previous_key_id,omitempty"`
-	KeyId         string `protobuf:"bytes,3,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
-	Document      []byte `protobuf:"bytes,4,opt,name=document,proto3" json:"document,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PreviousKeyId string                 `protobuf:"bytes,1,opt,name=previous_key_id,json=previousKeyId,proto3" json:"previous_key_id,omitempty"`
+	KeyId         string                 `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	Document      []byte                 `protobuf:"bytes,3,opt,name=document,proto3" json:"document,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ReplaceDocumentRequest) Reset() {
 	*x = ReplaceDocumentRequest{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[42]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2735,7 +2474,7 @@ func (x *ReplaceDocumentRequest) String() string {
 func (*ReplaceDocumentRequest) ProtoMessage() {}
 
 func (x *ReplaceDocumentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[42]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2748,14 +2487,7 @@ func (x *ReplaceDocumentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplaceDocumentRequest.ProtoReflect.Descriptor instead.
 func (*ReplaceDocumentRequest) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{42}
-}
-
-func (x *ReplaceDocumentRequest) GetBackupId() string {
-	if x != nil {
-		return x.BackupId
-	}
-	return ""
+	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ReplaceDocumentRequest) GetPreviousKeyId() string {
@@ -2789,7 +2521,7 @@ type ResetEncryptionRequest struct {
 
 func (x *ResetEncryptionRequest) Reset() {
 	*x = ResetEncryptionRequest{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[43]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2801,7 +2533,7 @@ func (x *ResetEncryptionRequest) String() string {
 func (*ResetEncryptionRequest) ProtoMessage() {}
 
 func (x *ResetEncryptionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[43]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2814,7 +2546,7 @@ func (x *ResetEncryptionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResetEncryptionRequest.ProtoReflect.Descriptor instead.
 func (*ResetEncryptionRequest) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{43}
+	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ResetEncryptionRequest) GetCurrentKeyId() string {
@@ -2844,7 +2576,7 @@ type AgentCall struct {
 
 func (x *AgentCall) Reset() {
 	*x = AgentCall{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[44]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2856,7 +2588,7 @@ func (x *AgentCall) String() string {
 func (*AgentCall) ProtoMessage() {}
 
 func (x *AgentCall) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[44]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2869,7 +2601,7 @@ func (x *AgentCall) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentCall.ProtoReflect.Descriptor instead.
 func (*AgentCall) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{44}
+	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *AgentCall) GetId() string {
@@ -2903,7 +2635,7 @@ type AwaitAgentCallResponse struct {
 
 func (x *AwaitAgentCallResponse) Reset() {
 	*x = AwaitAgentCallResponse{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[45]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2915,7 +2647,7 @@ func (x *AwaitAgentCallResponse) String() string {
 func (*AwaitAgentCallResponse) ProtoMessage() {}
 
 func (x *AwaitAgentCallResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[45]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2928,7 +2660,7 @@ func (x *AwaitAgentCallResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AwaitAgentCallResponse.ProtoReflect.Descriptor instead.
 func (*AwaitAgentCallResponse) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{45}
+	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *AwaitAgentCallResponse) GetCall() *AgentCall {
@@ -2950,7 +2682,7 @@ type AnswerAgentCallRequest struct {
 
 func (x *AnswerAgentCallRequest) Reset() {
 	*x = AnswerAgentCallRequest{}
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[46]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2962,7 +2694,7 @@ func (x *AnswerAgentCallRequest) String() string {
 func (*AnswerAgentCallRequest) ProtoMessage() {}
 
 func (x *AnswerAgentCallRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_soloboard_v1_soloboard_proto_msgTypes[46]
+	mi := &file_soloboard_v1_soloboard_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2975,7 +2707,7 @@ func (x *AnswerAgentCallRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerAgentCallRequest.ProtoReflect.Descriptor instead.
 func (*AnswerAgentCallRequest) Descriptor() ([]byte, []int) {
-	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{46}
+	return file_soloboard_v1_soloboard_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *AnswerAgentCallRequest) GetCallId() string {
@@ -3151,26 +2883,7 @@ const file_soloboard_v1_soloboard_proto_rawDesc = "" +
 	"\n" +
 	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x12\n" +
-	"\x04role\x18\x03 \x01(\tR\x04role\"\xc7\x01\n" +
-	"\n" +
-	"BackupInfo\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
-	"\x03day\x18\x02 \x01(\tR\x03day\x12\x1d\n" +
-	"\n" +
-	"updated_at\x18\x03 \x01(\tR\tupdatedAt\x12#\n" +
-	"\rproject_count\x18\x04 \x01(\x05R\fprojectCount\x12\x1d\n" +
-	"\n" +
-	"task_count\x18\x05 \x01(\x05R\ttaskCount\x12\x1d\n" +
-	"\n" +
-	"size_bytes\x18\x06 \x01(\x03R\tsizeBytes\x12\x15\n" +
-	"\x06key_id\x18\a \x01(\tR\x05keyId\"I\n" +
-	"\x13ListBackupsResponse\x122\n" +
-	"\abackups\x18\x01 \x03(\v2\x18.soloboard.v1.BackupInfoR\abackups\",\n" +
-	"\rBackupRequest\x12\x1b\n" +
-	"\tbackup_id\x18\x01 \x01(\tR\bbackupId\"R\n" +
-	"\x06Backup\x12,\n" +
-	"\x04info\x18\x01 \x01(\v2\x18.soloboard.v1.BackupInfoR\x04info\x12\x1a\n" +
-	"\bdocument\x18\x02 \x01(\fR\bdocument\"V\n" +
+	"\x04role\x18\x03 \x01(\tR\x04role\"V\n" +
 	"\x14GetSyncedCopyRequest\x12\x17\n" +
 	"\acopy_id\x18\x01 \x01(\tR\x06copyId\x12%\n" +
 	"\x0eknown_revision\x18\x02 \x01(\x03R\rknownRevision\"\xc8\x01\n" +
@@ -3182,16 +2895,12 @@ const file_soloboard_v1_soloboard_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\x04 \x01(\tR\tupdatedAt\x12\x1a\n" +
 	"\bdocument\x18\x05 \x01(\fR\bdocument\x12\x15\n" +
-	"\x06key_id\x18\x06 \x01(\tR\x05keyId\"\xdd\x01\n" +
+	"\x06key_id\x18\x06 \x01(\tR\x05keyId\"\x87\x01\n" +
 	"\x14PutSyncedCopyRequest\x12\x17\n" +
 	"\acopy_id\x18\x01 \x01(\tR\x06copyId\x12#\n" +
-	"\rbase_revision\x18\x02 \x01(\x03R\fbaseRevision\x12\x10\n" +
-	"\x03day\x18\x03 \x01(\tR\x03day\x12#\n" +
-	"\rproject_count\x18\x04 \x01(\x05R\fprojectCount\x12\x1d\n" +
-	"\n" +
-	"task_count\x18\x05 \x01(\x05R\ttaskCount\x12\x1a\n" +
-	"\bdocument\x18\x06 \x01(\fR\bdocument\x12\x15\n" +
-	"\x06key_id\x18\a \x01(\tR\x05keyId\"k\n" +
+	"\rbase_revision\x18\x02 \x01(\x03R\fbaseRevision\x12\x1a\n" +
+	"\bdocument\x18\x03 \x01(\fR\bdocument\x12\x15\n" +
+	"\x06key_id\x18\x04 \x01(\tR\x05keyId\"k\n" +
 	"\x15PutSyncedCopyResponse\x12\x17\n" +
 	"\acopy_id\x18\x01 \x01(\tR\x06copyId\x12\x1a\n" +
 	"\brevision\x18\x02 \x01(\x03R\brevision\x12\x1d\n" +
@@ -3221,12 +2930,11 @@ const file_soloboard_v1_soloboard_proto_rawDesc = "" +
 	"\x14EncryptionKeyRequest\x12\x15\n" +
 	"\x06key_id\x18\x01 \x01(\tR\x05keyId\x12$\n" +
 	"\x0ecurrent_key_id\x18\x02 \x01(\tR\fcurrentKeyId\x12&\n" +
-	"\x0fsign_out_others\x18\x03 \x01(\bR\rsignOutOthers\"\x90\x01\n" +
-	"\x16ReplaceDocumentRequest\x12\x1b\n" +
-	"\tbackup_id\x18\x01 \x01(\tR\bbackupId\x12&\n" +
-	"\x0fprevious_key_id\x18\x02 \x01(\tR\rpreviousKeyId\x12\x15\n" +
-	"\x06key_id\x18\x03 \x01(\tR\x05keyId\x12\x1a\n" +
-	"\bdocument\x18\x04 \x01(\fR\bdocument\"U\n" +
+	"\x0fsign_out_others\x18\x03 \x01(\bR\rsignOutOthers\"s\n" +
+	"\x16ReplaceDocumentRequest\x12&\n" +
+	"\x0fprevious_key_id\x18\x01 \x01(\tR\rpreviousKeyId\x12\x15\n" +
+	"\x06key_id\x18\x02 \x01(\tR\x05keyId\x12\x1a\n" +
+	"\bdocument\x18\x03 \x01(\fR\bdocument\"U\n" +
 	"\x16ResetEncryptionRequest\x12$\n" +
 	"\x0ecurrent_key_id\x18\x01 \x01(\tR\fcurrentKeyId\x12\x15\n" +
 	"\x06key_id\x18\x02 \x01(\tR\x05keyId\"M\n" +
@@ -3244,21 +2952,17 @@ const file_soloboard_v1_soloboard_proto_rawDesc = "" +
 	"\x1dSYNCED_COPY_STATE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16SYNCED_COPY_STATE_NONE\x10\x01\x12\x1f\n" +
 	"\x1bSYNCED_COPY_STATE_UNCHANGED\x10\x02\x12\x1d\n" +
-	"\x19SYNCED_COPY_STATE_CURRENT\x10\x032\xdd\x16\n" +
+	"\x19SYNCED_COPY_STATE_CURRENT\x10\x032\xca\x14\n" +
 	"\tSoloBoard\x12N\n" +
 	"\x0eAwaitAgentCall\x12\x16.google.protobuf.Empty\x1a$.soloboard.v1.AwaitAgentCallResponse\x12O\n" +
 	"\x0fAnswerAgentCall\x12$.soloboard.v1.AnswerAgentCallRequest\x1a\x16.google.protobuf.Empty\x12A\n" +
 	"\rGetEncryption\x12\x16.google.protobuf.Empty\x1a\x18.soloboard.v1.Encryption\x12P\n" +
 	"\x10SetEncryptionKey\x12\".soloboard.v1.EncryptionKeyRequest\x1a\x18.soloboard.v1.Encryption\x12O\n" +
 	"\x0fReplaceDocument\x12$.soloboard.v1.ReplaceDocumentRequest\x1a\x16.google.protobuf.Empty\x12Q\n" +
-	"\x0fResetEncryption\x12$.soloboard.v1.ResetEncryptionRequest\x1a\x18.soloboard.v1.Encryption\x12H\n" +
-	"\vListBackups\x12\x16.google.protobuf.Empty\x1a!.soloboard.v1.ListBackupsResponse\x12>\n" +
-	"\tGetBackup\x12\x1b.soloboard.v1.BackupRequest\x1a\x14.soloboard.v1.Backup\x12C\n" +
-	"\fDeleteBackup\x12\x1b.soloboard.v1.BackupRequest\x1a\x16.google.protobuf.Empty\x12B\n" +
-	"\x10DeleteAllBackups\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\x12M\n" +
+	"\x0fResetEncryption\x12$.soloboard.v1.ResetEncryptionRequest\x1a\x18.soloboard.v1.Encryption\x12M\n" +
 	"\rGetSyncedCopy\x12\".soloboard.v1.GetSyncedCopyRequest\x1a\x18.soloboard.v1.SyncedCopy\x12X\n" +
 	"\rPutSyncedCopy\x12\".soloboard.v1.PutSyncedCopyRequest\x1a#.soloboard.v1.PutSyncedCopyResponse\x12B\n" +
-	"\x10DeleteOnlineData\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\x12?\n" +
+	"\x10DeleteSyncedCopy\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\x12?\n" +
 	"\rDeleteAccount\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\x12[\n" +
 	"\x11ShareLocalProject\x12&.soloboard.v1.ShareLocalProjectRequest\x1a\x1e.soloboard.v1.ProjectWithTasks\x12K\n" +
 	"\vStopSharing\x12\x1c.soloboard.v1.ProjectRequest\x1a\x1e.soloboard.v1.ProjectWithTasks\x12G\n" +
@@ -3301,7 +3005,7 @@ func file_soloboard_v1_soloboard_proto_rawDescGZIP() []byte {
 }
 
 var file_soloboard_v1_soloboard_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_soloboard_v1_soloboard_proto_msgTypes = make([]protoimpl.MessageInfo, 48)
+var file_soloboard_v1_soloboard_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_soloboard_v1_soloboard_proto_goTypes = []any{
 	(SyncedCopyState)(0),                // 0: soloboard.v1.SyncedCopyState
 	(*Column)(nil),                      // 1: soloboard.v1.Column
@@ -3333,127 +3037,113 @@ var file_soloboard_v1_soloboard_proto_goTypes = []any{
 	(*ListMembersResponse)(nil),         // 27: soloboard.v1.ListMembersResponse
 	(*RemoveMemberRequest)(nil),         // 28: soloboard.v1.RemoveMemberRequest
 	(*SetMemberRoleRequest)(nil),        // 29: soloboard.v1.SetMemberRoleRequest
-	(*BackupInfo)(nil),                  // 30: soloboard.v1.BackupInfo
-	(*ListBackupsResponse)(nil),         // 31: soloboard.v1.ListBackupsResponse
-	(*BackupRequest)(nil),               // 32: soloboard.v1.BackupRequest
-	(*Backup)(nil),                      // 33: soloboard.v1.Backup
-	(*GetSyncedCopyRequest)(nil),        // 34: soloboard.v1.GetSyncedCopyRequest
-	(*SyncedCopy)(nil),                  // 35: soloboard.v1.SyncedCopy
-	(*PutSyncedCopyRequest)(nil),        // 36: soloboard.v1.PutSyncedCopyRequest
-	(*PutSyncedCopyResponse)(nil),       // 37: soloboard.v1.PutSyncedCopyResponse
-	(*LocalTask)(nil),                   // 38: soloboard.v1.LocalTask
-	(*ShareLocalProjectRequest)(nil),    // 39: soloboard.v1.ShareLocalProjectRequest
-	(*ProjectWithTasks)(nil),            // 40: soloboard.v1.ProjectWithTasks
-	(*Encryption)(nil),                  // 41: soloboard.v1.Encryption
-	(*EncryptionKeyRequest)(nil),        // 42: soloboard.v1.EncryptionKeyRequest
-	(*ReplaceDocumentRequest)(nil),      // 43: soloboard.v1.ReplaceDocumentRequest
-	(*ResetEncryptionRequest)(nil),      // 44: soloboard.v1.ResetEncryptionRequest
-	(*AgentCall)(nil),                   // 45: soloboard.v1.AgentCall
-	(*AwaitAgentCallResponse)(nil),      // 46: soloboard.v1.AwaitAgentCallResponse
-	(*AnswerAgentCallRequest)(nil),      // 47: soloboard.v1.AnswerAgentCallRequest
-	nil,                                 // 48: soloboard.v1.UpdateColumnsRequest.MovesEntry
-	(*emptypb.Empty)(nil),               // 49: google.protobuf.Empty
+	(*GetSyncedCopyRequest)(nil),        // 30: soloboard.v1.GetSyncedCopyRequest
+	(*SyncedCopy)(nil),                  // 31: soloboard.v1.SyncedCopy
+	(*PutSyncedCopyRequest)(nil),        // 32: soloboard.v1.PutSyncedCopyRequest
+	(*PutSyncedCopyResponse)(nil),       // 33: soloboard.v1.PutSyncedCopyResponse
+	(*LocalTask)(nil),                   // 34: soloboard.v1.LocalTask
+	(*ShareLocalProjectRequest)(nil),    // 35: soloboard.v1.ShareLocalProjectRequest
+	(*ProjectWithTasks)(nil),            // 36: soloboard.v1.ProjectWithTasks
+	(*Encryption)(nil),                  // 37: soloboard.v1.Encryption
+	(*EncryptionKeyRequest)(nil),        // 38: soloboard.v1.EncryptionKeyRequest
+	(*ReplaceDocumentRequest)(nil),      // 39: soloboard.v1.ReplaceDocumentRequest
+	(*ResetEncryptionRequest)(nil),      // 40: soloboard.v1.ResetEncryptionRequest
+	(*AgentCall)(nil),                   // 41: soloboard.v1.AgentCall
+	(*AwaitAgentCallResponse)(nil),      // 42: soloboard.v1.AwaitAgentCallResponse
+	(*AnswerAgentCallRequest)(nil),      // 43: soloboard.v1.AnswerAgentCallRequest
+	nil,                                 // 44: soloboard.v1.UpdateColumnsRequest.MovesEntry
+	(*emptypb.Empty)(nil),               // 45: google.protobuf.Empty
 }
 var file_soloboard_v1_soloboard_proto_depIdxs = []int32{
 	1,  // 0: soloboard.v1.Project.columns:type_name -> soloboard.v1.Column
 	2,  // 1: soloboard.v1.ListProjectsResponse.projects:type_name -> soloboard.v1.Project
 	1,  // 2: soloboard.v1.UpdateColumnsRequest.columns:type_name -> soloboard.v1.Column
-	48, // 3: soloboard.v1.UpdateColumnsRequest.moves:type_name -> soloboard.v1.UpdateColumnsRequest.MovesEntry
+	44, // 3: soloboard.v1.UpdateColumnsRequest.moves:type_name -> soloboard.v1.UpdateColumnsRequest.MovesEntry
 	3,  // 4: soloboard.v1.ListTasksResponse.tasks:type_name -> soloboard.v1.Task
 	3,  // 5: soloboard.v1.DeleteFinishedTasksResponse.tasks:type_name -> soloboard.v1.Task
 	2,  // 6: soloboard.v1.HomeResponse.projects:type_name -> soloboard.v1.Project
 	3,  // 7: soloboard.v1.HomeResponse.open_tasks:type_name -> soloboard.v1.Task
 	22, // 8: soloboard.v1.ListInvitesResponse.invites:type_name -> soloboard.v1.OpenInvite
 	26, // 9: soloboard.v1.ListMembersResponse.members:type_name -> soloboard.v1.Member
-	30, // 10: soloboard.v1.ListBackupsResponse.backups:type_name -> soloboard.v1.BackupInfo
-	30, // 11: soloboard.v1.Backup.info:type_name -> soloboard.v1.BackupInfo
-	0,  // 12: soloboard.v1.SyncedCopy.state:type_name -> soloboard.v1.SyncedCopyState
-	1,  // 13: soloboard.v1.ShareLocalProjectRequest.columns:type_name -> soloboard.v1.Column
-	38, // 14: soloboard.v1.ShareLocalProjectRequest.tasks:type_name -> soloboard.v1.LocalTask
-	2,  // 15: soloboard.v1.ProjectWithTasks.project:type_name -> soloboard.v1.Project
-	3,  // 16: soloboard.v1.ProjectWithTasks.tasks:type_name -> soloboard.v1.Task
-	45, // 17: soloboard.v1.AwaitAgentCallResponse.call:type_name -> soloboard.v1.AgentCall
-	49, // 18: soloboard.v1.SoloBoard.AwaitAgentCall:input_type -> google.protobuf.Empty
-	47, // 19: soloboard.v1.SoloBoard.AnswerAgentCall:input_type -> soloboard.v1.AnswerAgentCallRequest
-	49, // 20: soloboard.v1.SoloBoard.GetEncryption:input_type -> google.protobuf.Empty
-	42, // 21: soloboard.v1.SoloBoard.SetEncryptionKey:input_type -> soloboard.v1.EncryptionKeyRequest
-	43, // 22: soloboard.v1.SoloBoard.ReplaceDocument:input_type -> soloboard.v1.ReplaceDocumentRequest
-	44, // 23: soloboard.v1.SoloBoard.ResetEncryption:input_type -> soloboard.v1.ResetEncryptionRequest
-	49, // 24: soloboard.v1.SoloBoard.ListBackups:input_type -> google.protobuf.Empty
-	32, // 25: soloboard.v1.SoloBoard.GetBackup:input_type -> soloboard.v1.BackupRequest
-	32, // 26: soloboard.v1.SoloBoard.DeleteBackup:input_type -> soloboard.v1.BackupRequest
-	49, // 27: soloboard.v1.SoloBoard.DeleteAllBackups:input_type -> google.protobuf.Empty
-	34, // 28: soloboard.v1.SoloBoard.GetSyncedCopy:input_type -> soloboard.v1.GetSyncedCopyRequest
-	36, // 29: soloboard.v1.SoloBoard.PutSyncedCopy:input_type -> soloboard.v1.PutSyncedCopyRequest
-	49, // 30: soloboard.v1.SoloBoard.DeleteOnlineData:input_type -> google.protobuf.Empty
-	49, // 31: soloboard.v1.SoloBoard.DeleteAccount:input_type -> google.protobuf.Empty
-	39, // 32: soloboard.v1.SoloBoard.ShareLocalProject:input_type -> soloboard.v1.ShareLocalProjectRequest
-	5,  // 33: soloboard.v1.SoloBoard.StopSharing:input_type -> soloboard.v1.ProjectRequest
-	20, // 34: soloboard.v1.SoloBoard.CreateInvite:input_type -> soloboard.v1.CreateInviteRequest
-	5,  // 35: soloboard.v1.SoloBoard.ListInvites:input_type -> soloboard.v1.ProjectRequest
-	24, // 36: soloboard.v1.SoloBoard.CancelInvite:input_type -> soloboard.v1.CancelInviteRequest
-	25, // 37: soloboard.v1.SoloBoard.AcceptInvite:input_type -> soloboard.v1.AcceptInviteRequest
-	5,  // 38: soloboard.v1.SoloBoard.ListMembers:input_type -> soloboard.v1.ProjectRequest
-	28, // 39: soloboard.v1.SoloBoard.RemoveMember:input_type -> soloboard.v1.RemoveMemberRequest
-	29, // 40: soloboard.v1.SoloBoard.SetMemberRole:input_type -> soloboard.v1.SetMemberRoleRequest
-	49, // 41: soloboard.v1.SoloBoard.ListProjects:input_type -> google.protobuf.Empty
-	6,  // 42: soloboard.v1.SoloBoard.RenameProject:input_type -> soloboard.v1.RenameProjectRequest
-	9,  // 43: soloboard.v1.SoloBoard.UpdateColumns:input_type -> soloboard.v1.UpdateColumnsRequest
-	10, // 44: soloboard.v1.SoloBoard.SaveProjectKey:input_type -> soloboard.v1.SaveProjectKeyRequest
-	5,  // 45: soloboard.v1.SoloBoard.DeleteProject:input_type -> soloboard.v1.ProjectRequest
-	8,  // 46: soloboard.v1.SoloBoard.UndoDeleteProject:input_type -> soloboard.v1.UndoDeleteRequest
-	49, // 47: soloboard.v1.SoloBoard.GetHome:input_type -> google.protobuf.Empty
-	11, // 48: soloboard.v1.SoloBoard.ListTasks:input_type -> soloboard.v1.ListTasksRequest
-	13, // 49: soloboard.v1.SoloBoard.CreateTask:input_type -> soloboard.v1.CreateTaskRequest
-	14, // 50: soloboard.v1.SoloBoard.UpdateTask:input_type -> soloboard.v1.UpdateTaskRequest
-	17, // 51: soloboard.v1.SoloBoard.MoveTask:input_type -> soloboard.v1.MoveTaskRequest
-	18, // 52: soloboard.v1.SoloBoard.PlaceTask:input_type -> soloboard.v1.PlaceTaskRequest
-	15, // 53: soloboard.v1.SoloBoard.DeleteTask:input_type -> soloboard.v1.TaskRequest
-	5,  // 54: soloboard.v1.SoloBoard.DeleteFinishedTasks:input_type -> soloboard.v1.ProjectRequest
-	8,  // 55: soloboard.v1.SoloBoard.UndoDeleteTask:input_type -> soloboard.v1.UndoDeleteRequest
-	46, // 56: soloboard.v1.SoloBoard.AwaitAgentCall:output_type -> soloboard.v1.AwaitAgentCallResponse
-	49, // 57: soloboard.v1.SoloBoard.AnswerAgentCall:output_type -> google.protobuf.Empty
-	41, // 58: soloboard.v1.SoloBoard.GetEncryption:output_type -> soloboard.v1.Encryption
-	41, // 59: soloboard.v1.SoloBoard.SetEncryptionKey:output_type -> soloboard.v1.Encryption
-	49, // 60: soloboard.v1.SoloBoard.ReplaceDocument:output_type -> google.protobuf.Empty
-	41, // 61: soloboard.v1.SoloBoard.ResetEncryption:output_type -> soloboard.v1.Encryption
-	31, // 62: soloboard.v1.SoloBoard.ListBackups:output_type -> soloboard.v1.ListBackupsResponse
-	33, // 63: soloboard.v1.SoloBoard.GetBackup:output_type -> soloboard.v1.Backup
-	49, // 64: soloboard.v1.SoloBoard.DeleteBackup:output_type -> google.protobuf.Empty
-	49, // 65: soloboard.v1.SoloBoard.DeleteAllBackups:output_type -> google.protobuf.Empty
-	35, // 66: soloboard.v1.SoloBoard.GetSyncedCopy:output_type -> soloboard.v1.SyncedCopy
-	37, // 67: soloboard.v1.SoloBoard.PutSyncedCopy:output_type -> soloboard.v1.PutSyncedCopyResponse
-	49, // 68: soloboard.v1.SoloBoard.DeleteOnlineData:output_type -> google.protobuf.Empty
-	49, // 69: soloboard.v1.SoloBoard.DeleteAccount:output_type -> google.protobuf.Empty
-	40, // 70: soloboard.v1.SoloBoard.ShareLocalProject:output_type -> soloboard.v1.ProjectWithTasks
-	40, // 71: soloboard.v1.SoloBoard.StopSharing:output_type -> soloboard.v1.ProjectWithTasks
-	21, // 72: soloboard.v1.SoloBoard.CreateInvite:output_type -> soloboard.v1.Invite
-	23, // 73: soloboard.v1.SoloBoard.ListInvites:output_type -> soloboard.v1.ListInvitesResponse
-	49, // 74: soloboard.v1.SoloBoard.CancelInvite:output_type -> google.protobuf.Empty
-	2,  // 75: soloboard.v1.SoloBoard.AcceptInvite:output_type -> soloboard.v1.Project
-	27, // 76: soloboard.v1.SoloBoard.ListMembers:output_type -> soloboard.v1.ListMembersResponse
-	49, // 77: soloboard.v1.SoloBoard.RemoveMember:output_type -> google.protobuf.Empty
-	49, // 78: soloboard.v1.SoloBoard.SetMemberRole:output_type -> google.protobuf.Empty
-	4,  // 79: soloboard.v1.SoloBoard.ListProjects:output_type -> soloboard.v1.ListProjectsResponse
-	2,  // 80: soloboard.v1.SoloBoard.RenameProject:output_type -> soloboard.v1.Project
-	40, // 81: soloboard.v1.SoloBoard.UpdateColumns:output_type -> soloboard.v1.ProjectWithTasks
-	49, // 82: soloboard.v1.SoloBoard.SaveProjectKey:output_type -> google.protobuf.Empty
-	7,  // 83: soloboard.v1.SoloBoard.DeleteProject:output_type -> soloboard.v1.DeleteProjectResponse
-	49, // 84: soloboard.v1.SoloBoard.UndoDeleteProject:output_type -> google.protobuf.Empty
-	19, // 85: soloboard.v1.SoloBoard.GetHome:output_type -> soloboard.v1.HomeResponse
-	12, // 86: soloboard.v1.SoloBoard.ListTasks:output_type -> soloboard.v1.ListTasksResponse
-	3,  // 87: soloboard.v1.SoloBoard.CreateTask:output_type -> soloboard.v1.Task
-	3,  // 88: soloboard.v1.SoloBoard.UpdateTask:output_type -> soloboard.v1.Task
-	3,  // 89: soloboard.v1.SoloBoard.MoveTask:output_type -> soloboard.v1.Task
-	12, // 90: soloboard.v1.SoloBoard.PlaceTask:output_type -> soloboard.v1.ListTasksResponse
-	7,  // 91: soloboard.v1.SoloBoard.DeleteTask:output_type -> soloboard.v1.DeleteProjectResponse
-	16, // 92: soloboard.v1.SoloBoard.DeleteFinishedTasks:output_type -> soloboard.v1.DeleteFinishedTasksResponse
-	49, // 93: soloboard.v1.SoloBoard.UndoDeleteTask:output_type -> google.protobuf.Empty
-	56, // [56:94] is the sub-list for method output_type
-	18, // [18:56] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	0,  // 10: soloboard.v1.SyncedCopy.state:type_name -> soloboard.v1.SyncedCopyState
+	1,  // 11: soloboard.v1.ShareLocalProjectRequest.columns:type_name -> soloboard.v1.Column
+	34, // 12: soloboard.v1.ShareLocalProjectRequest.tasks:type_name -> soloboard.v1.LocalTask
+	2,  // 13: soloboard.v1.ProjectWithTasks.project:type_name -> soloboard.v1.Project
+	3,  // 14: soloboard.v1.ProjectWithTasks.tasks:type_name -> soloboard.v1.Task
+	41, // 15: soloboard.v1.AwaitAgentCallResponse.call:type_name -> soloboard.v1.AgentCall
+	45, // 16: soloboard.v1.SoloBoard.AwaitAgentCall:input_type -> google.protobuf.Empty
+	43, // 17: soloboard.v1.SoloBoard.AnswerAgentCall:input_type -> soloboard.v1.AnswerAgentCallRequest
+	45, // 18: soloboard.v1.SoloBoard.GetEncryption:input_type -> google.protobuf.Empty
+	38, // 19: soloboard.v1.SoloBoard.SetEncryptionKey:input_type -> soloboard.v1.EncryptionKeyRequest
+	39, // 20: soloboard.v1.SoloBoard.ReplaceDocument:input_type -> soloboard.v1.ReplaceDocumentRequest
+	40, // 21: soloboard.v1.SoloBoard.ResetEncryption:input_type -> soloboard.v1.ResetEncryptionRequest
+	30, // 22: soloboard.v1.SoloBoard.GetSyncedCopy:input_type -> soloboard.v1.GetSyncedCopyRequest
+	32, // 23: soloboard.v1.SoloBoard.PutSyncedCopy:input_type -> soloboard.v1.PutSyncedCopyRequest
+	45, // 24: soloboard.v1.SoloBoard.DeleteSyncedCopy:input_type -> google.protobuf.Empty
+	45, // 25: soloboard.v1.SoloBoard.DeleteAccount:input_type -> google.protobuf.Empty
+	35, // 26: soloboard.v1.SoloBoard.ShareLocalProject:input_type -> soloboard.v1.ShareLocalProjectRequest
+	5,  // 27: soloboard.v1.SoloBoard.StopSharing:input_type -> soloboard.v1.ProjectRequest
+	20, // 28: soloboard.v1.SoloBoard.CreateInvite:input_type -> soloboard.v1.CreateInviteRequest
+	5,  // 29: soloboard.v1.SoloBoard.ListInvites:input_type -> soloboard.v1.ProjectRequest
+	24, // 30: soloboard.v1.SoloBoard.CancelInvite:input_type -> soloboard.v1.CancelInviteRequest
+	25, // 31: soloboard.v1.SoloBoard.AcceptInvite:input_type -> soloboard.v1.AcceptInviteRequest
+	5,  // 32: soloboard.v1.SoloBoard.ListMembers:input_type -> soloboard.v1.ProjectRequest
+	28, // 33: soloboard.v1.SoloBoard.RemoveMember:input_type -> soloboard.v1.RemoveMemberRequest
+	29, // 34: soloboard.v1.SoloBoard.SetMemberRole:input_type -> soloboard.v1.SetMemberRoleRequest
+	45, // 35: soloboard.v1.SoloBoard.ListProjects:input_type -> google.protobuf.Empty
+	6,  // 36: soloboard.v1.SoloBoard.RenameProject:input_type -> soloboard.v1.RenameProjectRequest
+	9,  // 37: soloboard.v1.SoloBoard.UpdateColumns:input_type -> soloboard.v1.UpdateColumnsRequest
+	10, // 38: soloboard.v1.SoloBoard.SaveProjectKey:input_type -> soloboard.v1.SaveProjectKeyRequest
+	5,  // 39: soloboard.v1.SoloBoard.DeleteProject:input_type -> soloboard.v1.ProjectRequest
+	8,  // 40: soloboard.v1.SoloBoard.UndoDeleteProject:input_type -> soloboard.v1.UndoDeleteRequest
+	45, // 41: soloboard.v1.SoloBoard.GetHome:input_type -> google.protobuf.Empty
+	11, // 42: soloboard.v1.SoloBoard.ListTasks:input_type -> soloboard.v1.ListTasksRequest
+	13, // 43: soloboard.v1.SoloBoard.CreateTask:input_type -> soloboard.v1.CreateTaskRequest
+	14, // 44: soloboard.v1.SoloBoard.UpdateTask:input_type -> soloboard.v1.UpdateTaskRequest
+	17, // 45: soloboard.v1.SoloBoard.MoveTask:input_type -> soloboard.v1.MoveTaskRequest
+	18, // 46: soloboard.v1.SoloBoard.PlaceTask:input_type -> soloboard.v1.PlaceTaskRequest
+	15, // 47: soloboard.v1.SoloBoard.DeleteTask:input_type -> soloboard.v1.TaskRequest
+	5,  // 48: soloboard.v1.SoloBoard.DeleteFinishedTasks:input_type -> soloboard.v1.ProjectRequest
+	8,  // 49: soloboard.v1.SoloBoard.UndoDeleteTask:input_type -> soloboard.v1.UndoDeleteRequest
+	42, // 50: soloboard.v1.SoloBoard.AwaitAgentCall:output_type -> soloboard.v1.AwaitAgentCallResponse
+	45, // 51: soloboard.v1.SoloBoard.AnswerAgentCall:output_type -> google.protobuf.Empty
+	37, // 52: soloboard.v1.SoloBoard.GetEncryption:output_type -> soloboard.v1.Encryption
+	37, // 53: soloboard.v1.SoloBoard.SetEncryptionKey:output_type -> soloboard.v1.Encryption
+	45, // 54: soloboard.v1.SoloBoard.ReplaceDocument:output_type -> google.protobuf.Empty
+	37, // 55: soloboard.v1.SoloBoard.ResetEncryption:output_type -> soloboard.v1.Encryption
+	31, // 56: soloboard.v1.SoloBoard.GetSyncedCopy:output_type -> soloboard.v1.SyncedCopy
+	33, // 57: soloboard.v1.SoloBoard.PutSyncedCopy:output_type -> soloboard.v1.PutSyncedCopyResponse
+	45, // 58: soloboard.v1.SoloBoard.DeleteSyncedCopy:output_type -> google.protobuf.Empty
+	45, // 59: soloboard.v1.SoloBoard.DeleteAccount:output_type -> google.protobuf.Empty
+	36, // 60: soloboard.v1.SoloBoard.ShareLocalProject:output_type -> soloboard.v1.ProjectWithTasks
+	36, // 61: soloboard.v1.SoloBoard.StopSharing:output_type -> soloboard.v1.ProjectWithTasks
+	21, // 62: soloboard.v1.SoloBoard.CreateInvite:output_type -> soloboard.v1.Invite
+	23, // 63: soloboard.v1.SoloBoard.ListInvites:output_type -> soloboard.v1.ListInvitesResponse
+	45, // 64: soloboard.v1.SoloBoard.CancelInvite:output_type -> google.protobuf.Empty
+	2,  // 65: soloboard.v1.SoloBoard.AcceptInvite:output_type -> soloboard.v1.Project
+	27, // 66: soloboard.v1.SoloBoard.ListMembers:output_type -> soloboard.v1.ListMembersResponse
+	45, // 67: soloboard.v1.SoloBoard.RemoveMember:output_type -> google.protobuf.Empty
+	45, // 68: soloboard.v1.SoloBoard.SetMemberRole:output_type -> google.protobuf.Empty
+	4,  // 69: soloboard.v1.SoloBoard.ListProjects:output_type -> soloboard.v1.ListProjectsResponse
+	2,  // 70: soloboard.v1.SoloBoard.RenameProject:output_type -> soloboard.v1.Project
+	36, // 71: soloboard.v1.SoloBoard.UpdateColumns:output_type -> soloboard.v1.ProjectWithTasks
+	45, // 72: soloboard.v1.SoloBoard.SaveProjectKey:output_type -> google.protobuf.Empty
+	7,  // 73: soloboard.v1.SoloBoard.DeleteProject:output_type -> soloboard.v1.DeleteProjectResponse
+	45, // 74: soloboard.v1.SoloBoard.UndoDeleteProject:output_type -> google.protobuf.Empty
+	19, // 75: soloboard.v1.SoloBoard.GetHome:output_type -> soloboard.v1.HomeResponse
+	12, // 76: soloboard.v1.SoloBoard.ListTasks:output_type -> soloboard.v1.ListTasksResponse
+	3,  // 77: soloboard.v1.SoloBoard.CreateTask:output_type -> soloboard.v1.Task
+	3,  // 78: soloboard.v1.SoloBoard.UpdateTask:output_type -> soloboard.v1.Task
+	3,  // 79: soloboard.v1.SoloBoard.MoveTask:output_type -> soloboard.v1.Task
+	12, // 80: soloboard.v1.SoloBoard.PlaceTask:output_type -> soloboard.v1.ListTasksResponse
+	7,  // 81: soloboard.v1.SoloBoard.DeleteTask:output_type -> soloboard.v1.DeleteProjectResponse
+	16, // 82: soloboard.v1.SoloBoard.DeleteFinishedTasks:output_type -> soloboard.v1.DeleteFinishedTasksResponse
+	45, // 83: soloboard.v1.SoloBoard.UndoDeleteTask:output_type -> google.protobuf.Empty
+	50, // [50:84] is the sub-list for method output_type
+	16, // [16:50] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_soloboard_v1_soloboard_proto_init() }
@@ -3467,7 +3157,7 @@ func file_soloboard_v1_soloboard_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_soloboard_v1_soloboard_proto_rawDesc), len(file_soloboard_v1_soloboard_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   48,
+			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

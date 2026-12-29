@@ -4,7 +4,7 @@ What the app does and the decisions behind it. These files cover their subjects 
 
 - [SPEC-offline-first.md](SPEC-offline-first.md): where tasks are stored, export and import, sync, accounts
 - [SPEC-custom-columns.md](SPEC-custom-columns.md): the columns of a project
-- [SPEC-encryption.md](SPEC-encryption.md): encryption of backups and synced copies
+- [SPEC-encryption.md](SPEC-encryption.md): encryption of synced copies
 - [SPEC-shared-encryption.md](SPEC-shared-encryption.md): shared projects, invites and roles
 - [SPEC-mcp.md](SPEC-mcp.md): agents
 
@@ -12,7 +12,7 @@ What the app does and the decisions behind it. These files cover their subjects 
 
 SoloBoard is a fast, simple web app for one person to organize work across projects. It uses a project-board model while keeping the experience focused on an individual's workflow. Next to the projects there is one plain list of private notes, for what is not a task. Avoid features that do not help a person create a project, capture tasks or notes, and move work forward.
 
-Everything personal works without an account. Signing in is only for sync with online backup, and for shared projects.
+Everything personal works without an account. Signing in is only for sync and for shared projects.
 
 ## Core concepts
 
@@ -68,7 +68,7 @@ Notes hold what is not a task: ideas, links, things to remember. They are privat
 - Limits: 500 characters for a title, 20,000 for a text, 500 notes, and 1,000,000 characters for all notes together. When the browser's storage is almost full, new notes are refused, so that the room that is left goes to tasks. Existing notes can still be edited.
 - A connected agent can read, create and edit notes, unless the person turns that off, and delete them only if allowed. See [SPEC-mcp.md](SPEC-mcp.md#for-notes).
 
-Notes are stored, exported, backed up and synced together with personal tasks, see [SPEC-offline-first.md](SPEC-offline-first.md).
+Notes are stored, exported and synced together with personal tasks, see [SPEC-offline-first.md](SPEC-offline-first.md).
 
 ### Shared projects
 
@@ -79,10 +79,10 @@ Sharing is per project. The owner invites people by email address, to edit the t
 - **Home** shows what is overdue or due within a week, and the progress of each project. When there are no projects or tasks yet, it shows "Welcome to SoloBoard" with the first steps.
 - **My tasks** lists all open tasks, grouped by project, in the order of each board.
 - **Notes** (`/notes`) lists the person's private notes. See [Notes](#notes).
-- **Data** (`/data`) is for backups, sync, the account, agents and deleting data.
+- **Data** (`/data`) is for backup files, sync, the account, agents and deleting data.
 - **Install** (`/install`) explains how to install SoloBoard as an app, with the steps for the browser it is open in only. It is linked from the sidebar, but not in the installed app.
   - On iPhone, iPad and in Safari on a Mac, the installed app has its own storage and starts empty. The page says so first and recommends signing in and turning on sync before installing. The same goes for a browser that cannot install apps, because another browser does not have its tasks.
-  - Elsewhere the app uses the storage of the browser, so installing comes first, and sync is recommended as a backup. The button "Install" is shown where the browser offers it, and steps otherwise.
+  - Elsewhere the app uses the storage of the browser, so installing comes first, and sync is recommended, so that the tasks are not only there. The button "Install" is shown where the browser offers it, and steps otherwise.
   - Signing in is never required. Browsers rename their menus, so check the steps against their help pages now and then.
 - **About** (`/about`) says in short what SoloBoard is for, why it is fast, who can read which tasks, and how agents reach the open tab. It shows one task as the browser stores it and as the server stores it, encrypted. Keep its claims true when storage, encryption, sharing or agent access changes. It is linked from the sidebar and the welcome panel.
 

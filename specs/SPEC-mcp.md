@@ -84,12 +84,12 @@ These do not belong to a project, so there is one switch for each:
 | Permission | Allows | At first |
 |---|---|---|
 | Add projects | Creating projects | Off |
-| Change settings | Theme, sync and backup, and dismissing notices | Off |
-| Back up and restore | Syncing now, saving a backup file, importing, restoring, and choosing between two versions after sync | Off |
-| Delete data and sign out | Deleting online backups, one by one or all with the synced copy through **Delete online data**, and signing out. The tasks in this browser stay | Off |
-| Remove everything | **Clear this browser**, signing out with **Also remove my tasks from this browser**, and importing or restoring with **Replace everything** | Off |
+| Change settings | Theme, sync, and dismissing notices | Off |
+| Back up and import | Syncing now, saving a backup file, importing, and choosing between two versions after sync | Off |
+| Delete data and sign out | Deleting the synced copy with **Delete synced copy**, and signing out. The tasks in this browser stay | Off |
+| Remove everything | **Clear this browser**, signing out with **Also remove my tasks from this browser**, and importing with **Replace everything** | Off |
 
-- **Back up and restore**, **Delete data and sign out** and **Remove everything** reach every project in this browser, also those not chosen. The switches say so. They do not let the agent read those projects.
+- **Back up and import**, **Delete data and sign out** and **Remove everything** reach every project in this browser, also those not chosen. The switches say so. They do not let the agent read those projects.
 - An agent gets access to a project it creates, with the common permissions.
 
 ### Rules
@@ -102,8 +102,8 @@ These do not belong to a project, so there is one switch for each:
 |---|---|
 | Delete tasks, Delete projects, Delete notes | "Your agent can then delete without asking you. You can undo it only for five seconds, and after that only a backup helps." |
 | Share projects | "Your agent can then remove members, and stop sharing for everyone. It cannot share or invite." |
-| Back up and restore | "Your agent can then add tasks and projects from a backup, also to your other devices if sync is on." |
-| Delete data and sign out | "Your agent can then delete all your online backups and the synced copy in your account. This cannot be undone." |
+| Back up and import | "Your agent can then add tasks and projects from a backup, also to your other devices if sync is on." |
+| Delete data and sign out | "Your agent can then delete the synced copy in your account. This cannot be undone." |
 | Remove everything | "Only for the adventurous. Your agent can then wipe every project and task in this browser in one step, without asking you, including projects it cannot read. If sync is on, replacing everything also changes your other devices. Without a backup, your tasks are gone for good." |
 
 - **Remove everything** is the last switch, set apart from the others. Turning it on opens a dialog with the text above, **Export a backup first**, and the buttons **Cancel** and **I like to live dangerously**. No other switch turns it on.
@@ -113,7 +113,7 @@ These do not belong to a project, so there is one switch for each:
 
 | Not possible for agents | Why |
 |---|---|
-| Showing, entering or changing the encryption key, adding a device by QR code, and starting over without the key | The key would pass through the server and the AI provider. The server could then read all backups and synced copies, which the encryption promises to prevent |
+| Showing, entering or changing the encryption key, adding a device by QR code, and starting over without the key | The key would pass through the server and the AI provider. The server could then read all synced copies, which the encryption promises to prevent |
 | Choosing the agent's projects and permissions, and its access code | An agent could otherwise give itself every permission |
 | Sharing a project, inviting people, joining, and opening a locked project | The key of the project would pass through the server and the AI provider |
 | Changing the role of a member | Left to the app |
@@ -122,7 +122,7 @@ These do not belong to a project, so there is one switch for each:
 
 What follows from this:
 
-- An agent can turn on sync and backup only while the person is signed in and this browser has the encryption key. The first time, the person does it.
+- An agent can turn on sync only while the person is signed in and this browser has the encryption key. The first time, the person does it.
 - If an agent removes everything, or signs out and removes the tasks, the encryption key stays in the browser. Otherwise a person who has not saved it could never open their online data again.
 - If the stored tasks cannot be read, or were written by a newer version of the app, every call is refused. The person decides what happens to them.
 
@@ -156,9 +156,9 @@ While **Work on notes** is off, it says that the agent cannot read the notes eit
 | The server, and any proxy in front of it that ends HTTPS | Every call and answer while it passes, and the access code |
 | Anybody with the access code | The chosen projects, and the notes if agents may work on them, while a tab is open. They can also do whatever the agent may do |
 
-- **Whoever controls the server could send calls of their own** while a tab is connected, and so do everything the agent is allowed to do, including deleting backups if that is allowed. Nothing on the server can prevent that. The tab limits it: it checks every call, and refuses everything outside the chosen projects and permissions.
+- **Whoever controls the server could send calls of their own** while a tab is connected, and so do everything the agent is allowed to do, including deleting the synced copy if that is allowed. Nothing on the server can prevent that. The tab limits it: it checks every call, and refuses everything outside the chosen projects and permissions.
 - Shared projects are stored encrypted, but what the agent reads and writes in a chosen one passes through the server in readable form, like everything else. The key of a project is never part of a call or an answer.
-- The encryption key is never involved. Online backups and synced copies stay encrypted.
+- The encryption key is never involved. Synced copies stay encrypted.
 - Calls, answers and access codes are never logged or written to the database, on success or failure.
 
 ## Screens
@@ -247,15 +247,13 @@ The app:
 
 | Tool | Input | Result |
 |---|---|---|
-| `get_status` | – | Settings, backup, sync and sign-in state, open questions from sync, and what the agent may do |
-| `update_settings` | Any of theme, sync and backup | The settings |
+| `get_status` | – | Settings, last export, sync and sign-in state, open questions from sync, and what the agent may do |
+| `update_settings` | Theme, sync, or both | The settings |
 | `dismiss_notice` | Notice | Confirmation |
-| `back_up_now`, `sync_now` | – | The result |
+| `sync_now` | – | The result |
 | `use_other_version` | A question from `get_status` | Confirmation |
-| `list_backups`, `restore_backup` | Backup, and whether to add (default) or replace everything | What was added, updated or replaced |
 | `import_backup`, `undo_import` | The content of a backup file, and whether to add (default) or replace everything | What was added, updated or replaced |
-| `save_backup_file` | Optional online backup, otherwise the current tasks | The name of the file |
-| `delete_backups` | One backup, or all | Confirmation |
+| `save_backup_file` | – | The name of the file |
 | `delete_synced_copy`, `remove_everything` | – | Confirmation |
 | `sign_out` | Whether to remove the tasks from this browser, by default not | Confirmation |
 
@@ -280,9 +278,9 @@ Projects and the app:
 - In a shared project that the person can only view, every change is refused. A locked one is listed without its name, and every other call for it is refused with the reason.
 - `list_members` gives names and roles without email addresses, because the other members did not agree to pass them on.
 - `save_backup_file` saves through the browser, as the button does. The content does not go to the agent, because it includes projects that were not chosen.
-- `list_backups` and `get_status` give dates and counts, but no names of projects that were not chosen. The same goes for questions from sync about such projects: the agent sees that there is one, and the person answers it.
+- `get_status` gives dates and counts, but no names of projects that were not chosen. The same goes for questions from sync about such projects: the agent sees that there is one, and the person answers it.
 - If turning on sync raises a question, such as whether to combine the tasks of two devices, the call returns it, and the agent calls again with the answer.
-- Restoring and importing keep the agent's access as it was. Projects that appear this way are not chosen.
+- Importing keeps the agent's access as it was. Projects that appear this way are not chosen.
 
 General:
 
@@ -300,7 +298,7 @@ General:
 | A change was handed to the tab, but no answer came back | "It is not certain whether this was saved. Check with `list_projects`, `list_tasks` or `list_notes` before trying again." |
 | The browser cannot save, for example because its storage is full | The reason. Nothing was changed |
 | A permission is missing | Which one, and where the person can change it. Nothing was changed |
-| Something needs the account, such as a shared project or a backup | That the person has to be online and signed in |
+| Something needs the account, such as a shared project or sync | That the person has to be online and signed in |
 | The encryption key is missing in this browser | That the person has to enter it. The agent must not ask for it |
 | Too many calls | To wait a moment |
 
@@ -357,7 +355,7 @@ The names, descriptions and inputs of the tools are one JSON file in `shared/`. 
 
 ### Infrastructure
 
-- `infra/envoy.yaml` allows 16,000 requests at once instead of 1,024, so that waiting tabs leave room for sync and backup.
+- `infra/envoy.yaml` allows 16,000 requests at once instead of 1,024, so that waiting tabs leave room for sync.
 - The `mem_limit` of Caddy, Envoy and the backend has room for the waiting tabs. With 12,000 of them, Caddy used about 1.2 GB, Envoy 530 MB and the backend 335 MB.
 - `infra/Caddyfile` allows `/mcp`, with a limit of 256 KiB. The Content Security Policy does not change.
 - The e2e stack gets the same route.
@@ -373,7 +371,7 @@ The names, descriptions and inputs of the tools are one JSON file in `shared/`. 
 3. **Tasks.** Built on 2026-12-27. The tools for tasks, common permissions and those per project.
 4. **Projects.** Built on 2026-12-27. The other tools for projects, and **Add projects**.
 5. **Notes.** Built on 2026-12-29. The tools for notes, and their two permissions.
-6. **The app.** Settings, backup, sync, import, deleting data and signing out.
+6. **The app.** Settings, sync, export, import, deleting data and signing out.
 
 A permission appears in the app in the phase that brings its tools. A connection made before phase 3 can only read, until the person turns permissions on under **Manage agent permissions**.
 
@@ -398,7 +396,7 @@ Phase 2 does not wait for the question about hidden tabs. If they turn out to be
 - No call can show, enter or change the encryption key, change the agent's own projects, permissions or access code, or sign in. No answer contains any of them.
 - Without separate permissions, a change to the common ones applies to all chosen projects. A project with its own is not affected.
 - A project that an agent creates can be used by it at once, with the common permissions.
-- No answer contains the name or content of a project that was not chosen, including those about backups, sync and restoring.
+- No answer contains the name or content of a project that was not chosen, including those about sync and importing.
 - Without **Remove everything**, no call can remove everything, replace all tasks, or remove the tasks when signing out, whatever else is allowed, also if the server passes on a forged call.
 - After an agent removed everything, the person can still open their online data.
 - A new connection can read, create and edit notes, and cannot delete them. One from before notes had permissions can do none of this.
@@ -414,12 +412,12 @@ Phase 2 does not wait for the question about hidden tabs. If they turn out to be
 - After a backend restart, an open tab is reachable again within a minute, without any action.
 - No call, answer, access code or browser secret appears in a log or in the database.
 - With no agent connected, the app makes none of these calls.
-- The limits hold for callers without an account, and reaching them does not affect sync or backup.
+- The limits hold for callers without an account, and reaching them does not affect sync.
 
 ## What this changes elsewhere
 
 Done with phase 2:
 
-- `SPEC-encryption.md`: agents are named as an exception under "What is protected". Wherever the app says that only the person's own devices can read their tasks, it stays true for backups and synced copies.
+- `SPEC-encryption.md`: agents are named as an exception under "What is protected". Wherever the app says that only the person's own devices can read their tasks, it stays true for synced copies.
 - `AGENTS.md`: this file in the list of specs, and `/mcp` as the exception to gRPC.
 - `README.md`: the endpoint in the security notes.

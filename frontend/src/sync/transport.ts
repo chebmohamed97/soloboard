@@ -1,10 +1,10 @@
 // What the engine needs from the server, mirroring GetSyncedCopy, PutSyncedCopy
-// and DeleteOnlineData.
+// and DeleteSyncedCopy.
 export type RemoteCopy =
   | { state: 'none' }
   | { state: 'unchanged'; keyId: string }
   | { state: 'current'; copyId: string; revision: number; updatedAt: string; document: Uint8Array<ArrayBuffer>; keyId: string };
-export type Upload = { copyId: string; baseRevision: number; day: string; projectCount: number; taskCount: number; document: Uint8Array<ArrayBuffer>; keyId: string };
+export type Upload = { copyId: string; baseRevision: number; document: Uint8Array<ArrayBuffer>; keyId: string };
 
 export type TransportErrorCode =
   // ABORTED: someone else wrote first, or a copy exists already.
@@ -18,7 +18,7 @@ export type TransportErrorCode =
   | 'offline'
   // RESOURCE_EXHAUSTED, which has two meanings: too many requests, or a document that is too large.
   | 'limited' | 'tooLarge'
-  // INVALID_ARGUMENT, for example because the device's date is wrong.
+  // INVALID_ARGUMENT: the server does not accept the document.
   | 'refused';
 export class TransportError extends Error {
   constructor(readonly code: TransportErrorCode, message = '') { super(message || code); }
@@ -29,6 +29,5 @@ export interface SyncTransport {
   get(request: { copyId: string; knownRevision: number }): Promise<RemoteCopy>;
   // An empty copyId creates the copy.
   put(upload: Upload): Promise<{ copyId: string; revision: number; updatedAt: string }>;
-  // The copy and all backups.
-  deleteAll(): Promise<void>;
+  delete(): Promise<void>;
 }

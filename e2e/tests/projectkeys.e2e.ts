@@ -118,7 +118,7 @@ test('the encryption key opens a project in another browser of the owner, also a
   const { page: a } = await newDevice(), { page: fresh } = await newDevice(), { page: later } = await newDevice();
   await shareAs(a);
   // Sharing sets up the key, and nothing else.
-  expect(await sql('SELECT 1 FROM synced_copies UNION ALL SELECT 1 FROM backups')).toEqual([]);
+  expect(await sql('SELECT 1 FROM synced_copies')).toEqual([]);
   const [before] = await copies(), old = encryptionKey('alice');
   expect(before.user_id).toBe(users.alice.id);
 

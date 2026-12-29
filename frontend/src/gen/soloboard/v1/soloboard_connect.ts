@@ -4,7 +4,7 @@
 // @ts-nocheck
 
 import { Empty, MethodKind } from "@bufbuild/protobuf";
-import { AcceptInviteRequest, AnswerAgentCallRequest, AwaitAgentCallResponse, Backup, BackupRequest, CancelInviteRequest, CreateInviteRequest, CreateTaskRequest, DeleteFinishedTasksResponse, DeleteProjectResponse, Encryption, EncryptionKeyRequest, GetSyncedCopyRequest, HomeResponse, Invite, ListBackupsResponse, ListInvitesResponse, ListMembersResponse, ListProjectsResponse, ListTasksRequest, ListTasksResponse, MoveTaskRequest, PlaceTaskRequest, Project, ProjectRequest, ProjectWithTasks, PutSyncedCopyRequest, PutSyncedCopyResponse, RemoveMemberRequest, RenameProjectRequest, ReplaceDocumentRequest, ResetEncryptionRequest, SaveProjectKeyRequest, SetMemberRoleRequest, ShareLocalProjectRequest, SyncedCopy, Task, TaskRequest, UndoDeleteRequest, UpdateColumnsRequest, UpdateTaskRequest } from "./soloboard_pb.js";
+import { AcceptInviteRequest, AnswerAgentCallRequest, AwaitAgentCallResponse, CancelInviteRequest, CreateInviteRequest, CreateTaskRequest, DeleteFinishedTasksResponse, DeleteProjectResponse, Encryption, EncryptionKeyRequest, GetSyncedCopyRequest, HomeResponse, Invite, ListInvitesResponse, ListMembersResponse, ListProjectsResponse, ListTasksRequest, ListTasksResponse, MoveTaskRequest, PlaceTaskRequest, Project, ProjectRequest, ProjectWithTasks, PutSyncedCopyRequest, PutSyncedCopyResponse, RemoveMemberRequest, RenameProjectRequest, ReplaceDocumentRequest, ResetEncryptionRequest, SaveProjectKeyRequest, SetMemberRoleRequest, ShareLocalProjectRequest, SyncedCopy, Task, TaskRequest, UndoDeleteRequest, UpdateColumnsRequest, UpdateTaskRequest } from "./soloboard_pb.js";
 
 /**
  * @generated from service soloboard.v1.SoloBoard
@@ -48,7 +48,7 @@ export const SoloBoard = {
     /**
      * Registers the account's first key, or replaces it. If the account's key is
      * not current_key_id, nothing changes. The answer names the key that the
-     * account has now. Stored documents keep the key they have.
+     * account has now. The synced copy keeps the key it has.
      *
      * @generated from rpc soloboard.v1.SoloBoard.SetEncryptionKey
      */
@@ -59,9 +59,9 @@ export const SoloBoard = {
       kind: MethodKind.Unary,
     },
     /**
-     * Stores the same document under the account's new key. Does nothing if it is
-     * gone, or no longer encrypted with previous_key_id. Everything but the
-     * document stays, and it cannot become larger.
+     * Stores the same synced copy under the account's new key. Does nothing if it
+     * is gone, or no longer encrypted with previous_key_id. Its revision stays, and
+     * it cannot become larger.
      *
      * @generated from rpc soloboard.v1.SoloBoard.ReplaceDocument
      */
@@ -72,9 +72,9 @@ export const SoloBoard = {
       kind: MethodKind.Unary,
     },
     /**
-     * Starting over: deletes the synced copy and all backups, and registers
-     * another key. The caller's copies of project keys go as well. Does nothing if the account's key is not current_key_id, so the
-     * answer names the key that the account has now.
+     * Starting over: deletes the synced copy and registers another key. The
+     * caller's copies of project keys go as well. Does nothing if the account's key
+     * is not current_key_id, so the answer names the key that the account has now.
      *
      * @generated from rpc soloboard.v1.SoloBoard.ResetEncryption
      */
@@ -82,42 +82,6 @@ export const SoloBoard = {
       name: "ResetEncryption",
       I: ResetEncryptionRequest,
       O: Encryption,
-      kind: MethodKind.Unary,
-    },
-    /**
-     * @generated from rpc soloboard.v1.SoloBoard.ListBackups
-     */
-    listBackups: {
-      name: "ListBackups",
-      I: Empty,
-      O: ListBackupsResponse,
-      kind: MethodKind.Unary,
-    },
-    /**
-     * @generated from rpc soloboard.v1.SoloBoard.GetBackup
-     */
-    getBackup: {
-      name: "GetBackup",
-      I: BackupRequest,
-      O: Backup,
-      kind: MethodKind.Unary,
-    },
-    /**
-     * @generated from rpc soloboard.v1.SoloBoard.DeleteBackup
-     */
-    deleteBackup: {
-      name: "DeleteBackup",
-      I: BackupRequest,
-      O: Empty,
-      kind: MethodKind.Unary,
-    },
-    /**
-     * @generated from rpc soloboard.v1.SoloBoard.DeleteAllBackups
-     */
-    deleteAllBackups: {
-      name: "DeleteAllBackups",
-      I: Empty,
-      O: Empty,
       kind: MethodKind.Unary,
     },
     /**
@@ -130,8 +94,6 @@ export const SoloBoard = {
       kind: MethodKind.Unary,
     },
     /**
-     * Also keeps it as the backup of the day, replacing an earlier one.
-     *
      * @generated from rpc soloboard.v1.SoloBoard.PutSyncedCopy
      */
     putSyncedCopy: {
@@ -141,14 +103,13 @@ export const SoloBoard = {
       kind: MethodKind.Unary,
     },
     /**
-     * Deletes the synced copy and all backups, which turns sync off on every
-     * device. The account, its key and its
-     * shared projects stay.
+     * This turns sync off on every device. The account, its key and its shared
+     * projects stay.
      *
-     * @generated from rpc soloboard.v1.SoloBoard.DeleteOnlineData
+     * @generated from rpc soloboard.v1.SoloBoard.DeleteSyncedCopy
      */
-    deleteOnlineData: {
-      name: "DeleteOnlineData",
+    deleteSyncedCopy: {
+      name: "DeleteSyncedCopy",
       I: Empty,
       O: Empty,
       kind: MethodKind.Unary,

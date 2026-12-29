@@ -8,7 +8,7 @@ const setUpNotice = (page: Page) => page.locator('.notice-bar', { hasText: 'Set 
 async function askForSync(page: Page) {
   await page.goto('/data');
   await syncSwitch(page).click();
-  await dialog(page, 'Sync and backup').getByRole('button', { name: 'Turn on sync and backup' }).click();
+  await dialog(page, 'Sync').getByRole('button', { name: 'Turn on sync' }).click();
 }
 async function synced(page: Page, title: string) {
   await createProject(page, 'Trip');
@@ -46,13 +46,10 @@ test('a new key is shown before anything is set up, and neither the key nor the 
   const kept = await createKey(page);
   expect(kept).not.toBe(key);
   await expectSynced(page);
-  await expect.poll(async () => (await sql('SELECT 1 FROM backups')).length).toBe(1);
-  for (const table of ['synced_copies', 'backups']) {
-    const [row] = await sql<{ document: Buffer; key_id: string }>(`SELECT document,key_id FROM ${table}`);
-    expect(row.key_id).toBe(await accountKeyId());
-    expect(row.document.toString('latin1')).not.toMatch(/secret/i);
-    expect(JSON.stringify(unseal(row.document, kept))).toContain('Secret words');
-  }
+  const [row] = await sql<{ document: Buffer; key_id: string }>('SELECT document,key_id FROM synced_copies');
+  expect(row.key_id).toBe(await accountKeyId());
+  expect(row.document.toString('latin1')).not.toMatch(/secret/i);
+  expect(JSON.stringify(unseal(row.document, kept))).toContain('Secret words');
   const everything = sent.join('\n');
   expect(everything).toContain('PutSyncedCopy');
   for (const word of [...variants(key), ...variants(kept), 'Secret']) expect(everything).not.toContain(word);
@@ -69,7 +66,7 @@ test('a second device refuses a mistyped and a foreign key, and takes the saved 
   const { page: a } = await newDevice(), { page: b } = await newDevice();
   await synced(a, 'Pack');
   await b.goto('/data');
-  await b.getByRole('button', { name: 'Sync and back up' }).click();
+  await b.getByRole('button', { name: 'Turn on sync' }).click();
   await b.getByRole('dialog').getByRole('button', { name: 'Sign in' }).click();
   await completeSignIn(b, 'alice');
   const entering = dialog(b, 'Enter your encryption key'), key = encryptionKey('alice');
@@ -146,7 +143,7 @@ test('starting over without the key deletes what is online and keeps the tasks e
   expect(await createKey(b)).not.toBe(oldKey);
   await expectSynced(b);
   expect(await accountKeyId()).not.toBe(oldId);
-  for (const { key_id } of await sql('SELECT key_id FROM backups UNION ALL SELECT key_id FROM synced_copies')) expect(key_id).toBe(await accountKeyId());
+  for (const { key_id } of await sql('SELECT key_id FROM synced_copies')) expect(key_id).toBe(await accountKeyId());
   expect(await storedTitles(b)).toEqual(['On B']);
 
   // The other device stops, keeps its tasks and can join again with the new key.
@@ -171,7 +168,6 @@ test('a browser that synced before there were keys keeps its tasks and offers to
   // As the migration leaves it.
   await page.goto('about:blank');
   await sql('DELETE FROM synced_copies');
-  await sql('DELETE FROM backups');
   await sql(`UPDATE accounts SET key_id=''`);
   // Gone before the app starts, which would otherwise register the key again.
   await page.addInitScript(() => { if (!sessionStorage.getItem('updated')) { sessionStorage.setItem('updated', '1'); localStorage.removeItem('soloboard-key'); } });
@@ -180,7 +176,7 @@ test('a browser that synced before there were keys keeps its tasks and offers to
   expect(await storedTitles(page)).toEqual(['Pack']);
   await load(() => page.reload());
   await setUpNotice(page).getByRole('button', { name: 'Set up' }).click();
-  await dialog(page, 'Sync and backup').getByRole('button', { name: 'Turn on sync and backup' }).click();
+  await dialog(page, 'Sync').getByRole('button', { name: 'Turn on sync' }).click();
   await setUpKey(page);
   await expectSynced(page);
   await expect(setUpNotice(page)).toHaveCount(0);
@@ -219,15 +215,7 @@ test('clearing the browser shows the key once more and then forgets it', async (
   await expect(card(page, 'Pack')).toHaveCount(0);
 });
 
-const documents = () => sql<{ document: Buffer; key_id: string }>('SELECT document,key_id FROM synced_copies UNION ALL SELECT document,key_id FROM backups');
-/** Adds copies of today's backup for the days before. */
-const addBackups = (count: number) => sql(`INSERT INTO backups(id,owner_id,day,updated_at,project_count,task_count,document,key_id)
-  SELECT md5(b.id||n),owner_id,day-n,updated_at-make_interval(days=>n),project_count,task_count,document,key_id FROM backups b, generate_series(1,$1::int) n`, [count]);
-async function withBackups(page: Page, title: string, count: number) {
-  await synced(page, title);
-  await expect.poll(async () => (await sql('SELECT 1 FROM backups')).length).toBe(1);
-  await addBackups(count);
-}
+const documents = () => sql<{ document: Buffer; key_id: string }>('SELECT document,key_id FROM synced_copies');
 async function expectAllUnder(key: string, title: string) {
   const id = await accountKeyId();
   await expect.poll(async () => (await documents()).filter(d => d.key_id !== id).length, { timeout: 30_000 }).toBe(0);
@@ -244,14 +232,14 @@ async function join(page: Page, title: string) {
 
 test('changing the key encrypts everything online again, and the old key opens nothing', async ({ newDevice }) => {
   const { page } = await newDevice(), errors = watchErrors(page);
-  await withBackups(page, 'Pack', 2);
+  await synced(page, 'Pack');
   const oldKey = encryptionKey('alice'), oldId = await accountKeyId(), sent = watchSent(page);
   const key = await changeKey(page);
   expect(key).not.toBe(oldKey);
   await expect(page.getByText('Your encryption key was changed', { exact: true })).toBeVisible();
   expect(await accountKeyId()).not.toBe(oldId);
   await expectAllUnder(key, 'Pack');
-  expect(await documents()).toHaveLength(4);
+  expect(await documents()).toHaveLength(1);
   for (const { document } of await documents()) expect(() => unseal(document, oldKey)).toThrow();
   await expect.poll(async () => (await keysHere(page)).older).toBeUndefined();
   for (const word of [...variants(oldKey), ...variants(key), 'Pack']) expect(sent.join('\n')).not.toContain(word);
@@ -291,7 +279,7 @@ test('another device pauses, takes the new key and carries on with what it had n
 
 test('an answer that was lost while changing the key does no harm', async ({ newDevice }) => {
   const { page } = await newDevice();
-  await withBackups(page, 'Pack', 1);
+  await synced(page, 'Pack');
   let calls = 0;
   await interfere(page, 'SetEncryptionKey', () => calls++ ? 'pass' : 'answer');
   await page.goto('/data');
@@ -308,22 +296,29 @@ test('an answer that was lost while changing the key does no harm', async ({ new
   await expectSynced(page);
 });
 
-test('encrypting again goes on after an interruption, and a damaged backup does not stop it', async ({ newDevice }) => {
+test('encrypting again goes on after an interruption', async ({ newDevice }) => {
   const { page } = await newDevice();
-  await withBackups(page, 'Pack', 3);
-  await sql(`UPDATE backups SET document=set_byte(document,30,get_byte(document,30)#1) WHERE day=(SELECT min(day) FROM backups)`);
-  let calls = 0, broken = true;
-  await interfere(page, 'ReplaceDocument', () => broken && calls++ >= 2 ? 'request' : 'pass');
+  await synced(page, 'Pack');
+  let broken = true;
+  await interfere(page, 'ReplaceDocument', () => broken ? 'request' : 'pass');
   const oldId = await accountKeyId(), key = await changeKey(page);
-  await expect(page.getByText('Your online backups are not all encrypted with the new key yet.')).toBeVisible({ timeout: 20_000 });
-  expect((await documents()).filter(d => d.key_id === oldId).length).toBeGreaterThan(1);
+  await expect(page.getByText('Your synced tasks are not encrypted with the new key yet.')).toBeVisible({ timeout: 20_000 });
+  expect((await documents())[0].key_id).toBe(oldId);
   expect((await keysHere(page)).older).toHaveLength(1);
   broken = false;
   await page.reload();
-  await expect(page.getByText('One online document is damaged and could not be encrypted with the new key.')).toBeVisible({ timeout: 30_000 });
-  const left = (await documents()).filter(d => d.key_id === oldId);
-  expect(left).toHaveLength(1);
-  for (const { document, key_id } of await documents()) if (key_id !== oldId) expect(JSON.stringify(unseal(document, key))).toContain('Pack');
+  await expectAllUnder(key, 'Pack');
+});
+
+test('a damaged synced copy stays as it is when the key changes', async ({ newDevice }) => {
+  const { page } = await newDevice();
+  await synced(page, 'Pack');
+  await sql('UPDATE synced_copies SET document=set_byte(document,30,get_byte(document,30)#1)');
+  const oldId = await accountKeyId();
+  await changeKey(page);
+  await expect(page.getByText('Your synced tasks are damaged and could not be encrypted with the new key.')).toBeVisible({ timeout: 30_000 });
+  expect((await documents())[0].key_id).toBe(oldId);
+  expect(await storedTitles(page)).toEqual(['Pack']);
 });
 
 test('other devices can be signed out with the change, and can sign in again', async ({ newDevice }) => {

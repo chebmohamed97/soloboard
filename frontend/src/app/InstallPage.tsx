@@ -23,7 +23,7 @@ function SyncCard({ syncSetup, isFirst }: { syncSetup: SyncSetup; isFirst: boole
   if (auth.status === 'unavailable') return <><p role="alert">The sign-in service cannot be reached right now.</p><div className="data-actions"><button className="outline-btn" onClick={() => void retrySignIn()}>Try again</button></div></>;
   if (auth.status === 'signed-out' && data.sync) return <><p>You are signed out, so sync is paused.</p><div className="data-actions"><button className={style} onClick={() => void signIn()}><LogIn size={15}/>{signInLabel}</button></div></>;
   if (auth.status === 'signed-in' && data.sync?.account === auth.userId) return sync.phase === 'paused' ? <p>Sync is paused. The page “Your data” shows why.</p>
-    : <Done><b>Sync is on.</b> {isFirst ? 'Have your encryption key at hand for the app. The page “Your data” shows it.' : 'Your tasks are backed up.'}</Done>;
+    : <Done><b>Sync is on.</b> {isFirst ? 'Have your encryption key at hand for the app. The page “Your data” shows it.' : 'Your tasks are synced.'}</Done>;
   return <>
     <div className="data-actions"><button className={style} disabled={syncSetup.busy || mode !== 'stored'} onClick={syncSetup.start}>{auth.status === 'signed-in' ? <><RefreshCw size={15}/>Turn on sync</> : <><LogIn size={15}/>Sign in and turn on sync</>}</button></div>
     {isFirst && <p>Your tasks are encrypted. You get an encryption key, which you need again in the app.</p>}
@@ -80,7 +80,7 @@ function StartsEmpty({ place, syncSetup }: { place: Place; syncSetup: SyncSetup 
       <ol className="steps">
         <li>Open SoloBoard{isMobile ? ' from your home screen' : elsewhere ? ' there' : ' from your Dock'}.</li>
         <li>{tap} <b>Sign in to get my tasks</b> and use the same account.</li>
-        <li>{tap} <b>Sync and back up</b> and enter your encryption key.</li>
+        <li>{tap} <b>Turn on sync</b> and enter your encryption key.</li>
       </ol>
       <p>Without an account, export a backup on the page “Your data” and import it in the app.</p>
     </Section>
@@ -99,7 +99,7 @@ export default function InstallPage({ syncSetup }: { syncSetup: SyncSetup }) {
             : offer ? <div className="data-actions"><button className="primary-btn" onClick={() => void install(offer)}><Download size={15}/>Install</button></div>
             : <><Steps place={place}/><p>If the browser does not offer this, SoloBoard may be installed already.</p></>}
         </Section>
-        <Section id="install-sync" title="Sign in and sync" intro="Recommended. Your tasks are then backed up, and the same on your phone and other devices."><SyncCard syncSetup={syncSetup} isFirst={false}/></Section>
+        <Section id="install-sync" title="Sign in and sync" intro="Recommended. Your tasks are then the same on your phone and other devices."><SyncCard syncSetup={syncSetup} isFirst={false}/></Section>
       </>}
   </section>;
 }

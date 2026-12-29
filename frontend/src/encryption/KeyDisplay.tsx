@@ -45,7 +45,7 @@ export function KeepKeyFirst() {
   const [visible, setVisible] = useState(false);
   if (!own) return <KeepAccess/>;
   return <div className="modal-notice" role="note">
-    Your encryption key is removed from this browser too. Without it, you cannot open your shared projects again, and nobody can open your synced tasks and online backups. Make sure that you have it on another device or saved somewhere.{!!own.older?.length && ' You changed the key a short time ago, and some online backups are not encrypted with the new one yet. If no other device of yours finishes that, nobody can open them.'}
+    Your encryption key is removed from this browser too. Without it, you cannot open your shared projects again, and nobody can open your synced tasks. Make sure that you have it on another device or saved somewhere.{!!own.older?.length && ' You changed the key a short time ago, and your synced tasks may not be encrypted with the new one yet. If no other device of yours finishes that, nobody can open them.'}
     {visible ? <KeyDisplay value={own.key}/> : <div className="modal-notice-actions"><button type="button" onClick={() => setVisible(true)}>Show my encryption key</button></div>}
   </div>;
 }

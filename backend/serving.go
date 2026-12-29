@@ -245,7 +245,7 @@ func (g callGates) of(method string) chan struct{} {
 	switch method {
 	case pb.SoloBoard_PutSyncedCopy_FullMethodName, pb.SoloBoard_ReplaceDocument_FullMethodName, pb.SoloBoard_ShareLocalProject_FullMethodName:
 		return g.uploads
-	case pb.SoloBoard_GetBackup_FullMethodName, pb.SoloBoard_GetSyncedCopy_FullMethodName:
+	case pb.SoloBoard_GetSyncedCopy_FullMethodName:
 		return g.downloads
 	case pb.SoloBoard_StopSharing_FullMethodName:
 		return g.projects

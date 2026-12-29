@@ -6,9 +6,10 @@
 //   engine.stop();                  at sign-out. Create a new engine for another account.
 //   engine.status(), subscribe()    a SyncStatus that is the same in all tabs, for useSyncExternalStore.
 //   await engine.inspect();         whether a copy exists and how much it holds, before turning sync on.
-//   await engine.enable(mode);      'create', 'download', 'combine' or 'synced-only', see EnableMode.
+//   await engine.enable(mode);      how to start, see EnableMode.
 //   await engine.disable();         stops exchanging. Tasks stay here and online.
-//   await engine.deleteCopyAndBackups();  deletes both, which turns sync off on every device.
+//   await engine.recover();         replaces tasks here that cannot be read with the copy, and turns sync on.
+//   await engine.deleteCopy();      deletes the copy, which turns sync off on every device.
 //   await engine.syncNow();         sends and checks now.
 //   await engine.flush();           resolves once everything changed before the call is sent, or if sync is off.
 //   await engine.useOther(clash);   uses the other version of a field both sides changed. Also dismissClashes().

@@ -30,7 +30,7 @@ test('a first visit needs no account and contacts neither Keycloak nor the API',
   await createProject(page, 'Website');
   await createTask(page, 'First');
   await page.goto('/data');
-  await expect(page.getByRole('button', { name: 'Sync and back up' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Turn on sync' })).toBeVisible();
   await page.waitForTimeout(1000);
   expect(calls).toEqual([]);
   expect(errors).toEqual([]);
@@ -307,7 +307,7 @@ test('tasks from a newer version can be read but not changed', async ({ newDevic
   await card(page, 'T0').click();
   await expect(page.getByLabel('Task title')).toBeDisabled();
   await page.goto('/data');
-  await expect(page.getByRole('button', { name: 'Sync and back up' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Turn on sync' })).toBeDisabled();
   expect(await storedText(page)).toBe(newer);
 });
 
@@ -357,7 +357,7 @@ test('a reminder to back up stays on every page until it is answered', async ({ 
   await expect(reminder).not.toHaveClass(/is-new/);
 
   await reminder.getByRole('button', { name: 'Turn on sync' }).click();
-  await expect(page.getByRole('dialog', { name: 'Sync and backup' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Sync', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
 
   await reminder.getByRole('button', { name: 'Dismiss reminder' }).click();

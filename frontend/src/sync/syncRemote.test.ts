@@ -34,7 +34,7 @@ test('requests and answers are converted', async () => {
   const transport = createSyncTransport({
     getSyncedCopy: async (request: unknown) => { seen.push(request); return new SyncedCopy({ state, copyId: 'c', revision: 7n, updatedAt: 'now', document: new Uint8Array([1]), keyId: 'k' }); },
     putSyncedCopy: async (request: unknown) => { seen.push(request); return new PutSyncedCopyResponse({ copyId: 'c', revision: 8n, updatedAt: 'now' }); },
-    deleteOnlineData: async () => { throw new ConnectError('', Code.Unavailable); },
+    deleteSyncedCopy: async () => { throw new ConnectError('', Code.Unavailable); },
   } as unknown as SyncRpc);
   expect(await transport.get({ copyId: 'c', knownRevision: 6 })).toEqual({ state: 'current', copyId: 'c', revision: 7, updatedAt: 'now', document: new Uint8Array([1]), keyId: 'k' });
   state = SyncedCopyState.UNCHANGED;
@@ -43,8 +43,8 @@ test('requests and answers are converted', async () => {
   expect(await transport.get({ copyId: '', knownRevision: 0 })).toEqual({ state: 'none' });
   state = SyncedCopyState.UNSPECIFIED;
   expect(await transport.get({ copyId: '', knownRevision: 0 }).catch(e => e instanceof TransportError && e.code)).toBe('offline');
-  expect(await transport.put({ copyId: 'c', baseRevision: 7, day: '2026-06-02', projectCount: 3, taskCount: 2, document: new Uint8Array([1]), keyId: 'k' })).toEqual({ copyId: 'c', revision: 8, updatedAt: 'now' });
+  expect(await transport.put({ copyId: 'c', baseRevision: 7, document: new Uint8Array([1]), keyId: 'k' })).toEqual({ copyId: 'c', revision: 8, updatedAt: 'now' });
   expect(seen[0]).toMatchObject({ copyId: 'c', knownRevision: 6n });
-  expect(seen[4]).toMatchObject({ baseRevision: 7n, projectCount: 2, taskCount: 2, keyId: 'k' });
-  expect(await transport.deleteAll().catch(e => e.code)).toBe('offline');
+  expect(seen[4]).toMatchObject({ baseRevision: 7n, keyId: 'k' });
+  expect(await transport.delete().catch(e => e.code)).toBe('offline');
 });

@@ -1,6 +1,6 @@
 import { Code, ConnectError } from '@connectrpc/connect';
 import { isWrongKey } from '../store/exhausted';
-import { problemOf } from '../backup/backupProblem';
+import { problemOf } from '../store/serverProblem';
 import { columnsKey } from '../domain/columns';
 import { byOrder, deleteProject, newId, restore } from '../store/edits';
 import { shortHash } from '../store/hash';

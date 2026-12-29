@@ -38,7 +38,7 @@ export default function AboutPage({ onNavigate }: { onNavigate: (page: string) =
 
     <section className="about-part">
       <h2>What you store, and what we get</h2>
-      <p>Sync and backup are off until you turn them on. Then your browser encrypts everything with a key that only your devices have, and uploads the result. This is the task from above in both places.</p>
+      <p>Sync is off until you turn it on. Then your browser encrypts everything with a key that only your devices have, and uploads the result. This is the task from above in both places.</p>
       <div className="about-compare">
         <figure>
           <figcaption><HardDrive size={17}/><span><b>In your browser</b><small>localStorage, readable on your device</small></span></figcaption>
@@ -49,12 +49,12 @@ export default function AboutPage({ onNavigate }: { onNavigate: (page: string) =
           <pre tabIndex={0}>{`revision  1\nkey_id    ${keyId}\ndocument  `}<span className="about-cipher">\x{cipher}…</span></pre>
         </figure>
       </div>
-      <p className="about-note">Real output of SoloBoard, shortened. We can also see your name and email address, how many projects and tasks you have, and when you upload. The key is yours to keep: if you lose it and all your devices, nobody can recover your online tasks.</p>
+      <p className="about-note">Real output of SoloBoard, shortened. We can also see your name and email address, and when and how much you upload. The key is yours to keep: if you lose it and all your devices, nobody can recover your online tasks.</p>
 
       <h3>Who can read your tasks</h3>
       <dl className="about-readers">
         <div><dt>Only in this browser</dt><dd><Lock size={16}/>Only you</dd></div>
-        <div><dt>With sync and backup</dt><dd><Lock size={16}/>Only you. We hold a copy that we cannot read</dd></div>
+        <div><dt>With sync</dt><dd><Lock size={16}/>Only you. We hold a copy that we cannot read</dd></div>
         <div><dt>In a project you share</dt><dd><Users size={16}/>You and its members. We store it encrypted and do not have the key. We can see who is in it, and how many tasks are in each column</dd></div>
         <div><dt>In projects and notes you open to an agent</dt><dd><Bot size={16}/>Also the agent and its AI provider. What it reads passes through our server, which does not store it</dd></div>
       </dl>

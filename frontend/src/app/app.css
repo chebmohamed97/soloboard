@@ -304,12 +304,10 @@ button.new-project-card:hover { border-color: var(--text-3); background: var(--s
 .recovery ol > li b { font-weight: 600; }
 .recovery ol > li small { color: var(--text-3); font-size: .875rem; }
 
-.data-card-title { margin: 0; font-size: .9375rem; }
-.online-cards { display: grid; gap: 12px; }
 .setting { display: flex; align-items: center; gap: 14px; }
-.setting-copy, .backup-copy { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
-.setting-copy b, .backup-copy b { font-weight: 600; font-size: .9375rem; }
-.setting-copy small, .backup-copy small { color: var(--text-3); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.setting-copy { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.setting-copy b { font-weight: 600; font-size: .9375rem; }
+.setting-copy small { color: var(--text-3); font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .setting-copy .is-problem { color: var(--danger); }
 .data-card .modal-notice { margin: 0; }
 .delete-rows { gap: 0; padding: 0 18px; }
@@ -322,12 +320,6 @@ button.new-project-card:hover { border-color: var(--text-3); background: var(--s
 .switch[aria-checked='true'] i { background: var(--on-accent); }
 .switch[aria-checked='true'] i { transform: translateX(18px); }
 .switch:disabled { opacity: .5; }
-.backup-list ul { margin: 0; padding: 0; list-style: none; }
-.backup-list li { display: flex; align-items: center; gap: 6px; min-height: 56px; padding: 6px 0; }
-.backup-list li + li { border-top: 1px solid var(--border); }
-.backup-list .outline-btn { margin-left: 6px; }
-.backup-list .text-btn { margin: 0 -6px; }
-.data-card > .danger-text-btn { justify-self: start; margin-left: -10px; }
 .data-section > .primary-btn { place-self: center start; }
 
 /* The editor of a board's columns */
@@ -397,6 +389,7 @@ button.new-project-card:hover { border-color: var(--text-3); background: var(--s
 .modal-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .modal-copy { margin-top: 6px; color: var(--text-2); font-size: .9375rem; }
 .modal-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.modal-footer > .text-btn { margin: 0 auto 0 -6px; }
 .modal-footer .danger-text-btn { margin: 0 auto 0 -10px; }
 /* The button to export first is on the left, and its result in a row above. */
 .modal-small:has(.modal-footer .export-first) { width: min(480px, 100%); }

@@ -134,7 +134,7 @@ async function accountWithEverything(page: Page, email: string) {
   const id = await userId(page);
   await page.goto('/data');
   await syncSwitch(page).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Turn on sync and backup' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Turn on sync' }).click();
   await createKey(page);
   await expectSynced(page);
   const theirs = await seedProject('alice', { name: 'Website', tasks: [{ title: 'Stays' }] });
@@ -171,13 +171,13 @@ test('deleting an account removes it everywhere and keeps the tasks in the brows
   await expect(dialog).toHaveCount(0);
 
   // Signed out without a word about another device, and with every task.
-  await expect(page.getByRole('button', { name: 'Sync and back up' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Turn on sync' })).toBeVisible();
   await expect(page.getByText('from another device')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Delete account' })).toHaveCount(0);
   expect(await storedTitles(page)).toEqual(['Pack']);
   expect(await page.evaluate(() => [localStorage.getItem('soloboard-session'), localStorage.getItem('soloboard-key'), JSON.parse(localStorage.getItem('soloboard-data')!).sync])).toEqual([null, '{}', undefined]);
 
-  for (const query of ['SELECT 1 FROM users WHERE id=$1', 'SELECT 1 FROM projects WHERE owner_id=$1', 'SELECT 1 FROM project_members WHERE user_id=$1', 'SELECT 1 FROM synced_copies WHERE owner_id=$1', 'SELECT 1 FROM backups WHERE owner_id=$1']) expect(await sql(query, [id]), query).toEqual([]);
+  for (const query of ['SELECT 1 FROM users WHERE id=$1', 'SELECT 1 FROM projects WHERE owner_id=$1', 'SELECT 1 FROM project_members WHERE user_id=$1', 'SELECT 1 FROM synced_copies WHERE owner_id=$1']) expect(await sql(query, [id]), query).toEqual([]);
   await member.reload();
   await expect(member.getByText('Website').first()).toBeVisible();
   await expect(member.getByText('Garden house')).toHaveCount(0);

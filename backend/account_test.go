@@ -43,26 +43,26 @@ func (f fixture) member(owner context.Context, project string, person context.Co
 	f.exec(`INSERT INTO project_members(owner_id,project_id,user_id,role) VALUES($1,$2,$3,'editor')`, userID(owner), project, userID(person))
 }
 
-func TestDeleteOnlineData(t *testing.T) {
+func TestDeleteSyncedCopy(t *testing.T) {
 	f := newFixture(t)
 	ann, bob := f.as("Ann"), f.as("Bob")
 	for _, who := range []context.Context{ann, bob} {
-		_, err := f.sync(who, dayFromNow(0), document(20))
+		_, err := f.sync(who, document(20))
 		f.must(err)
 	}
 	f.project(ann, "home")
 	f.task(ann, "home", "Shared task")
 
 	for range 2 {
-		_, err := f.DeleteOnlineData(ann, &emptypb.Empty{})
+		_, err := f.DeleteSyncedCopy(ann, &emptypb.Empty{})
 		f.must(err)
 	}
-	stored := `SELECT (SELECT count(*) FROM synced_copies WHERE owner_id=$1)+(SELECT count(*) FROM backups WHERE owner_id=$1)`
+	stored := `SELECT count(*) FROM synced_copies WHERE owner_id=$1`
 	if n := f.count(stored, userID(ann)); n != 0 {
 		t.Errorf("%d copies are left", n)
 	}
-	if n := f.count(stored, userID(bob)); n != 2 {
-		t.Errorf("another account has %d copies, want 2", n)
+	if n := f.count(stored, userID(bob)); n != 1 {
+		t.Errorf("another account has %d copies, want 1", n)
 	}
 	if !f.listed(ann)["home"] || f.count(`SELECT count(*) FROM tasks WHERE owner_id=$1`, userID(ann)) != 1 {
 		t.Error("the shared project is gone")
@@ -71,7 +71,7 @@ func TestDeleteOnlineData(t *testing.T) {
 		t.Error("the account lost its key")
 	}
 	// Sync can be turned on again.
-	_, err := f.sync(ann, dayFromNow(0), document(20))
+	_, err := f.sync(ann, document(20))
 	f.must(err)
 }
 
@@ -90,7 +90,7 @@ func TestDeleteAccount(t *testing.T) {
 
 	for _, who := range []context.Context{ann, bob} {
 		f.must(f.rememberUser(who))
-		_, err := f.sync(who, dayFromNow(0), document(20))
+		_, err := f.sync(who, document(20))
 		f.must(err)
 		f.project(who, "home")
 		f.task(who, "home", "Own task")
@@ -106,12 +106,12 @@ func TestDeleteAccount(t *testing.T) {
 
 	left := func() int {
 		t.Helper()
-		return f.count(`SELECT (SELECT count(*) FROM synced_copies WHERE owner_id=$1)+(SELECT count(*) FROM backups WHERE owner_id=$1)
+		return f.count(`SELECT (SELECT count(*) FROM synced_copies WHERE owner_id=$1)
 			+(SELECT count(*) FROM projects WHERE owner_id=$1)+(SELECT count(*) FROM tasks WHERE owner_id=$1)
 			+(SELECT count(*) FROM project_members WHERE owner_id=$1 OR user_id=$1)+(SELECT count(*) FROM project_keys WHERE owner_id=$1 OR user_id=$1)+(SELECT count(*) FROM users WHERE id=$1)`, userID(ann))
 	}
 	before, others := left(), func() int {
-		return f.count(`SELECT (SELECT count(*) FROM synced_copies WHERE owner_id=$1)+(SELECT count(*) FROM backups WHERE owner_id=$1)
+		return f.count(`SELECT (SELECT count(*) FROM synced_copies WHERE owner_id=$1)
 			+(SELECT count(*) FROM projects WHERE owner_id=$1)+(SELECT count(*) FROM tasks WHERE owner_id=$1)+(SELECT count(*) FROM users WHERE id=$1)`, userID(bob))
 	}
 	bobs := others()
@@ -167,7 +167,7 @@ func TestCallsDuringAccountDeletion(t *testing.T) {
 	_, err = f.DeleteAccount(ann, &emptypb.Empty{})
 	f.must(err)
 
-	_, err = f.PutSyncedCopy(ann, &pb.PutSyncedCopyRequest{Day: dayFromNow(0), Document: document(20), KeyId: testKey})
+	_, err = f.PutSyncedCopy(ann, &pb.PutSyncedCopyRequest{Document: document(20), KeyId: testKey})
 	f.want("sync", err, codes.Unauthenticated)
 	_, err = f.board(ann, "Late")
 	f.want("a new project", err, codes.Unauthenticated)

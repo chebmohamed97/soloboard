@@ -6,8 +6,8 @@ import KeySteps, { type KeyPurpose, type MissingKey } from './KeySteps';
 type Options = { onToast: (label: string) => void; onProblem: (message: string, retry: () => void) => void };
 export type NewKey = { start: (notice?: string, purpose?: KeyPurpose) => void };
 
-// Asks for the key when this browser does not have the current one, or for a first one. Sync, backups
-// and the rest go on by themselves once this browser has it.
+// Asks for the key when this browser does not have the current one, or for a first one. Sync and
+// the rest go on by themselves once this browser has it.
 export function useNewKey({ onToast, onProblem }: Options) {
   const { status } = useAuth();
   const [ask, setAsk] = useState<{ missing: MissingKey; notice: string; purpose?: KeyPurpose } | null>(null);

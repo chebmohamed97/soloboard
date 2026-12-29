@@ -52,7 +52,7 @@ export class Clock {
   }
 }
 
-// Behaves like backend/backups.go.
+// Behaves like backend/syncedcopy.go.
 export class FakeServer {
   copy: { copyId: string; revision: number; updatedAt: string; document: Uint8Array<ArrayBuffer>; keyId: string } | null = null;
   // The account's encryption key, by its id.
@@ -60,7 +60,6 @@ export class FakeServer {
   gets = 0;
   puts = 0;
   accepted: Board[] = [];
-  backups = 0;
   private copies = 0;
   constructor(readonly clock: Clock) {}
   board() { return readDocument(decode(this.copy!.document)).board; }
@@ -69,7 +68,7 @@ export class FakeServer {
     if (!this.copy) return { state: 'none' };
     return this.copy.copyId === copyId && this.copy.revision === knownRevision ? { state: 'unchanged', keyId: this.copy.keyId } : { state: 'current', ...this.copy };
   }
-  put({ copyId, baseRevision, document, keyId, projectCount, taskCount }: Upload) {
+  put({ copyId, baseRevision, document, keyId }: Upload) {
     this.puts++;
     if (keyId !== this.keyId) throw new TransportError('wrongKey');
     if (!copyId && this.copy) throw new TransportError('outdated');
@@ -77,14 +76,11 @@ export class FakeServer {
     if (copyId && baseRevision !== this.copy!.revision) throw new TransportError('outdated');
     // Throws if a device sends something that others would refuse.
     const { board } = readDocument(decode(document));
-    if (board.projects.length !== projectCount || board.tasks.length !== taskCount) throw new Error('wrong counts');
     this.accepted.push(board);
-    this.backups = 1;
     this.copy = { copyId: copyId || `copy-${++this.copies}`, revision: baseRevision + 1, updatedAt: new Date(this.clock.time).toISOString(), document, keyId };
     return { copyId: this.copy.copyId, revision: this.copy.revision, updatedAt: this.copy.updatedAt };
   }
   delete() { this.copy = null; }
-  deleteAll() { this.copy = null; this.backups = 0; }
 }
 
 // Like the Web Locks API for one name, for all tabs of a device.
@@ -212,7 +208,7 @@ export class World {
         try { const result = handle(); answer(() => resolve(result)); } catch (failure) { answer(() => reject(failure)); }
       }, there);
     });
-    return { get: request => send('get', () => this.server.get(request)), put: upload => send('put', () => this.server.put(upload)), deleteAll: () => send('delete', () => this.server.deleteAll()) };
+    return { get: request => send('get', () => this.server.get(request)), put: upload => send('put', () => this.server.put(upload)), delete: () => send('delete', () => this.server.delete()) };
   }
 }
 

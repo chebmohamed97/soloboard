@@ -10,7 +10,7 @@ import { useOwnKey } from './keyStore';
 import { createEncryptionKey, findEncryptionKey, readEncryptionKey } from './encryptionKey';
 
 export type MissingKey = Exclude<KeyState, { state: 'ready' }>;
-// What the key is needed for: synced tasks and backups, unless it says sharing.
+// What the key is needed for: synced tasks, unless it says sharing.
 export type KeyPurpose = 'sharing';
 
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -34,7 +34,7 @@ function CreateKey({ replacing, purpose, onReady, onTaken, onClose }: { replacin
   return <Dialog title="Your encryption key" onClose={onClose}>
     <p className="modal-copy">This key is personal: don't share it with anyone, including people you share projects with. It encrypts your online tasks and opens them, and your shared projects, on your other devices. Save it now: if you lose it and every browser that has it, nobody can recover them for you.</p>
     <KeyDisplay value={key}/>
-    <p className="modal-copy">Keep it where you keep your passwords. This browser can show it again at any time, on the Data page.{purpose === 'sharing' && ' Sync and backup stay off.'}</p>
+    <p className="modal-copy">Keep it where you keep your passwords. This browser can show it again at any time, on the Data page.{purpose === 'sharing' && ' Sync stays off.'}</p>
     {error && <p className="field-error" role="alert">{error}</p>}
     <div className="modal-footer"><button className="outline-btn" disabled={busy} onClick={onClose}>Cancel</button><button className="primary-btn" data-autofocus disabled={busy} onClick={() => void finish()}>{busy ? 'Setting up…' : 'Continue'}</button></div>
   </Dialog>;
@@ -76,7 +76,7 @@ function EnterKey({ notice, purpose, onReady, onLost, onClose }: { notice: strin
         <input ref={file} type="file" accept=".txt,text/plain" hidden aria-label="Encryption key file" onChange={event => void open(event)}/>
         <button type="button" className="text-btn" aria-expanded={help} onClick={() => setHelp(!help)}>Where do I find it?</button>
       </div>
-      {help && <p className="modal-copy">Every device that already syncs or backs up shows it on the Data page, under Encryption key. If this is a phone, you can scan a code instead: on the other device, select Add a device on the Data page.</p>}
+      {help && <p className="modal-copy">Every device that already syncs shows it on the Data page, under Encryption key. If this is a phone, you can scan a code instead: on the other device, select Add a device on the Data page.</p>}
       <div className="modal-footer key-footer"><button type="button" className="danger-text-btn" disabled={busy} onClick={onLost}>I have lost it</button><button type="button" className="outline-btn" onClick={onClose}>Cancel</button><button className="primary-btn" disabled={busy || !text.trim()}>{busy ? 'Checking…' : 'Continue'}</button></div>
     </form>
   </Dialog>;
@@ -89,9 +89,9 @@ function StartOver({ onContinue, onBack, onClose }: { onContinue: () => void; on
   return <Dialog title="Start over without your key?" onClose={onClose}>
     <form onSubmit={event => { event.preventDefault(); if (confirmed) onContinue(); }}>
       <p className="modal-copy"><b>Look for another device first.</b> Any device where you still use SoloBoard can show the key on its Data page, and then nothing is lost.</p>
-      <p className="modal-copy">Starting over deletes your synced tasks and all your online backups for good, because nobody can open them without the key. You then get a new key.</p>
+      <p className="modal-copy">Starting over deletes your synced tasks for good, because nobody can open them without the key. You then get a new key.</p>
       <p className="modal-notice" role="note"><b>The new key does not open your shared projects.</b> You can open them again only if they still open in another browser of yours. For projects of other people, a new invite link works too.</p>
-      <p className="modal-copy">{isEmpty(local.data) ? 'The tasks on your other devices stay.' : `${countBoard(local.data)} in this browser stay, and so do the tasks on your other devices.`} Sync and backup turn off there.</p>
+      <p className="modal-copy">{isEmpty(local.data) ? 'The tasks on your other devices stay.' : `${countBoard(local.data)} in this browser stay, and so do the tasks on your other devices.`} Sync turns off there.</p>
       <TypeToConfirm autoFocus value={typed} onChange={setTyped}/>
       <div className="modal-footer"><button type="button" className="outline-btn" onClick={onBack}>Back</button><button className="danger-btn" disabled={!confirmed}>Create a new key</button></div>
     </form>

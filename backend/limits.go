@@ -23,7 +23,6 @@ const (
 	maxTotalTasks        = 10000
 	maxOpenInvites       = 20 // per project
 	maxDocumentBytes     = 4 << 20
-	maxBackupDays        = 7 // per account
 	stoppedRetentionDays = 90
 	// Longer than undo takes.
 	deletedRetention  = time.Minute

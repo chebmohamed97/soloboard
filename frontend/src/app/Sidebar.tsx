@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronRight, CloudOff, Download, HardDrive, House, Inbox, Info, Layers3, Lock, MoreHorizontal, NotebookPen, Plus, TriangleAlert, Users, X } from 'lucide-react';
 import { useAuth } from '../account/auth';
 import AgentRow from '../agents/AgentRow';
-import { useNow } from '../backup/onlineBackup';
+import { useNow } from '../ui/useNow';
 import { ProjectListSkeleton } from '../ui/Skeleton';
 import { finishedIn } from '../domain/columns';
 import { useDevice } from '../store/device';
@@ -43,7 +43,7 @@ export default function Sidebar({ page, projects, tasks, loading, open, onClose,
   const sync = useSyncStatus();
   const status = saveStatus({ ...state, online: useConnected(), sync, setUpKey: useDevice().setUpKey, now: Math.max(useNow(), Date.now()) });
   const StatusIcon = status.tone === 'problem' ? TriangleAlert : HardDrive;
-  const account = auth.status === 'signed-in' ? auth.name : 'Backup and data';
+  const account = auth.status === 'signed-in' ? auth.name : 'Sync and data';
   const workspace = projects.find(p => p.id === workspaceId);
   const userProjects = projects.filter(p => p.id !== workspaceId);
   const finished = finishedIn(projects);

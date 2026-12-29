@@ -17,18 +17,6 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
-// deleteDocuments deletes the synced copy and all backups of the account in $1.
-const deleteDocuments = `WITH copies AS (DELETE FROM synced_copies WHERE owner_id=$1) DELETE FROM backups WHERE owner_id=$1`
-
-// DeleteOnlineData needs no marker: a device still following the copy sends its
-// id, which no later copy will have.
-func (s *server) DeleteOnlineData(ctx context.Context, _ *emptypb.Empty) (*emptypb.Empty, error) {
-	if _, err := s.deleteForAccount(ctx, deleteDocuments, userID(ctx)); err != nil {
-		return nil, err
-	}
-	return &emptypb.Empty{}, nil
-}
-
 // signInService deletes accounts where people sign in.
 type signInService interface {
 	// prepare returns what deletes an account, once the service has answered.
@@ -71,7 +59,7 @@ func (s *server) deleteStored(ctx context.Context, user string) error {
 		`INSERT INTO accounts(id,signed_out_at) VALUES($1,clock_timestamp()) ON CONFLICT(id) DO UPDATE SET key_id='',kept_session='',signed_out_at=clock_timestamp()`,
 		// Waits for what other members are changing.
 		`SELECT 1 FROM projects WHERE owner_id=$1 ORDER BY id FOR UPDATE`,
-		deleteDocuments,
+		deleteSyncedCopy,
 		`DELETE FROM tasks WHERE owner_id=$1`,
 		// Also deletes their members and invite links.
 		`DELETE FROM projects WHERE owner_id=$1`,

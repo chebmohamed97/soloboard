@@ -10,7 +10,7 @@ export type Reminder = { tasks: number; imported: boolean; exported?: { days: nu
 const timeOf = (at?: string) => (at && Date.parse(at)) || 0;
 const changedAt = (item: { createdAt: string; updatedAt: string; movedAt?: string }) => Math.max(timeOf(item.createdAt), timeOf(item.updatedAt), timeOf(item.movedAt));
 
-// For people whose tasks are only in this browser: from 10 tasks on, 30 days after
+// From 10 tasks on, 30 days after
 // the last export or import, or after the first task. Not if nothing has changed
 // since the last export, nor for 30 days after dismissing it.
 export function backupReminder({ projects, tasks, notes }: Board, { lastExportAt, lastImportAt, reminderDismissedAt }: DeviceSettings, now = Date.now()): Reminder | null {
@@ -31,9 +31,12 @@ export const isNewReminder = ({ reminderShownAt, reminderDismissedAt, lastExport
 
 const ago = (days: number) => days >= 365 ? 'over a year ago' : days >= 60 ? `${Math.floor(days / 30)} months ago` : `${days} days ago`;
 
-export function reminderText({ tasks, imported, exported }: Reminder) {
-  if (!exported) return imported ? `You have not backed up your ${tasks.toLocaleString('en-US')} tasks since your last import. Changes are only in this browser.` : `You have never backed up your ${tasks.toLocaleString('en-US')} tasks. They are only in this browser.`;
+// Sync keeps the tasks somewhere else too, but not an earlier version of them.
+export function reminderText({ tasks, imported, exported }: Reminder, isSynced: boolean) {
+  const all = `your ${tasks.toLocaleString('en-US')} tasks`, verb = isSynced ? 'exported' : 'backed up', noun = isSynced ? 'export' : 'backup';
+  const why = (unsynced: string) => isSynced ? 'Sync only keeps the latest version, so it cannot bring back something you deleted.' : unsynced;
+  if (!exported) return imported ? `You have not ${verb} ${all} since your last import. ${why('Changes are only in this browser.')}` : `You have never ${verb} ${all}. ${why('They are only in this browser.')}`;
   const { days, changedTasks: count } = exported;
-  if (!count) return `Your last backup was ${ago(days)}, and there have been other changes since. They are only in this browser.`;
-  return `Your last backup was ${ago(days)}, and ${count.toLocaleString('en-US')} ${count === 1 ? 'task has' : 'tasks have'} changed since. ${count === 1 ? 'It is' : 'They are'} only in this browser.`;
+  if (!count) return `Your last ${noun} was ${ago(days)}, and there have been other changes since. ${why('They are only in this browser.')}`;
+  return `Your last ${noun} was ${ago(days)}, and ${count.toLocaleString('en-US')} ${count === 1 ? 'task has' : 'tasks have'} changed since. ${why(`${count === 1 ? 'It is' : 'They are'} only in this browser.`)}`;
 }

@@ -3,7 +3,7 @@ import { columnById, columnFor } from '../domain/columns';
 import { byOrder } from '../store/edits';
 import { InvalidData, NewerSchema, readBoard, schemaVersion, timestamp, upgradeDocument } from '../store/schema';
 
-// The document in export files, online backups and synced copies.
+// The document in export files and synced copies.
 export type BackupDocument = { format: 'soloboard-backup'; schemaVersion: number; exportedAt: string; data: Board };
 
 const format = 'soloboard-backup';

@@ -47,7 +47,7 @@ Up next on Home shows open tasks that are overdue or due within 7 days, for ever
 
 ## Stored data
 
-Browser data, backups and synced copies move to `schemaVersion` 2:
+Browser data, backup files and synced copies move to `schemaVersion` 2:
 
 - A project has `columns`: a list of `{ id, name, color, done }`. `color` is a palette name, not a colour value, so it suits the light and dark themes.
 - A task's `status` is the id of a column in its project. Reading data in which it is not is an error.

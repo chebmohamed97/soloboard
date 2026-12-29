@@ -93,8 +93,8 @@ test('invite link, members, removing, leaving and signing out', async ({ newDevi
   await expect(card(c, 'Old invited task')).toBeVisible();
   // Accepting an invite turns nothing else on.
   await c.goto('/data');
-  await expect(c.getByRole('switch', { name: 'Sync and backup' })).toHaveAttribute('aria-checked', 'false');
-  expect(await sql('SELECT id FROM backups WHERE owner_id=$1', [users.carol.id])).toEqual([]);
+  await expect(c.getByRole('switch', { name: 'Sync this device with your account' })).toHaveAttribute('aria-checked', 'false');
+  expect(await sql('SELECT 1 FROM synced_copies WHERE owner_id=$1', [users.carol.id])).toEqual([]);
   await nav(c, 'Old invited project').click();
 
   await signInWithKeys(b, 'bob');
@@ -151,7 +151,7 @@ test('a session that ended shows as signed out, with local work unaffected', asy
     localStorage.setItem('soloboard-session', JSON.stringify({ ...session, refreshToken: `${head}.${body}.AAAA` }));
   });
   await page.goto('/data');
-  await expect(page.getByRole('button', { name: 'Sync and back up' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Turn on sync' })).toBeVisible();
   expect(await storedText(page)).toBe(before);
   await page.getByRole('button', { name: 'Sign in only' }).click();
   await completeSignIn(page, 'dave');

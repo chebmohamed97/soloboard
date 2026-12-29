@@ -29,8 +29,8 @@ test('on an iPhone, the page recommends sync first, and the app then gets the ta
   const { page: app } = await newDevice(chromeOnPhone);
   await app.getByRole('button', { name: 'Sign in to get my tasks' }).click();
   await completeSignIn(app, 'alice');
-  await app.getByRole('button', { name: 'Sync and back up' }).click();
-  await app.getByRole('dialog').getByRole('button', { name: 'Turn on sync and backup' }).click();
+  await app.getByRole('button', { name: 'Turn on sync' }).click();
+  await app.getByRole('dialog').getByRole('button', { name: 'Turn on sync' }).click();
   await setUpKey(app);
   await expect.poll(() => storedTitles(app)).toContain('Written in the browser');
 });

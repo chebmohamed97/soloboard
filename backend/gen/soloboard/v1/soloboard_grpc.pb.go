@@ -26,13 +26,9 @@ const (
 	SoloBoard_SetEncryptionKey_FullMethodName    = "/soloboard.v1.SoloBoard/SetEncryptionKey"
 	SoloBoard_ReplaceDocument_FullMethodName     = "/soloboard.v1.SoloBoard/ReplaceDocument"
 	SoloBoard_ResetEncryption_FullMethodName     = "/soloboard.v1.SoloBoard/ResetEncryption"
-	SoloBoard_ListBackups_FullMethodName         = "/soloboard.v1.SoloBoard/ListBackups"
-	SoloBoard_GetBackup_FullMethodName           = "/soloboard.v1.SoloBoard/GetBackup"
-	SoloBoard_DeleteBackup_FullMethodName        = "/soloboard.v1.SoloBoard/DeleteBackup"
-	SoloBoard_DeleteAllBackups_FullMethodName    = "/soloboard.v1.SoloBoard/DeleteAllBackups"
 	SoloBoard_GetSyncedCopy_FullMethodName       = "/soloboard.v1.SoloBoard/GetSyncedCopy"
 	SoloBoard_PutSyncedCopy_FullMethodName       = "/soloboard.v1.SoloBoard/PutSyncedCopy"
-	SoloBoard_DeleteOnlineData_FullMethodName    = "/soloboard.v1.SoloBoard/DeleteOnlineData"
+	SoloBoard_DeleteSyncedCopy_FullMethodName    = "/soloboard.v1.SoloBoard/DeleteSyncedCopy"
 	SoloBoard_DeleteAccount_FullMethodName       = "/soloboard.v1.SoloBoard/DeleteAccount"
 	SoloBoard_ShareLocalProject_FullMethodName   = "/soloboard.v1.SoloBoard/ShareLocalProject"
 	SoloBoard_StopSharing_FullMethodName         = "/soloboard.v1.SoloBoard/StopSharing"
@@ -73,27 +69,21 @@ type SoloBoardClient interface {
 	GetEncryption(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*Encryption, error)
 	// Registers the account's first key, or replaces it. If the account's key is
 	// not current_key_id, nothing changes. The answer names the key that the
-	// account has now. Stored documents keep the key they have.
+	// account has now. The synced copy keeps the key it has.
 	SetEncryptionKey(ctx context.Context, in *EncryptionKeyRequest, opts ...grpc.CallOption) (*Encryption, error)
-	// Stores the same document under the account's new key. Does nothing if it is
-	// gone, or no longer encrypted with previous_key_id. Everything but the
-	// document stays, and it cannot become larger.
+	// Stores the same synced copy under the account's new key. Does nothing if it
+	// is gone, or no longer encrypted with previous_key_id. Its revision stays, and
+	// it cannot become larger.
 	ReplaceDocument(ctx context.Context, in *ReplaceDocumentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	// Starting over: deletes the synced copy and all backups, and registers
-	// another key. The caller's copies of project keys go as well. Does nothing if the account's key is not current_key_id, so the
-	// answer names the key that the account has now.
+	// Starting over: deletes the synced copy and registers another key. The
+	// caller's copies of project keys go as well. Does nothing if the account's key
+	// is not current_key_id, so the answer names the key that the account has now.
 	ResetEncryption(ctx context.Context, in *ResetEncryptionRequest, opts ...grpc.CallOption) (*Encryption, error)
-	ListBackups(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListBackupsResponse, error)
-	GetBackup(ctx context.Context, in *BackupRequest, opts ...grpc.CallOption) (*Backup, error)
-	DeleteBackup(ctx context.Context, in *BackupRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	DeleteAllBackups(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetSyncedCopy(ctx context.Context, in *GetSyncedCopyRequest, opts ...grpc.CallOption) (*SyncedCopy, error)
-	// Also keeps it as the backup of the day, replacing an earlier one.
 	PutSyncedCopy(ctx context.Context, in *PutSyncedCopyRequest, opts ...grpc.CallOption) (*PutSyncedCopyResponse, error)
-	// Deletes the synced copy and all backups, which turns sync off on every
-	// device. The account, its key and its
-	// shared projects stay.
-	DeleteOnlineData(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// This turns sync off on every device. The account, its key and its shared
+	// projects stay.
+	DeleteSyncedCopy(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// Deletes everything the account has stored online, including the projects it
 	// shares, then the account itself. Ends all its sign-ins. Can be repeated with
 	// the same sign-in if the answer was lost, or if only the last step failed,
@@ -204,46 +194,6 @@ func (c *soloBoardClient) ResetEncryption(ctx context.Context, in *ResetEncrypti
 	return out, nil
 }
 
-func (c *soloBoardClient) ListBackups(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListBackupsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListBackupsResponse)
-	err := c.cc.Invoke(ctx, SoloBoard_ListBackups_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *soloBoardClient) GetBackup(ctx context.Context, in *BackupRequest, opts ...grpc.CallOption) (*Backup, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Backup)
-	err := c.cc.Invoke(ctx, SoloBoard_GetBackup_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *soloBoardClient) DeleteBackup(ctx context.Context, in *BackupRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
-	err := c.cc.Invoke(ctx, SoloBoard_DeleteBackup_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *soloBoardClient) DeleteAllBackups(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
-	err := c.cc.Invoke(ctx, SoloBoard_DeleteAllBackups_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *soloBoardClient) GetSyncedCopy(ctx context.Context, in *GetSyncedCopyRequest, opts ...grpc.CallOption) (*SyncedCopy, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SyncedCopy)
@@ -264,10 +214,10 @@ func (c *soloBoardClient) PutSyncedCopy(ctx context.Context, in *PutSyncedCopyRe
 	return out, nil
 }
 
-func (c *soloBoardClient) DeleteOnlineData(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *soloBoardClient) DeleteSyncedCopy(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
-	err := c.cc.Invoke(ctx, SoloBoard_DeleteOnlineData_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, SoloBoard_DeleteSyncedCopy_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -537,27 +487,21 @@ type SoloBoardServer interface {
 	GetEncryption(context.Context, *emptypb.Empty) (*Encryption, error)
 	// Registers the account's first key, or replaces it. If the account's key is
 	// not current_key_id, nothing changes. The answer names the key that the
-	// account has now. Stored documents keep the key they have.
+	// account has now. The synced copy keeps the key it has.
 	SetEncryptionKey(context.Context, *EncryptionKeyRequest) (*Encryption, error)
-	// Stores the same document under the account's new key. Does nothing if it is
-	// gone, or no longer encrypted with previous_key_id. Everything but the
-	// document stays, and it cannot become larger.
+	// Stores the same synced copy under the account's new key. Does nothing if it
+	// is gone, or no longer encrypted with previous_key_id. Its revision stays, and
+	// it cannot become larger.
 	ReplaceDocument(context.Context, *ReplaceDocumentRequest) (*emptypb.Empty, error)
-	// Starting over: deletes the synced copy and all backups, and registers
-	// another key. The caller's copies of project keys go as well. Does nothing if the account's key is not current_key_id, so the
-	// answer names the key that the account has now.
+	// Starting over: deletes the synced copy and registers another key. The
+	// caller's copies of project keys go as well. Does nothing if the account's key
+	// is not current_key_id, so the answer names the key that the account has now.
 	ResetEncryption(context.Context, *ResetEncryptionRequest) (*Encryption, error)
-	ListBackups(context.Context, *emptypb.Empty) (*ListBackupsResponse, error)
-	GetBackup(context.Context, *BackupRequest) (*Backup, error)
-	DeleteBackup(context.Context, *BackupRequest) (*emptypb.Empty, error)
-	DeleteAllBackups(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
 	GetSyncedCopy(context.Context, *GetSyncedCopyRequest) (*SyncedCopy, error)
-	// Also keeps it as the backup of the day, replacing an earlier one.
 	PutSyncedCopy(context.Context, *PutSyncedCopyRequest) (*PutSyncedCopyResponse, error)
-	// Deletes the synced copy and all backups, which turns sync off on every
-	// device. The account, its key and its
-	// shared projects stay.
-	DeleteOnlineData(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
+	// This turns sync off on every device. The account, its key and its shared
+	// projects stay.
+	DeleteSyncedCopy(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
 	// Deletes everything the account has stored online, including the projects it
 	// shares, then the account itself. Ends all its sign-ins. Can be repeated with
 	// the same sign-in if the answer was lost, or if only the last step failed,
@@ -626,26 +570,14 @@ func (UnimplementedSoloBoardServer) ReplaceDocument(context.Context, *ReplaceDoc
 func (UnimplementedSoloBoardServer) ResetEncryption(context.Context, *ResetEncryptionRequest) (*Encryption, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ResetEncryption not implemented")
 }
-func (UnimplementedSoloBoardServer) ListBackups(context.Context, *emptypb.Empty) (*ListBackupsResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ListBackups not implemented")
-}
-func (UnimplementedSoloBoardServer) GetBackup(context.Context, *BackupRequest) (*Backup, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetBackup not implemented")
-}
-func (UnimplementedSoloBoardServer) DeleteBackup(context.Context, *BackupRequest) (*emptypb.Empty, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method DeleteBackup not implemented")
-}
-func (UnimplementedSoloBoardServer) DeleteAllBackups(context.Context, *emptypb.Empty) (*emptypb.Empty, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method DeleteAllBackups not implemented")
-}
 func (UnimplementedSoloBoardServer) GetSyncedCopy(context.Context, *GetSyncedCopyRequest) (*SyncedCopy, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetSyncedCopy not implemented")
 }
 func (UnimplementedSoloBoardServer) PutSyncedCopy(context.Context, *PutSyncedCopyRequest) (*PutSyncedCopyResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method PutSyncedCopy not implemented")
 }
-func (UnimplementedSoloBoardServer) DeleteOnlineData(context.Context, *emptypb.Empty) (*emptypb.Empty, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method DeleteOnlineData not implemented")
+func (UnimplementedSoloBoardServer) DeleteSyncedCopy(context.Context, *emptypb.Empty) (*emptypb.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteSyncedCopy not implemented")
 }
 func (UnimplementedSoloBoardServer) DeleteAccount(context.Context, *emptypb.Empty) (*emptypb.Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteAccount not implemented")
@@ -851,78 +783,6 @@ func _SoloBoard_ResetEncryption_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
-func _SoloBoard_ListBackups_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(emptypb.Empty)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(SoloBoardServer).ListBackups(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: SoloBoard_ListBackups_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SoloBoardServer).ListBackups(ctx, req.(*emptypb.Empty))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _SoloBoard_GetBackup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(BackupRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(SoloBoardServer).GetBackup(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: SoloBoard_GetBackup_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SoloBoardServer).GetBackup(ctx, req.(*BackupRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _SoloBoard_DeleteBackup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(BackupRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(SoloBoardServer).DeleteBackup(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: SoloBoard_DeleteBackup_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SoloBoardServer).DeleteBackup(ctx, req.(*BackupRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _SoloBoard_DeleteAllBackups_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(emptypb.Empty)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(SoloBoardServer).DeleteAllBackups(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: SoloBoard_DeleteAllBackups_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SoloBoardServer).DeleteAllBackups(ctx, req.(*emptypb.Empty))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _SoloBoard_GetSyncedCopy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetSyncedCopyRequest)
 	if err := dec(in); err != nil {
@@ -959,20 +819,20 @@ func _SoloBoard_PutSyncedCopy_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
-func _SoloBoard_DeleteOnlineData_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _SoloBoard_DeleteSyncedCopy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(emptypb.Empty)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(SoloBoardServer).DeleteOnlineData(ctx, in)
+		return srv.(SoloBoardServer).DeleteSyncedCopy(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: SoloBoard_DeleteOnlineData_FullMethodName,
+		FullMethod: SoloBoard_DeleteSyncedCopy_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SoloBoardServer).DeleteOnlineData(ctx, req.(*emptypb.Empty))
+		return srv.(SoloBoardServer).DeleteSyncedCopy(ctx, req.(*emptypb.Empty))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1459,22 +1319,6 @@ var SoloBoard_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _SoloBoard_ResetEncryption_Handler,
 		},
 		{
-			MethodName: "ListBackups",
-			Handler:    _SoloBoard_ListBackups_Handler,
-		},
-		{
-			MethodName: "GetBackup",
-			Handler:    _SoloBoard_GetBackup_Handler,
-		},
-		{
-			MethodName: "DeleteBackup",
-			Handler:    _SoloBoard_DeleteBackup_Handler,
-		},
-		{
-			MethodName: "DeleteAllBackups",
-			Handler:    _SoloBoard_DeleteAllBackups_Handler,
-		},
-		{
 			MethodName: "GetSyncedCopy",
 			Handler:    _SoloBoard_GetSyncedCopy_Handler,
 		},
@@ -1483,8 +1327,8 @@ var SoloBoard_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _SoloBoard_PutSyncedCopy_Handler,
 		},
 		{
-			MethodName: "DeleteOnlineData",
-			Handler:    _SoloBoard_DeleteOnlineData_Handler,
+			MethodName: "DeleteSyncedCopy",
+			Handler:    _SoloBoard_DeleteSyncedCopy_Handler,
 		},
 		{
 			MethodName: "DeleteAccount",

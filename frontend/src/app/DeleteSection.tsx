@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useAuth } from '../account/auth';
 import DeleteAccountDialog from '../account/DeleteAccountDialog';
 import { countBoard, ExportFirst } from '../backup/ImportDialog';
-import { listBackups } from '../backup/onlineBackup';
 import { explain } from '../backup/StorageNotice';
 import { KeepKeyFirst } from '../encryption/KeyDisplay';
 import { forgetKeys } from '../encryption/keyStore';
@@ -13,19 +12,9 @@ import { explainSync } from '../sync/syncProblem';
 import { forgetNotices, syncEngine } from '../sync/syncSession';
 import type { Confirmation } from '../ui/Modal';
 
-function AllBackups() {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    let current = true;
-    listBackups().then(backups => { if (current) setCount(backups.length); }, () => undefined);
-    return () => { current = false; };
-  }, []);
-  return <>{count > 1 ? `all ${count} backups` : 'all backups'}</>;
-}
+type Props = { onConfirm: (confirmation: Confirmation) => void; onCopyDeleted: () => void; onToast: (label: string) => void; onError: (message: string) => void };
 
-type Props = { onConfirm: (confirmation: Confirmation) => void; onOnlineDeleted: () => void; onToast: (label: string) => void; onError: (message: string) => void };
-
-export default function DeleteSection({ onConfirm, onOnlineDeleted, onToast, onError }: Props) {
+export default function DeleteSection({ onConfirm, onCopyDeleted, onToast, onError }: Props) {
   const { data, mode } = useLocal(), isSignedIn = useAuth().status === 'signed-in';
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -33,25 +22,23 @@ export default function DeleteSection({ onConfirm, onOnlineDeleted, onToast, onE
 
   const clear = () => onConfirm({
     title: 'Clear this browser?', action: 'Clear this browser',
-    body: `${countBoard(data)} will be deleted from this browser. ${data.sync ? 'Sync is turned off here first, so your other devices, your synced copy and your online backups keep their tasks.' : 'Online projects and online backups are not affected.'}`,
+    body: `${countBoard(data)} will be deleted from this browser. ${data.sync ? 'Sync is turned off here first, so your other devices and your synced copy keep their tasks.' : 'Your account is not affected.'}`,
     extra: <KeepKeyFirst/>, first: exportFirst,
     onConfirm: () => void removeEverything().then(() => { forgetNotices(); forgetDevice(); forgetKeys(); onToast('This browser was cleared'); }, error => onError(explain(error, 'Your tasks could not be removed. Try again.'))),
   });
-  const deleteOnline = async () => {
+  const deleteCopy = async () => {
     setBusy(true);
-    try { await syncEngine().deleteCopyAndBackups(); onToast('Your online data was deleted'); }
-    catch (error) { onError(`Your online data was not deleted. ${explainSync(error)}`); }
+    try { await syncEngine().deleteCopy(); onToast('Your synced copy was deleted'); }
+    catch (error) { onError(`Your synced copy was not deleted. ${explainSync(error)}`); }
     setBusy(false);
-    onOnlineDeleted();
+    onCopyDeleted();
   };
-  const askToDeleteOnline = () => onConfirm({
-    title: 'Delete your online data?', action: 'Delete online data',
-    body: <>This deletes the synced copy and <AllBackups/> from your account, and turns off sync and backup on all your devices. This cannot be undone.</>,
-    extra: <>
-      <p className="modal-copy">Each browser keeps the tasks it has now. Shared projects and your account stay.</p>
-    </>,
+  const askToDeleteCopy = () => onConfirm({
+    title: 'Delete your synced copy?', action: 'Delete synced copy',
+    body: 'This deletes the latest version of your tasks from your account, and turns off sync on all your devices. This cannot be undone.',
+    extra: <p className="modal-copy">Each browser keeps the tasks it has now. Shared projects and your account stay.</p>,
     first: exportFirst,
-    onConfirm: () => void deleteOnline(),
+    onConfirm: () => void deleteCopy(),
   });
   const onDeleted = (cleared: boolean) => {
     setDeleting(false);
@@ -70,8 +57,8 @@ export default function DeleteSection({ onConfirm, onOnlineDeleted, onToast, onE
         <button className="outline-btn" disabled={mode === 'newer'} onClick={clear}><Trash2 size={15}/>Clear this browser</button>
       </div>
       {isSignedIn && <div className="setting">
-        <span className="setting-copy"><b>Online data</b><small>The synced copy and all backups in your account. Shared projects stay.</small></span>
-        <button className="outline-btn" disabled={busy} onClick={askToDeleteOnline}><Trash2 size={15}/>{busy ? 'Deleting…' : 'Delete online data'}</button>
+        <span className="setting-copy"><b>Synced copy</b><small>The latest version in your account. Turns sync off on all devices, and each keeps its tasks. Shared projects stay.</small></span>
+        <button className="outline-btn" disabled={busy} onClick={askToDeleteCopy}><Trash2 size={15}/>{busy ? 'Deleting…' : 'Delete synced copy'}</button>
       </div>}
       {isSignedIn && <div className="setting">
         <span className="setting-copy"><b>Account</b><small>Your SoloBoard account with everything stored online, including the projects you share.</small></span>

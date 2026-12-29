@@ -170,7 +170,7 @@ func TestEveryCallHasATimeLimit(t *testing.T) {
 		seen <- time.Until(deadline)
 		return nil, status.Error(codes.Unauthenticated, "")
 	})
-	pb.NewSoloBoardClient(conn).ListBackups(context.Background(), &emptypb.Empty{})
+	pb.NewSoloBoardClient(conn).GetEncryption(context.Background(), &emptypb.Empty{})
 	if left := <-seen; left <= 0 || left > maxCallTime {
 		t.Errorf("%v left", left)
 	}
@@ -194,7 +194,7 @@ func TestCallGates(t *testing.T) {
 	if status.Code(err) != codes.ResourceExhausted {
 		t.Errorf("one upload too many: %v", err)
 	}
-	for _, method := range []string{pb.SoloBoard_GetBackup_FullMethodName, pb.SoloBoard_StopSharing_FullMethodName, pb.SoloBoard_ListTasks_FullMethodName} {
+	for _, method := range []string{pb.SoloBoard_GetSyncedCopy_FullMethodName, pb.SoloBoard_StopSharing_FullMethodName, pb.SoloBoard_ListTasks_FullMethodName} {
 		done, err := gates.enter(as("0"), method)
 		if err != nil {
 			t.Errorf("uploads blocked %s", method)
@@ -293,7 +293,7 @@ func TestParallelLargeCalls(t *testing.T) {
 		return metadata.AppendToOutgoingContext(context.Background(), "user", strconv.Itoa(i))
 	}
 	for i, err := range parallel(len(users), func(i int) error {
-		_, err := client.PutSyncedCopy(from(i), &pb.PutSyncedCopyRequest{Day: dayFromNow(0), Document: document(maxDocumentBytes), KeyId: testKey})
+		_, err := client.PutSyncedCopy(from(i), &pb.PutSyncedCopyRequest{Document: document(maxDocumentBytes), KeyId: testKey})
 		return err
 	}) {
 		if err != nil {

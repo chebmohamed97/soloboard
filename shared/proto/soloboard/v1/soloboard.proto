@@ -97,19 +97,6 @@ message SetMemberRoleRequest { string project_id = 1; string user_id = 2; string
 
 // Documents are compressed and encrypted by the browser, and start with SBE1. The
 // server cannot read them. key_id names the key they are encrypted with.
-message BackupInfo {
-  string id = 1;
-  // The calendar day on the device that made it, YYYY-MM-DD.
-  string day = 2;
-  string updated_at = 3;
-  int32 project_count = 4;
-  int32 task_count = 5;
-  int64 size_bytes = 6;
-  string key_id = 7;
-}
-message ListBackupsResponse { repeated BackupInfo backups = 1; }
-message BackupRequest { string backup_id = 1; }
-message Backup { BackupInfo info = 1; bytes document = 2; }
 
 enum SyncedCopyState {
   SYNCED_COPY_STATE_UNSPECIFIED = 0;
@@ -134,7 +121,7 @@ message SyncedCopy {
 // Otherwise ABORTED means base_revision is outdated, and FAILED_PRECONDITION
 // means that this copy was deleted or replaced, so the device must stop syncing,
 // unless its reason is WRONG_KEY.
-message PutSyncedCopyRequest { string copy_id = 1; int64 base_revision = 2; string day = 3; int32 project_count = 4; int32 task_count = 5; bytes document = 6; string key_id = 7; }
+message PutSyncedCopyRequest { string copy_id = 1; int64 base_revision = 2; bytes document = 3; string key_id = 4; }
 message PutSyncedCopyResponse { string copy_id = 1; int64 revision = 2; string updated_at = 3; }
 
 message LocalTask { string column_id = 1; bytes content = 2; }
@@ -169,13 +156,7 @@ message EncryptionKeyRequest {
   // Refuses every other sign-in to the account from before this call.
   bool sign_out_others = 3;
 }
-message ReplaceDocumentRequest {
-  // Empty for the synced copy.
-  string backup_id = 1;
-  string previous_key_id = 2;
-  string key_id = 3;
-  bytes document = 4;
-}
+message ReplaceDocumentRequest { string previous_key_id = 1; string key_id = 2; bytes document = 3; }
 message ResetEncryptionRequest { string current_key_id = 1; string key_id = 2; }
 
 // A tool call of an agent, for the browser that it is connected to.
@@ -204,27 +185,21 @@ service SoloBoard {
   rpc GetEncryption(google.protobuf.Empty) returns (Encryption);
   // Registers the account's first key, or replaces it. If the account's key is
   // not current_key_id, nothing changes. The answer names the key that the
-  // account has now. Stored documents keep the key they have.
+  // account has now. The synced copy keeps the key it has.
   rpc SetEncryptionKey(EncryptionKeyRequest) returns (Encryption);
-  // Stores the same document under the account's new key. Does nothing if it is
-  // gone, or no longer encrypted with previous_key_id. Everything but the
-  // document stays, and it cannot become larger.
+  // Stores the same synced copy under the account's new key. Does nothing if it
+  // is gone, or no longer encrypted with previous_key_id. Its revision stays, and
+  // it cannot become larger.
   rpc ReplaceDocument(ReplaceDocumentRequest) returns (google.protobuf.Empty);
-  // Starting over: deletes the synced copy and all backups, and registers
-  // another key. The caller's copies of project keys go as well. Does nothing if the account's key is not current_key_id, so the
-  // answer names the key that the account has now.
+  // Starting over: deletes the synced copy and registers another key. The
+  // caller's copies of project keys go as well. Does nothing if the account's key
+  // is not current_key_id, so the answer names the key that the account has now.
   rpc ResetEncryption(ResetEncryptionRequest) returns (Encryption);
-  rpc ListBackups(google.protobuf.Empty) returns (ListBackupsResponse);
-  rpc GetBackup(BackupRequest) returns (Backup);
-  rpc DeleteBackup(BackupRequest) returns (google.protobuf.Empty);
-  rpc DeleteAllBackups(google.protobuf.Empty) returns (google.protobuf.Empty);
   rpc GetSyncedCopy(GetSyncedCopyRequest) returns (SyncedCopy);
-  // Also keeps it as the backup of the day, replacing an earlier one.
   rpc PutSyncedCopy(PutSyncedCopyRequest) returns (PutSyncedCopyResponse);
-  // Deletes the synced copy and all backups, which turns sync off on every
-  // device. The account, its key and its
-  // shared projects stay.
-  rpc DeleteOnlineData(google.protobuf.Empty) returns (google.protobuf.Empty);
+  // This turns sync off on every device. The account, its key and its shared
+  // projects stay.
+  rpc DeleteSyncedCopy(google.protobuf.Empty) returns (google.protobuf.Empty);
   // Deletes everything the account has stored online, including the projects it
   // shares, then the account itself. Ends all its sign-ins. Can be repeated with
   // the same sign-in if the answer was lost, or if only the last step failed,

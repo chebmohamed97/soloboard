@@ -56,7 +56,7 @@ test('sharing starts with the explanation and survives signing in; a member join
   // The first time, it takes an encryption key. Nothing moves before there is one.
   await dialog(a).getByRole('button', { name: 'Move online and share' }).click();
   const newKey = a.getByRole('dialog', { name: 'Your encryption key', exact: true });
-  await expect(newKey).toContainText('Sync and backup stay off.');
+  await expect(newKey).toContainText('Sync stays off.');
   await newKey.getByRole('button', { name: 'Cancel' }).click();
   expect(await liveProjects()).toEqual([]);
   expect(await sql("SELECT 1 FROM accounts WHERE key_id<>''")).toEqual([]);
@@ -64,7 +64,7 @@ test('sharing starts with the explanation and survives signing in; a member join
   const id = await expectMoved(a);
   expect(await storedTitles(a)).toEqual(['Private']);
   // Only the project went online, and nothing else was turned on.
-  expect(await sql('SELECT id FROM backups')).toEqual([]);
+  expect(await sql('SELECT 1 FROM synced_copies')).toEqual([]);
   const [first] = await onlineTasks(id, a);
   expect(first).toMatchObject({ description: 'Line one\nLine two', due: '2027-03-04', subtasks: [{ title: 'Step', done: true }] });
 

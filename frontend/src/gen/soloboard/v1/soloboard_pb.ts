@@ -1518,201 +1518,6 @@ export class SetMemberRoleRequest extends Message<SetMemberRoleRequest> {
 }
 
 /**
- * Documents are compressed and encrypted by the browser, and start with SBE1. The
- * server cannot read them. key_id names the key they are encrypted with.
- *
- * @generated from message soloboard.v1.BackupInfo
- */
-export class BackupInfo extends Message<BackupInfo> {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id = "";
-
-  /**
-   * The calendar day on the device that made it, YYYY-MM-DD.
-   *
-   * @generated from field: string day = 2;
-   */
-  day = "";
-
-  /**
-   * @generated from field: string updated_at = 3;
-   */
-  updatedAt = "";
-
-  /**
-   * @generated from field: int32 project_count = 4;
-   */
-  projectCount = 0;
-
-  /**
-   * @generated from field: int32 task_count = 5;
-   */
-  taskCount = 0;
-
-  /**
-   * @generated from field: int64 size_bytes = 6;
-   */
-  sizeBytes = protoInt64.zero;
-
-  /**
-   * @generated from field: string key_id = 7;
-   */
-  keyId = "";
-
-  constructor(data?: PartialMessage<BackupInfo>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "soloboard.v1.BackupInfo";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "day", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 3, name: "updated_at", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 4, name: "project_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
-    { no: 5, name: "task_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
-    { no: 6, name: "size_bytes", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
-    { no: 7, name: "key_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BackupInfo {
-    return new BackupInfo().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BackupInfo {
-    return new BackupInfo().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BackupInfo {
-    return new BackupInfo().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: BackupInfo | PlainMessage<BackupInfo> | undefined, b: BackupInfo | PlainMessage<BackupInfo> | undefined): boolean {
-    return proto3.util.equals(BackupInfo, a, b);
-  }
-}
-
-/**
- * @generated from message soloboard.v1.ListBackupsResponse
- */
-export class ListBackupsResponse extends Message<ListBackupsResponse> {
-  /**
-   * @generated from field: repeated soloboard.v1.BackupInfo backups = 1;
-   */
-  backups: BackupInfo[] = [];
-
-  constructor(data?: PartialMessage<ListBackupsResponse>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "soloboard.v1.ListBackupsResponse";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "backups", kind: "message", T: BackupInfo, repeated: true },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListBackupsResponse {
-    return new ListBackupsResponse().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListBackupsResponse {
-    return new ListBackupsResponse().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListBackupsResponse {
-    return new ListBackupsResponse().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: ListBackupsResponse | PlainMessage<ListBackupsResponse> | undefined, b: ListBackupsResponse | PlainMessage<ListBackupsResponse> | undefined): boolean {
-    return proto3.util.equals(ListBackupsResponse, a, b);
-  }
-}
-
-/**
- * @generated from message soloboard.v1.BackupRequest
- */
-export class BackupRequest extends Message<BackupRequest> {
-  /**
-   * @generated from field: string backup_id = 1;
-   */
-  backupId = "";
-
-  constructor(data?: PartialMessage<BackupRequest>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "soloboard.v1.BackupRequest";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "backup_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BackupRequest {
-    return new BackupRequest().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BackupRequest {
-    return new BackupRequest().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BackupRequest {
-    return new BackupRequest().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: BackupRequest | PlainMessage<BackupRequest> | undefined, b: BackupRequest | PlainMessage<BackupRequest> | undefined): boolean {
-    return proto3.util.equals(BackupRequest, a, b);
-  }
-}
-
-/**
- * @generated from message soloboard.v1.Backup
- */
-export class Backup extends Message<Backup> {
-  /**
-   * @generated from field: soloboard.v1.BackupInfo info = 1;
-   */
-  info?: BackupInfo;
-
-  /**
-   * @generated from field: bytes document = 2;
-   */
-  document = new Uint8Array(0);
-
-  constructor(data?: PartialMessage<Backup>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "soloboard.v1.Backup";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "info", kind: "message", T: BackupInfo },
-    { no: 2, name: "document", kind: "scalar", T: 12 /* ScalarType.BYTES */ },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Backup {
-    return new Backup().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): Backup {
-    return new Backup().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): Backup {
-    return new Backup().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: Backup | PlainMessage<Backup> | undefined, b: Backup | PlainMessage<Backup> | undefined): boolean {
-    return proto3.util.equals(Backup, a, b);
-  }
-}
-
-/**
  * @generated from message soloboard.v1.GetSyncedCopyRequest
  */
 export class GetSyncedCopyRequest extends Message<GetSyncedCopyRequest> {
@@ -1845,27 +1650,12 @@ export class PutSyncedCopyRequest extends Message<PutSyncedCopyRequest> {
   baseRevision = protoInt64.zero;
 
   /**
-   * @generated from field: string day = 3;
-   */
-  day = "";
-
-  /**
-   * @generated from field: int32 project_count = 4;
-   */
-  projectCount = 0;
-
-  /**
-   * @generated from field: int32 task_count = 5;
-   */
-  taskCount = 0;
-
-  /**
-   * @generated from field: bytes document = 6;
+   * @generated from field: bytes document = 3;
    */
   document = new Uint8Array(0);
 
   /**
-   * @generated from field: string key_id = 7;
+   * @generated from field: string key_id = 4;
    */
   keyId = "";
 
@@ -1879,11 +1669,8 @@ export class PutSyncedCopyRequest extends Message<PutSyncedCopyRequest> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "copy_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "base_revision", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
-    { no: 3, name: "day", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 4, name: "project_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
-    { no: 5, name: "task_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
-    { no: 6, name: "document", kind: "scalar", T: 12 /* ScalarType.BYTES */ },
-    { no: 7, name: "key_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "document", kind: "scalar", T: 12 /* ScalarType.BYTES */ },
+    { no: 4, name: "key_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PutSyncedCopyRequest {
@@ -2229,24 +2016,17 @@ export class EncryptionKeyRequest extends Message<EncryptionKeyRequest> {
  */
 export class ReplaceDocumentRequest extends Message<ReplaceDocumentRequest> {
   /**
-   * Empty for the synced copy.
-   *
-   * @generated from field: string backup_id = 1;
-   */
-  backupId = "";
-
-  /**
-   * @generated from field: string previous_key_id = 2;
+   * @generated from field: string previous_key_id = 1;
    */
   previousKeyId = "";
 
   /**
-   * @generated from field: string key_id = 3;
+   * @generated from field: string key_id = 2;
    */
   keyId = "";
 
   /**
-   * @generated from field: bytes document = 4;
+   * @generated from field: bytes document = 3;
    */
   document = new Uint8Array(0);
 
@@ -2258,10 +2038,9 @@ export class ReplaceDocumentRequest extends Message<ReplaceDocumentRequest> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "soloboard.v1.ReplaceDocumentRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "backup_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "previous_key_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 3, name: "key_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 4, name: "document", kind: "scalar", T: 12 /* ScalarType.BYTES */ },
+    { no: 1, name: "previous_key_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "key_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "document", kind: "scalar", T: 12 /* ScalarType.BYTES */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReplaceDocumentRequest {

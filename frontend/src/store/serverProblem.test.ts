@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { Code, ConnectError } from '@connectrpc/connect';
-import { ErrorInfo, type ExhaustedReason } from '../store/exhausted';
-import { problemOf } from './backupProblem';
+import { ErrorInfo, type ExhaustedReason } from './exhausted';
+import { problemOf } from './serverProblem';
 
 const usual = { connected: true, signedIn: true };
 const of = (message: string, code: Code) => problemOf(new ConnectError(message, code), usual);
@@ -12,7 +12,6 @@ test('answers of the server become reasons a person understands', () => {
   expect(exhausted('PROJECT_LIMIT')).toBe('full');
   expect(exhausted('RATE_LIMITED')).toBe('busy');
   expect(of('grpc: received message larger than max (5 vs. 4)', Code.ResourceExhausted)).toBe('too-large');
-  expect(of('backup not found', Code.NotFound)).toBe('gone');
   expect(of('', Code.Unauthenticated)).toBe('signed-out');
   expect(problemOf(new ConnectError('', Code.FailedPrecondition, undefined, [new ErrorInfo({ reason: 'WRONG_KEY', domain: 'soloboard' })]), usual)).toBe('key-needed');
   expect(of('internal error', Code.Internal)).toBe('unknown');

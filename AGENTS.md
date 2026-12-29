@@ -10,21 +10,21 @@ SoloBoard is a fast, simple project board for one person working across several 
 
 The app is not published to users yet. Until this section is removed, prefer the simple change over the careful one:
 
-- **Data on the server can be thrown away.** A migration may drop or reset any of it instead of converting it: backups, synced copies and shared projects too.
+- **Data on the server can be thrown away.** A migration may drop or reset any of it instead of converting it: synced copies and shared projects too.
 - **Data in the browser is kept.** When a format in localStorage changes, convert what is there, and repair it where possible, so that people keep their projects and tasks. Resetting the server must never empty or damage a browser's tasks.
 - The API may change without supporting old clients or open tabs.
 - No database dump is needed before a change, and no staged rollout, rollback plan or zero-downtime deployment.
 - Where a spec asks for conversion of server data, support for old clients or a staged rollout, skip that part.
 
-This covers existing server data and availability only. Security, access checks, tests, and the app's own behaviour are not relaxed: online backup, sync, and not losing edits are product features and must work.
+This covers existing server data and availability only. Security, access checks, tests, and the app's own behaviour are not relaxed: sync, recovery, and not losing edits are product features and must work.
 
 ## Where things are documented
 
 - `specs/SPEC.md`: product behaviour and design decisions. Read it before changing what the app does, and keep those decisions there, not in this file.
 - `README.md`: running the app locally, and security notes.
-- `specs/SPEC-offline-first.md`: how personal tasks are stored in the browser, backed up, synced and shared. It takes precedence over `specs/SPEC.md` where they differ.
+- `specs/SPEC-offline-first.md`: how personal tasks are stored in the browser, exported, synced and shared. It takes precedence over `specs/SPEC.md` where they differ.
 - `specs/SPEC-custom-columns.md`: the columns of a project. It takes precedence over both where they differ.
-- `specs/SPEC-encryption.md`: end-to-end encryption of backups and synced copies, and the encryption key. It takes precedence over the others where they differ. Its phase 4 is not built yet.
+- `specs/SPEC-encryption.md`: end-to-end encryption of synced copies, and the encryption key. It takes precedence over the others where they differ. Its phase 4 is not built yet.
 - `specs/SPEC-shared-encryption.md`: encryption of shared projects, invite links, and the roles of members. It takes precedence over the others where they differ.
 - `specs/SPEC-mcp.md`: how people's agents use the app over MCP, and what they may do. It takes precedence over the others where they differ. Its phase 6 is not built yet.
 
@@ -50,7 +50,7 @@ This covers existing server data and availability only. Security, access checks,
   - `app/`: the shell and the pages, which put the features together. Nothing outside it imports from it, except `main.tsx`.
 - The browser speaks gRPC-Web to Envoy, which translates to gRPC for the backend. Do not add a REST API. The one exception is `/mcp`, which agents use and the browser does not.
 - Use light domain-driven design: keep business rules explicit in `backend/internal/domain/` and `frontend/src/domain/`, without heavy patterns or ceremony.
-- Personal projects, tasks and notes live in the browser. PostgreSQL stores shared projects, online backups and synced copies, and only the backend talks to it.
+- Personal projects, tasks and notes live in the browser. PostgreSQL stores shared projects and synced copies, and only the backend talks to it.
 - Enforce access and limits in the backend. Frontend checks are only a convenience.
 
 ## Changing the interface

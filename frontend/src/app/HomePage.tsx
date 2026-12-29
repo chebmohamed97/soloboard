@@ -1,4 +1,4 @@
-import { Check, ChevronRight, CloudDownload, CloudOff, FileUp, FolderPlus, Inbox, Info, Lock, LogIn, Plus, RefreshCw, Users } from 'lucide-react';
+import { Check, ChevronRight, CloudOff, FileUp, FolderPlus, Inbox, Info, Lock, LogIn, Plus, RefreshCw, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { retrySignIn, signIn, useAuth } from '../account/auth';
 import { doneColumn, finishedIn, isFinished } from '../domain/columns';
@@ -38,7 +38,7 @@ export function OnlineNotice() {
   return <div className="hint-card" role="status"><CloudOff size={18}/><p>Your online projects are unavailable right now. The tasks in this browser are not affected.</p><button className="text-btn" onClick={() => void (auth.status === 'unavailable' ? retrySignIn() : load())}>Try again</button></div>;
 }
 
-function Welcome({ onAbout, onNewTask, onNewProject, onImport, onRestore, onSync }: { onAbout: () => void; onSync: () => void; onNewTask: () => void; onNewProject: () => void; onImport: () => void; onRestore: () => void }) {
+function Welcome({ onAbout, onNewTask, onNewProject, onImport, onSync }: { onAbout: () => void; onSync: () => void; onNewTask: () => void; onNewProject: () => void; onImport: () => void }) {
   const auth = useAuth(), { mode } = useLocal();
   return <section className="welcome" aria-labelledby="welcome-title">
     <h2 id="welcome-title">Welcome to SoloBoard</h2>
@@ -50,8 +50,7 @@ function Welcome({ onAbout, onNewTask, onNewProject, onImport, onRestore, onSync
     <div className="welcome-more">
       <button className="text-btn" onClick={onImport}><FileUp size={16}/>Import a backup</button>
       {auth.status === 'signed-out' && <button className="text-btn" onClick={() => void signIn()}><LogIn size={16}/>Sign in to get my tasks</button>}
-      {auth.status === 'signed-in' && mode === 'stored' && <button className="text-btn" onClick={onSync}><RefreshCw size={16}/>Sync and back up</button>}
-      {auth.status === 'signed-in' && <button className="text-btn" onClick={onRestore}><CloudDownload size={16}/>Restore an online backup</button>}
+      {auth.status === 'signed-in' && mode === 'stored' && <button className="text-btn" onClick={onSync}><RefreshCw size={16}/>Turn on sync</button>}
       <button className="text-btn" onClick={onAbout}><Info size={16}/>About SoloBoard</button>
     </div>
     {auth.problem && <p className="field-error" role="alert">{auth.problem}</p>}
@@ -83,7 +82,7 @@ export default function HomePage({ projects, tasks, actions, isReadOnly, isUnava
   return <section className="page page-narrow">
     <header className="page-head"><div><h1>{greeting()}{auth.firstName && `, ${auth.firstName}`}</h1><p>{daySummary ? `You have ${daySummary}.` : 'Nothing is due today.'}</p></div></header>
     <OnlineNotice/>
-    {!loading && !data.sync && canEdit && !tasks.length && !userProjects.length && <Welcome onNewTask={onNewTask} onNewProject={onNewProject} onImport={onImport} onSync={onSync} onRestore={() => onNavigate('data')} onAbout={() => onNavigate('about')}/>}
+    {!loading && !data.sync && canEdit && !tasks.length && !userProjects.length && <Welcome onNewTask={onNewTask} onNewProject={onNewProject} onImport={onImport} onSync={onSync} onAbout={() => onNavigate('about')}/>}
     {upNext.length > 0 && <div className="section"><div className="section-head"><h2>Up next</h2><button className="text-btn" onClick={() => onNavigate('my-tasks')}>All open tasks<ChevronRight size={14}/></button></div><ul className="task-rows">{upNext.slice(0, 6).map(row)}</ul></div>}
     {loading ? <CardsSkeleton label="Loading your tasks"/> : <div className="section"><div className="section-head"><h2>Projects</h2></div><div className="overview-grid">{projects.map(p => <ProjectCard key={p.id} project={p} tasks={tasks.filter(t => t.projectId === p.id)} unavailable={isUnavailable(p)} onOpen={() => onNavigate(p.id)}/>)}{canEdit && userProjects.length > 0 && <button className="overview-card new-project-card" onClick={onNewProject}><Plus size={20}/>New project</button>}</div></div>}
   </section>;

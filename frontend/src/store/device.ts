@@ -6,11 +6,14 @@ import type { SyncNotices } from '../sync/engine';
 export type DeviceSettings = {
   lastExportAt?: string;
   lastImportAt?: string;
-  // The reminder to back up, see backup/reminder.ts.
+  // The reminder to export a backup, see backup/reminder.ts.
   reminderDismissedAt?: string;
   reminderShownAt?: string;
   // The account that this browser's tasks belong to, see account.ts.
   account?: string;
+  // A backup was imported because the tasks here were damaged, and when it was exported. The next time
+  // sync is turned on, it replaces the synced tasks. Until sync is on.
+  recoveredFrom?: string;
   // Sync was turned off here because this browser had no encryption key, see setUpKey.ts.
   setUpKey?: 'sync';
   // What sync has to tell the person of this account, until it is dismissed.

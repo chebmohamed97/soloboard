@@ -7,13 +7,13 @@ import type { UserName } from './env';
 /** Turns sync on from the Data page, in a browser without an encryption key. Signs in on the way if a name is given. */
 export async function turnOnSync(page: Page, name?: UserName) {
   await page.goto('/data');
-  if (name) await page.getByRole('button', { name: 'Sync and back up' }).click();
-  else await page.getByRole('switch', { name: 'Sync and backup' }).click();
+  if (name) await page.getByRole('button', { name: 'Turn on sync' }).click();
+  else await page.getByRole('switch', { name: 'Sync this device with your account' }).click();
   await page.getByRole('dialog').getByRole('button', { name: /^(Sign in|Continue with|Turn on sync)/ }).click();
   if (name) await completeSignIn(page, name);
   await setUpKey(page);
 }
-export const syncSwitch = (page: Page) => page.getByRole('switch', { name: 'Sync and backup' });
+export const syncSwitch = (page: Page) => page.getByRole('switch', { name: 'Sync this device with your account' });
 export const expectSynced = (page: Page, timeout = 25_000) => expect(saveState(page)).toHaveText('Synced', { timeout });
 
 /**

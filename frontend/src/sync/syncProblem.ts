@@ -1,4 +1,4 @@
-import { problemText } from '../backup/backupProblem';
+import { problemText } from '../store/serverProblem';
 import { SyncError, type SyncErrorCode } from '.';
 import { StoreError } from '../store/local';
 
@@ -8,7 +8,7 @@ const texts: Record<SyncErrorCode, string> = {
   storage: 'This browser refuses to store the synced tasks. Check that it allows this site to keep data.',
   limit: 'Together, the tasks from your devices are over a limit, for example 1,000 tasks in one project. Delete tasks you no longer need.',
   newer: 'Another device uses a newer version of SoloBoard. Reload this page to update.',
-  invalid: 'The synced tasks are damaged and cannot be read. Export a backup file here, use Delete online data, which also deletes your online backups, then turn sync and backup on again.',
+  invalid: 'The synced tasks are damaged and cannot be read. Export a backup file here, delete the synced copy, then turn sync on again.',
   'too-large': 'Your tasks take up more than 4 MB compressed, which is the most that can be synced. Delete tasks you no longer need.',
   refused: 'The server did not accept the tasks from this device. Reload this page, and try again later.',
   'key-needed': 'Your encryption key was changed on another device. Enter the new one under Encryption key. Your tasks stay.',
@@ -25,5 +25,5 @@ const texts: Record<SyncErrorCode, string> = {
   missing: 'The synced copy was deleted. Try again.',
   'not-empty': 'Tasks were added in this browser in the meantime. Try again.',
 };
-export const syncProblemText = (code: SyncErrorCode, message = '') => code === 'refused' && message.includes('clock') ? 'The date on this device is wrong. Correct it, then try again.' : texts[code];
-export const explainSync = (error: unknown) => error instanceof SyncError ? syncProblemText(error.code, error.message) : error instanceof StoreError ? error.message : texts.failed;
+export const syncProblemText = (code: SyncErrorCode) => texts[code];
+export const explainSync = (error: unknown) => error instanceof SyncError ? syncProblemText(error.code) : error instanceof StoreError ? error.message : texts.failed;

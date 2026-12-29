@@ -84,7 +84,7 @@ test('an agent reads the chosen projects without an account, and nothing else', 
   await expect(page.getByText(/^Last used/)).toBeVisible();
   // Reading changes nothing here, and nothing arrives in the database.
   expect(await storedText(page)).toBe(before);
-  for (const table of ['projects', 'tasks', 'users', 'backups']) expect(await sql(`SELECT 1 FROM ${table}`)).toEqual([]);
+  for (const table of ['projects', 'tasks', 'users', 'synced_copies']) expect(await sql(`SELECT 1 FROM ${table}`)).toEqual([]);
   expect(errors).toEqual([]);
 });
 

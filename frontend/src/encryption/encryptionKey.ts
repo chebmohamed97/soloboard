@@ -29,7 +29,7 @@ export function readEncryptionKey(text: string): string | null {
 }
 
 // The file that Save as a file writes, or a key that was typed into one.
-export const encryptionKeyFile = (key: string) => `SoloBoard encryption key\n\n${key}\n\nYou need this key to open your synced tasks and online backups on another device.\nKeep it private. Nobody can recover it for you.\n`;
+export const encryptionKeyFile = (key: string) => `SoloBoard encryption key\n\n${key}\n\nYou need this key to open your synced tasks and shared projects on another device.\nKeep it private. Nobody can recover it for you.\n`;
 export function findEncryptionKey(text: string): string | null {
   for (const line of text.split('\n')) { const key = readEncryptionKey(line); if (key) return key; }
   return readEncryptionKey(text);

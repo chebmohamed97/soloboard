@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"regexp"
 
 	pb "github.com/soloboard/soloboard/backend/gen/soloboard/v1"
@@ -94,7 +93,7 @@ func (s *server) ResetEncryption(ctx context.Context, req *pb.ResetEncryptionReq
 		return nil, invalid("the current key id must be 16 hexadecimal digits")
 	}
 	return s.registerKey(ctx, req.CurrentKeyId, req.KeyId, false, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, deleteDocuments, userID(ctx))
+		_, err := tx.ExecContext(ctx, deleteSyncedCopy, userID(ctx))
 		if err == nil {
 			// Nothing opens these any more. The browsers that have the project keys save new ones.
 			_, err = tx.ExecContext(ctx, `DELETE FROM project_keys WHERE user_id=$1`, userID(ctx))
@@ -121,12 +120,8 @@ func (s *server) ReplaceDocument(ctx context.Context, req *pb.ReplaceDocumentReq
 	if err = checkKey(ctx, tx, owner, req.KeyId); err != nil {
 		return nil, err
 	}
-	table, condition, args := "synced_copies", "", []any{owner, req.PreviousKeyId}
-	if req.BackupId != "" {
-		table, condition, args = "backups", " AND id=$3", append(args, req.BackupId)
-	}
 	var size int
-	err = tx.QueryRowContext(ctx, `SELECT octet_length(document) FROM `+table+` WHERE owner_id=$1 AND key_id=$2`+condition, args...).Scan(&size)
+	err = tx.QueryRowContext(ctx, `SELECT octet_length(document) FROM synced_copies WHERE owner_id=$1 AND key_id=$2`, owner, req.PreviousKeyId).Scan(&size)
 	if errors.Is(err, sql.ErrNoRows) {
 		return &emptypb.Empty{}, nil
 	}
@@ -137,8 +132,7 @@ func (s *server) ReplaceDocument(ctx context.Context, req *pb.ReplaceDocumentReq
 	if len(req.Document) > size {
 		return nil, invalid("the document must not become larger")
 	}
-	n := len(args)
-	_, err = tx.ExecContext(ctx, fmt.Sprintf(`UPDATE %s SET document=$%d,key_id=$%d WHERE owner_id=$1 AND key_id=$2%s`, table, n+1, n+2, condition), append(args, req.Document, req.KeyId)...)
+	_, err = tx.ExecContext(ctx, `UPDATE synced_copies SET document=$3,key_id=$4 WHERE owner_id=$1 AND key_id=$2`, owner, req.PreviousKeyId, req.Document, req.KeyId)
 	if err == nil {
 		err = tx.Commit()
 	}

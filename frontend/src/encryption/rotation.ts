@@ -5,7 +5,7 @@ import { SyncedCopyState } from '../gen/soloboard/v1/soloboard_pb';
 import { exhaustedReason, isWrongKey } from '../store/exhausted';
 import { empty, rpc } from '../store/remote';
 import { checkKey } from './accountKey';
-import { encryptAgain, type Online, type Report } from './encryptAgain';
+import { encryptAgain, type Online } from './encryptAgain';
 import { dropOlderKeys, keyFor, subscribeKeys } from './keyStore';
 import { knownKey, type OwnKey } from './ownKey';
 import { openCopy, sealCopy } from './projectKey';
@@ -17,7 +17,7 @@ const patience = { timeoutMs: 60000 };
 const limitedWait = 5000, retryAfter = 60000;
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-// The server accepts about one upload a second, and an account can have many backups.
+// The server limits how often an account may ask.
 async function patiently<T>(request: () => Promise<T>): Promise<T> {
   for (;;) {
     try { return await request(); }
@@ -31,12 +31,7 @@ const server: Online = {
     const copy = await patiently(() => rpc.getSyncedCopy({ copyId: '', knownRevision: 0n }, patience));
     return copy.state === SyncedCopyState.CURRENT ? copy : null;
   },
-  backups: async () => (await patiently(() => rpc.listBackups(empty(), patience))).backups,
-  backup: async backupId => {
-    try { const { document, info } = await patiently(() => rpc.getBackup({ backupId }, patience)); return { document, keyId: info?.keyId ?? '' }; }
-    catch (error) { if (error instanceof ConnectError && error.code === Code.NotFound) return null; throw error; }
-  },
-  replace: async (backupId, previousKeyId, { document, keyId }) => { await patiently(() => rpc.replaceDocument({ backupId, previousKeyId, keyId, document }, patience)); },
+  replace: async (previousKeyId, { document, keyId }) => { await patiently(() => rpc.replaceDocument({ previousKeyId, keyId, document }, patience)); },
 };
 
 // The copies of the keys of shared projects.
@@ -51,9 +46,9 @@ async function renewCopies(own: OwnKey) {
   }
 }
 
-// waiting: it stopped, and goes on by itself later.
-export type KeyChange = { state: 'idle' | 'running' | 'waiting' } & Report;
-const idle: KeyChange = { state: 'idle', done: 0, total: 0, damaged: 0 };
+// waiting: it stopped, and goes on by itself later. damaged: the synced copy could not be read.
+export type KeyChange = { state: 'idle' | 'running' | 'waiting'; damaged: boolean };
+const idle: KeyChange = { state: 'idle', damaged: false };
 let progress = idle;
 const listeners = new Set<() => void>();
 const show = (next: KeyChange) => { progress = next; listeners.forEach(listener => listener()); };
@@ -71,7 +66,7 @@ async function finish(owner: string) {
   if (state !== 'ready' || !own?.older) { show(idle); return; }
   show({ ...idle, state: 'running' });
   await renewCopies(own);
-  const damaged = await encryptAgain(server, own, report => show({ state: 'running', ...report }));
+  const damaged = !await encryptAgain(server, own);
   dropOlderKeys(owner, own);
   show({ ...idle, damaged });
 }

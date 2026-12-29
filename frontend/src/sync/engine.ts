@@ -57,8 +57,8 @@ export type SyncStatus = {
 };
 
 // create: this browser's tasks become the synced copy. download: into a browser without tasks.
-// combine: keeps both sides. synced-only: replaces what is here.
-export type EnableMode = 'create' | 'download' | 'combine' | 'synced-only';
+// combine: keeps both sides. synced-only: replaces what is here. browser-only: replaces the copy, on every device.
+export type EnableMode = 'create' | 'download' | 'combine' | 'synced-only' | 'browser-only';
 export type CopyInfo = { exists: false } | { exists: true; projects: number; tasks: number; notes: number; updatedAt: string };
 
 export type SyncSignal = 'online' | 'offline' | 'visible' | 'hidden' | 'focus';
@@ -77,7 +77,7 @@ export type SyncOptions = SyncEnvironment & {
   notices?: { load: () => SyncNotices | undefined; save: (notices: SyncNotices) => void };
   // The id of the signed-in account. Data that is synced with another one is left alone.
   account: string;
-  store: Pick<LocalStore, 'snapshot' | 'subscribe' | 'refresh' | 'change' | 'rewrite'>;
+  store: Pick<LocalStore, 'snapshot' | 'subscribe' | 'refresh' | 'change' | 'rewrite' | 'recover'>;
   transport: SyncTransport;
   // Encrypts what is sent, and opens what arrives. A KeyNeededError pauses sync.
   pack: (text: string) => Promise<Sealed>;
@@ -256,14 +256,12 @@ export function createSyncEngine(options: SyncOptions) {
   const unmoved = (data: LocalData, sync: SyncState): data is SyncedData => !!own(data) && data.sync!.copyId === sync.copyId && data.sync!.device === sync.device && data.sync!.revision === sync.revision;
 
   const prepare = async (board: Board, uploads: Uploads) => {
-    const at = now();
-    const text = writeDocument(board, uploads, at);
+    const text = writeDocument(board, uploads, now());
     // Nothing may be sent that other devices would refuse.
     readDocument(text);
     const { document, keyId } = await during(pack(text));
     if (document.length > maxDocumentBytes) throw new SyncError('too-large', 'The tasks take up more than 4 MiB compressed.');
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return { day: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`, projectCount: board.projects.length, taskCount: board.tasks.length, document, keyId };
+    return { document, keyId };
   };
   const open = async (copy: CurrentCopy) => readDocument(await during(unpack(copy)));
 
@@ -513,13 +511,23 @@ export function createSyncEngine(options: SyncOptions) {
     await during(store.rewrite(latest => {
       assertOff(latest);
       if (mode === 'download' && !isEmpty(latest)) throw new SyncError('not-empty', 'This browser has tasks by now.');
-      const combined = mode === 'synced-only' ? { board: inOrder(remote), clashes: [] } : combine(mine?.sent ?? null, latest, remote);
+      const combined = mode === 'synced-only' ? { board: inOrder(remote), clashes: [] } : mode === 'browser-only' ? { board: inOrder(latest), clashes: [] } : combine(mine?.sent ?? null, latest, remote);
       clashes = combined.clashes;
       return { ...combined.board, sync: matched({ copyId, revision, changed: {}, device }, revision, uploads, changesSince(remote, combined.board)) };
     }));
     created = null;
     addClashes(clashes);
   };
+  // The damaged tasks are only replaced once the copy has arrived and could be read.
+  const recover = () => requested(async () => {
+    setTransferring(true);
+    const copy = await during(answer(transport.get({ copyId: '', knownRevision: 0 })));
+    if (copy.state !== 'current') throw new SyncError('missing', 'There are no synced tasks.');
+    const { board, uploads } = await open(copy);
+    await during(store.recover({ ...inOrder(board), sync: matched({ copyId: copy.copyId, revision: copy.revision, changed: {}, device: createId() }, copy.revision, uploads, {}) }));
+    share({ ended: false, clashes: [] });
+    succeeded();
+  });
   const enable = (mode: EnableMode) => requested(async () => {
     await turnOn(mode);
     share({ ended: false });
@@ -549,15 +557,15 @@ export function createSyncEngine(options: SyncOptions) {
       const { board } = await open(copy);
       return { exists: true, projects: board.projects.length, tasks: board.tasks.length, notes: board.notes.length, updatedAt: copy.updatedAt };
     }),
-    enable,
+    enable, recover,
     // Also for data that is synced with another account.
     disable: async () => {
       await store.rewrite(({ projects, tasks, notes, sync }) => sync ? { projects, tasks, notes } : null);
       share({ problem: null, failures: 0, retryAt: 0, clashes: [], ended: false });
     },
     // Turns sync off on every device. Every browser keeps its tasks.
-    deleteCopyAndBackups: () => requested(async () => {
-      await during(answer(transport.deleteAll()));
+    deleteCopy: () => requested(async () => {
+      await during(answer(transport.delete()));
       if (latestOwn()) await during(store.rewrite(data => own(data) ? { projects: data.projects, tasks: data.tasks, notes: data.notes } : null));
       share({ problem: null, failures: 0, retryAt: 0, clashes: [] });
     }),

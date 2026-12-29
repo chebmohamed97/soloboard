@@ -330,10 +330,11 @@ export function createLocalStore({ storage, locks, now = () => new Date(), settl
   });
 
   // Replaces a document that cannot be read, after the person has decided to.
-  const recover = (board: Board): Promise<void> => inTurn(() => {
+  // With a sync state, what replaces them is the synced copy.
+  const recover = (next: NewContent): Promise<void> => inTurn(() => {
     load();
     if (state.mode !== 'unreadable') throw new StoreError('conflict', 'Your tasks were already recovered in another tab.');
-    commit(fresh(), board, 'person');
+    commit(fresh(), next, next.sync ? 'sync' : 'person');
   });
 
   // The task returned by an edit may since have been given a new version.

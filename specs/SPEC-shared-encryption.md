@@ -2,7 +2,7 @@
 
 Status: **accepted**, 2026-12-28, and built that day with a passcode for each project. The passcode was removed on 2026-12-29: people join by invite link only, and the owner needs an encryption key.
 
-This file takes precedence over the other specs where they differ. It builds on [SPEC-encryption.md](SPEC-encryption.md), which covers backups and synced copies.
+This file takes precedence over the other specs where they differ. It builds on [SPEC-encryption.md](SPEC-encryption.md), which covers synced copies.
 
 ## Summary
 
@@ -37,14 +37,14 @@ Confirmed on 2026-12-28, and 1, 2, 4, 7 and 9 changed on 2026-12-29:
 | The size of each task's content, and of the project's names together. Content is compressed but not padded, so a long task can be told from a short one | Yes |
 | Who owns, joined, was invited and created what, with names and email addresses | Yes |
 
-It is weaker than the encryption of backups in two ways, and the app does not claim otherwise:
+It is weaker than the encryption of synced copies in two ways, and the app does not claim otherwise:
 
 - **Whoever sees the whole invite link has the project key**, including the messenger or mail service that carries it. They cannot join with another address, so the key is useful to them only together with the server's data.
 - **A removed member knows the project key.** The server refuses them at once, so the same applies to them.
 
 If the key itself must be replaced, the owner stops sharing and shares again. That makes a new key, and the members have to be invited again. Nothing can take back what somebody has already read.
 
-As with backups, whoever controls the server could deliver changed app code.
+As with synced copies, whoever controls the server could deliver changed app code.
 
 ## The key
 
@@ -61,9 +61,9 @@ A browser can lose the project key, for example when it deletes the storage of a
 - **With the encryption key.** For everyone in the project whose account has an [encryption key](SPEC-encryption.md#the-key), the server keeps the project key encrypted with that person's account key. A browser with the encryption key opens the project without asking.
 - **With an invite link**, for members: the one they joined with, or a new one from the owner.
 
-**The owner must have an encryption key to share.** Nobody else can give them the key back. If the account has none, sharing first shows a new one. Sync and backup stay off. The owner's copy of the project key is sent together with the project, and the server refuses to share without a copy for the current encryption key. For members an encryption key is optional.
+**The owner must have an encryption key to share.** Nobody else can give them the key back. If the account has none, sharing first shows a new one. Sync stays off. The owner's copy of the project key is sent together with the project, and the server refuses to share without a copy for the current encryption key. For members an encryption key is optional.
 
-These copies are separate from the synced copy and the backups, so sync has nothing to combine, and exported files do not contain project keys. A copy belongs to one person. It is deleted when they leave, are removed, or delete their account, and with the project. A browser that has both keys uploads the copy if it is missing or belongs to an older encryption key. When the encryption key is changed, the browser that changes it replaces the copies too.
+These copies are separate from the synced copy, so sync has nothing to combine, and exported files do not contain project keys. A copy belongs to one person. It is deleted when they leave, are removed, or delete their account, and with the project. A browser that has both keys uploads the copy if it is missing or belongs to an older encryption key. When the encryption key is changed, the browser that changes it replaces the copies too.
 
 **If the owner has lost the encryption key and every browser that opens the project, they cannot open it any more.** This is accepted: members cannot hand the key back. [Starting over](SPEC-encryption.md#starting-over) gives the account a new key, but does not open the project. If any browser of the owner still has the project key, it uploads a new copy, and the project opens everywhere again. Otherwise the owner can still delete the project, and members who can open it keep working in it.
 

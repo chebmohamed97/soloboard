@@ -1,10 +1,10 @@
 # SoloBoard Offline-First Spec
 
-Status: **accepted**, 2026-12-26. It takes precedence over [SPEC.md](SPEC.md) where they differ. [SPEC-custom-columns.md](SPEC-custom-columns.md) adds columns to the stored format and describes how they are combined. [SPEC-encryption.md](SPEC-encryption.md) covers the encryption of online backups and synced copies, and takes precedence over this file.
+Status: **accepted**, 2026-12-26. It takes precedence over [SPEC.md](SPEC.md) where they differ. [SPEC-custom-columns.md](SPEC-custom-columns.md) adds columns to the stored format and describes how they are combined. [SPEC-encryption.md](SPEC-encryption.md) covers the encryption of synced copies, and takes precedence over this file.
 
 ## Summary
 
-SoloBoard opens straight into a working board, with no account. Projects, tasks and notes are saved in the browser's localStorage. People can export everything to a file and import it again. Signing up is only needed for online backup, syncing between devices, or sharing a project.
+SoloBoard opens straight into a working board, with no account. Projects, tasks and notes are saved in the browser's localStorage. People can export everything to a file and import it again. Signing up is only needed for syncing between devices, or sharing a project.
 
 | | Before | Now |
 |---|---|---|
@@ -12,15 +12,15 @@ SoloBoard opens straight into a working board, with no account. Projects, tasks 
 | Where tasks live | PostgreSQL | This browser |
 | Saving | One request per change, can fail | Immediate, in the browser |
 | Several devices | Always the same tasks | The same tasks when sync is on |
-| Account | Required | Only for backup, sync and sharing |
-| Backend | Holds every task | Holds backups, synced copies and shared projects |
+| Account | Required | Only for sync and sharing |
+| Backend | Holds every task | Holds synced copies and shared projects |
 
 ## Goals
 
 1. Every personal feature works without an account, and without a connection once the app has been opened in that browser.
 2. People can always take their data out, and put it back, as a file.
-3. Sync, which includes online backup, is optional, and signing up happens at that moment.
-4. Nobody loses data: existing users keep their tasks, and a failed import or restore changes nothing.
+3. Sync is optional, and signing up happens at that moment.
+4. Nobody loses data: existing users keep their tasks, and a failed import changes nothing.
 
 ## Not in this release
 
@@ -30,9 +30,9 @@ SoloBoard opens straight into a working board, with no account. Projects, tasks 
 
 ## Decisions
 
-Confirmed on 2026-12-26:
+Confirmed on 2026-12-26, unless another date is given:
 
-1. **Backup and sync are both offered**, since 2026-12-27 as one switch. Two switches were confusing, because sync needs the backup and already makes it. Personal tasks sync when the person is signed in, online, and has turned on the switch. Otherwise they stay in the browser.
+1. **Sync keeps the latest version online, and a backup is a file**, since 2026-12-29. The server used to keep a backup of each of the last seven days as well. Now the person decides when to back up, by exporting a file, and there is one place to look for a backup. The price is that nothing online brings back what was deleted by mistake, and the app says so. Personal tasks sync when the person is signed in, online, and has turned on the switch. Otherwise they stay in the browser.
 2. **Shared projects stay.** They live online and need a connection and a sign-in.
 3. **The app opens without a connection**, since 2026-12-28, after one visit with a connection. See [Opening without a connection](#opening-without-a-connection).
 4. **Sign-up is with Google or an email address and password.** An address must be confirmed by email before anybody gets into its account. Both ways lead to the same account when the address is the same.
@@ -44,8 +44,7 @@ Confirmed on 2026-12-26:
 | Workspace, personal projects and notes | localStorage | No |
 | Theme, device settings, encryption key | localStorage | No |
 | Export files | Wherever the person saves them | No |
-| Online backups, if sync is or was on | Server | Yes |
-| Synced copy of personal projects and notes, if sync is on | Server | Yes |
+| Synced copy of personal projects and notes, if sync is or was on | Server | Yes |
 | Shared projects | Server | Yes |
 
 The browser copy is always the one the app reads and writes. The server changes it only through sync, and only while sync is on.
@@ -93,7 +92,7 @@ type LocalData = {
 };
 ```
 
-- A single document makes each write all-or-nothing, which import and restore rely on.
+- A single document makes each write all-or-nothing, which importing relies on.
 - IDs are random and created in the browser, in the server's current format (32 hex characters). `workspace` stays reserved and always exists.
 - `sync.changed` keeps originals of changed items only, because a second full copy would halve the usable space.
 - `updatedAt` changes when a title, description, due date or sub-task is edited, `movedAt` when a card is given another column or place. Cards that only shift to make room get a new `order` and nothing else.
@@ -115,7 +114,7 @@ type LocalData = {
 |---|---|
 | Storage full | The change is not saved, edits stay on screen, and the message offers export and deleting finished tasks |
 | Nearly full (80% of the measured limit) | Notice on the Data page and in the sidebar |
-| Document unreadable | Never overwritten. A recovery screen offers downloading the raw data, importing, restoring, or starting empty |
+| Document unreadable | Never overwritten. A recovery screen offers ways to go on, see [Damaged tasks](#damaged-tasks) |
 | Written by a newer app version | Read-only, with a prompt to reload |
 | Storage unavailable | The board works, with a permanent warning that nothing will be kept |
 
@@ -150,41 +149,29 @@ The file is readable text and is not encrypted. It holds personal projects and n
 
 An import file is untrusted input. Reject files over 10 MB, unknown formats, newer schema versions, duplicate IDs, tasks without a project, IDs that do not match `[A-Za-z0-9_-]{1,64}`, colours that are not `#rrggbb`, and anything over the validation limits. Say what is wrong; never import part of a file. Older schema versions are upgraded first.
 
-## Online backup
+## Signing in and out
 
 ### Signing up
 
-1. On the Data page, the person selects **Sync and back up**.
-2. A short explanation covers what is uploaded and that only the person's own devices can read it.
+1. On the Data page, the person selects **Turn on sync**.
+2. A short explanation covers what is uploaded, that only the person's own devices can read it, and that the account has the latest version only.
 3. They continue with Google, or register with an email address and choose a password from the emailed link, and return to the Data page. The pending action survives the redirect, as invite links already do. If the emailed link opens in another tab, an invite still continues there, but sync has to be selected again.
 4. The browser gets the account's [encryption key](SPEC-encryption.md#screens): the first device creates it, and others ask for it.
 5. It continues with [Turning it on](#turning-it-on).
 
 Signing in never changes local data by itself. Signing in to accept an invite does not turn on sync.
 
-### Backing up
-
-- Backup and sync are one switch, **Sync and backup**. There is no backup without sync.
-- Each upload of the synced copy also becomes that day's backup on the server, in the same transaction. Nothing separate is uploaded or scheduled.
-- The server keeps one backup per account per day, for the latest seven days that have one. A later upload on the same day replaces the earlier one.
-- A synced copy, and so a backup, is at most 4 MiB compressed.
-- This protects against a mistake that syncs everywhere. Tasks that were never synced are only in the browser and in exported files.
-
-### Restoring
-
-The Data page lists backups by date, with project and task counts, whether sync is on or not. Restoring uses the same check, preview, choices and undo as importing a file. While sync is on, the preview warns that the result will reach every synced device.
-
 ### Signing out and deleting
 
-- Signing out stops sync and backup and keeps local data. Another device can also do it, when the person [changes the encryption key](SPEC-encryption.md#changing-the-key).
+- Signing out stops sync and keeps local data. Another device can also do it, when the person [changes the encryption key](SPEC-encryption.md#changing-the-key).
 - When signing out, the dialog offers **Also remove my tasks from this browser**, for shared computers, and warns if changes are not uploaded.
-- If a different account signs in, sync and backup stay off until the person confirms that this browser's tasks belong in that account.
-- People can delete one backup or all of them. The synced copy is deleted only together with the backups, with **Delete online data**. Deletion on the server is permanent.
+- If a different account signs in, sync stays off until the person confirms that this browser's tasks belong in that account.
+- Deletion on the server is permanent.
 
 The Data page has one section for deleting, with a choice for each place:
 
 - **Clear this browser** deletes the tasks here. It turns sync off first, so nothing is deleted in the account or on other devices.
-- **Delete online data** deletes the synced copy and all backups in one step. Sync and backup turn off on every device, each browser keeps its tasks, and shared projects and the account stay.
+- **Delete synced copy** deletes the copy in the account. Sync turns off on every device, each browser keeps its tasks, and shared projects and the account stay.
 - **Delete account** deletes the account itself and everything it has online, after typing "delete":
   - Projects the person shares are deleted for every member. The dialog names them and says to stop sharing the ones to keep.
   - The person leaves projects of others. Tasks they added there stay, without their name.
@@ -197,13 +184,14 @@ The dialogs offer to export a backup first. They do not mention backups of the s
 
 ### Turning it on
 
-**Sync and backup** is a switch on the Data page, set per device and off by default.
+**Sync this device with your account** is a switch on the Data page, set per device and off by default.
 
 - If the account has no synced copy, this browser's tasks become it.
 - If there is one and this browser is empty, the synced tasks are downloaded.
 - If both have tasks, a preview shows the counts and offers **Combine both** (default) or **Use the synced tasks only**, which first offers to export this browser's tasks.
+- If this browser's tasks come from a backup that was imported after damage, they replace the ones in the account. See [Damaged tasks](#damaged-tasks).
 
-Turning it off keeps the tasks here and stops exchanging and backing up changes made here. The synced copy, existing backups and other devices are unaffected.
+Turning it off keeps the tasks here and stops exchanging changes. The synced copy and other devices are unaffected.
 
 ### When it runs
 
@@ -214,7 +202,7 @@ Turning it off keeps the tasks here and stops exchanging and backing up changes 
 
 ### How changes are combined
 
-The server keeps one synced copy per account with a revision number. A device sends its copy together with the revision it started from. If the server has moved on, it refuses; the device downloads the newer copy, combines the two, and sends again.
+The server keeps one synced copy per account with a revision number, and no earlier versions. A copy is at most 4 MiB compressed. A device sends its copy together with the revision it started from. If the server has moved on, it refuses; the device downloads the newer copy, combines the two, and sends again.
 
 | Changes since the last sync | Result |
 |---|---|
@@ -236,6 +224,28 @@ The server keeps one synced copy per account with a revision number. A device se
 - If it does not fit in this browser, or comes from a newer app version, sync pauses with an explanation and local editing continues.
 - **Clear this browser** turns sync off first, so clearing one browser never deletes tasks on other devices.
 - Lost browser storage also loses the sync state. The device then starts again as new and downloads the synced copy instead of sending an empty one.
+- Sync is not a backup: a deletion reaches every device. Only an exported file brings back what was deleted.
+
+## Damaged tasks
+
+If the tasks stored in this browser cannot be read, the app changes nothing by itself. It shows a page with these ways to go on:
+
+- **Download the raw data**, to repair it by hand.
+- **Use your synced tasks**. This goes back to the latest version in the account, and only to that one. The person signs in and enters the encryption key if needed, sees how many projects, tasks and notes there are and from when, and confirms. Sync is on afterwards. A copy that is damaged too is refused.
+- **Import a backup**. The file replaces the damaged tasks.
+- **Start empty**.
+
+The last two leave the account alone and turn sync off here, because the damaged browser no longer knows what it had in common with the account.
+
+The backup that was imported is what the person wants to go on with, so it also **replaces the tasks in the account** when sync is turned on again:
+
+- The import says so beforehand.
+- Turning on sync asks **Replace the tasks in your account?**, with the date of the backup and the contents of both. If the account was changed after the backup was made, it warns that those changes will be lost.
+- **Other options** leads to the usual choice between **Combine both** and **Use the synced tasks only**.
+- Other synced devices then follow the account. Changes they have not sent yet are combined by the usual rules, so an item edited there is kept.
+- It counts once. Turning sync on, starting empty or using the synced tasks ends it.
+
+While sync is on, importing with **Replace everything** on the Data page changes the account and every synced device in the same way.
 
 ## Opening without a connection
 
@@ -254,7 +264,7 @@ A service worker (`frontend/sw.js`) saves the files of the app in the browser on
 - Shared projects appear in the same sidebar with the existing shared icon, with the roles, invites and encryption of [SPEC-shared-encryption.md](SPEC-shared-encryption.md).
 - They need a connection and a sign-in. Offline, they are listed as unavailable while everything else works.
 - The owner can **Stop sharing**, which copies the project back to this browser and removes it for everyone else, after confirmation.
-- Shared projects are not part of exports, online backups, or personal sync. The sync switch does not affect them.
+- Shared projects are not part of exports or personal sync. The sync switch does not affect them.
 - While sync is on, sharing a project first sends waiting changes, and then removes the personal copy from the synced devices, where the shared one appears instead. If two devices share the same project at the same moment, each creates an online project, and one of them can be deleted.
 
 ## Redesigned experience
@@ -287,25 +297,25 @@ Above it is the switch for agents, see `SPEC-mcp.md`. Below it is the link to th
 
 1. **This browser**: project, task and note counts, space used, last export.
 2. **Backup file**: export and import.
-3. **Online**: sign-up, or account and sign-out, the **Sync and backup** switch with its status, and the backup list. The status does not repeat in words whether the switch is on.
+3. **Sync**: sign-up, or account and sign-out, and the **Sync this device with your account** switch with its status. The status does not repeat in words whether the switch is on.
 4. **Agents**: see `SPEC-mcp.md`.
-5. **Delete data**: this browser, and when signed in also the online data and the account. See [Signing out and deleting](#signing-out-and-deleting).
+5. **Delete data**: this browser, and when signed in also the synced copy and the account. See [Signing out and deleting](#signing-out-and-deleting).
 
 ### Backup reminder
 
-People without sync see a bar at the top of every page when all of this is true:
+People see a bar at the top of every page when all of this is true:
 
 - They have at least 10 tasks.
 - 30 days have passed since the last export or import. If there was neither, the days count from the first task.
 - Something has changed since the last export, if there was one.
 - They have not dismissed the bar in the last 30 days.
 
-It says how old the last backup is and how many tasks have changed since, and offers **Export backup** and **Turn on sync**. It slides in once and then stays on every page, also after a reload, until it is dismissed, a backup is exported, or sync is turned on. Undoing an import also undoes its effect on the reminder.
+It says how old the last backup is and how many tasks have changed since, and offers **Export backup**. Without sync it also offers **Turn on sync**. With sync it explains that sync only keeps the latest version, so it cannot bring back something that was deleted. Each device counts its own exports. It slides in once and then stays on every page, also after a reload, until it is dismissed, or a backup is exported. Turning on sync only changes the text. Undoing an import also undoes its effect on the reminder.
 
 ### Other changes
 
 - The greeting drops the name when nobody is signed in.
-- Loading skeletons remain only for shared projects, restores, and the first sync.
+- Loading skeletons remain only for shared projects and the first sync.
 - Export, import, and status messages work by keyboard and are announced to screen readers.
 
 ## Technical design
@@ -317,7 +327,7 @@ Paths are relative to `frontend/`.
 - `src/store/local.ts`: reads, writes, locks, validation, and schema upgrades.
 - `src/store/remote.ts`: calls to the server, used only for shared projects.
 - `src/store/index.ts`: one interface for both; a project's location decides which is used.
-- `src/backup/`: file format, checking, import, and the online backups.
+- `src/backup/`: file format, checking, import, the reminder, and the page for damaged tasks.
 - `src/sync/`: sending, receiving, and combining. It extends `src/domain/merge.ts` from single tasks to whole boards, as plain functions that can be tested alone.
 - `src/app/DataPage.tsx`: the new page.
 - `src/main.tsx` renders the app without waiting for Keycloak. A saved session is restored in the background, and an unreachable Keycloak only affects online features.
@@ -329,18 +339,14 @@ New calls, all requiring sign-in:
 
 | Call | Purpose |
 |---|---|
-| `ListBackups` | Dates, sizes, and counts, without content |
-| `GetBackup` | Download one backup |
-| `DeleteBackup` / `DeleteAllBackups` | Permanent deletion |
 | `GetSyncedCopy` | Return the synced copy, or "unchanged" for the revision the device has |
-| `PutSyncedCopy` | Replace it, and today's backup, if the given revision is still current, otherwise refuse |
-| `DeleteOnlineData` | Delete the synced copy and all backups in one transaction, turning sync off everywhere |
+| `PutSyncedCopy` | Replace it, if the given revision is still current, otherwise refuse |
+| `DeleteSyncedCopy` | Delete the synced copy, turning sync off everywhere |
 | `DeleteAccount` | Delete everything the account has online, and then the account in Keycloak. Can be repeated if Keycloak did not answer |
 | `ShareLocalProject` | Create an online project with its tasks, using a request ID so retries are safe |
 | `StopSharing` | Return the project and remove it online |
 
-- A new `backups` table stores the owner, day, counts, size, and the compressed and encrypted document. The server cannot read it; the browser checks it on restore.
-- A new `synced_copies` table stores one such document per account with a random copy ID and its revision. Deleting it removes the row; a device that follows a missing or different copy ID stops syncing rather than recreating it. Each accepted write also updates that day's backup in the same transaction.
+- A new `synced_copies` table stores one compressed and encrypted document per account, with a random copy ID and its revision. The server cannot read it; the browser checks it. Deleting it removes the row; a device that follows a missing or different copy ID stops syncing rather than recreating it.
 - Sending the whole copy keeps the server simple and is small for ordinary boards. If measurements show it is too much for large ones, send changed items instead.
 - `projects.moved_at` marks projects that **Stop sharing** brought back. The server deletes them after 90 days.
 - Requests are limited to 1 MiB today. Raise the gRPC limit to fit a synced copy, and have Caddy keep 1 MiB for every call except `PutSyncedCopy`, `ReplaceDocument` and `ShareLocalProject`. Check the sign-in before reading the message, and limit how many large calls run at once.
@@ -349,7 +355,7 @@ New calls, all requiring sign-in:
 ### Deployment
 
 - Allow `/data` in `infra/Caddyfile`.
-- PostgreSQL holds backups and synced copies people rely on, so a server that people rely on needs a backup routine of its own. This repository has none.
+- PostgreSQL holds synced copies and shared projects people rely on, so a server that people rely on needs a backup routine of its own. This repository has none.
 - The site serves a production build of the frontend, and Keycloak runs in production mode.
 - Google sign-in must be configured on the public realm, and SMTP for email accounts. Without SMTP, self-registration stays off.
 
@@ -357,7 +363,7 @@ New calls, all requiring sign-in:
 
 1. **Local store.** Extract the store, run without an account, handle multiple tabs and storage failures.
 2. **Files.** Data page, export, import, reminder.
-3. **Accounts and backup.** Optional sign-in, backup and restore. Backup by itself was later merged into sync.
+3. **Accounts and backup.** Optional sign-in and online backups. The backups were later merged into sync, and then removed.
 4. **Sync.** The sync switch and combining changes.
 5. **Sharing.** Move a project online and back. Until this ships, existing shared projects keep working but new ones cannot be created.
 
@@ -370,16 +376,16 @@ New calls, all requiring sign-in:
 - Exporting, clearing the browser, and importing with **Replace everything** gives identical projects, tasks, order, sub-tasks, and dates.
 - An invalid, oversized, or newer file is refused with a reason, and local data is unchanged.
 - When storage is full, the person is told, and their edit is still on screen.
-- Signing up from the Data page returns there and completes the first upload and backup without repeating the action.
-- A backup made on one device can be restored on another, also with sync off there.
-- An upload leaves one backup for that day, and backups of earlier days unchanged.
-- One account cannot list, read, change, or delete another's backups or synced copy.
+- Signing up from the Data page returns there and completes the first upload without repeating the action.
+- One account cannot read, change, or delete another's synced copy.
+- A browser with damaged tasks can go on with the latest version in the account, and nothing is replaced before the person confirms.
+- After importing a backup into such a browser and turning on sync, the account and the other devices have the content of the backup.
 - With sync on for two devices, a change on one appears on the other within about 20 seconds while both are open.
 - With sync off, no personal task is sent to the server.
 - Two devices that edit offline and then reconnect end up identical, and every row of the combining table is covered by a test.
 - Interrupting a sync at any point and retrying neither loses nor duplicates tasks.
 - Clearing or losing one browser's data never deletes tasks on another device.
-- Deleting the online data leaves no synced copy or backup, and every task in every browser.
+- Deleting the synced copy leaves every task in every browser.
 - After deleting an account, nothing of it but its random ID is on the server, no earlier sign-in is accepted, and its projects are gone for members.
 - With the backend stopped, personal projects are unaffected.
 - Shared projects are unavailable when signed out or offline, and personal projects still work.

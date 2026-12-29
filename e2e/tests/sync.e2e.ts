@@ -29,11 +29,8 @@ test('a change on one device appears on the other within 20 seconds', async ({ n
   await expect(card(b, 'Book train')).toBeVisible({ timeout: 23_000 });
   await b.locator('.task-card', { hasText: 'Book train' }).dragTo(b.locator('[data-status=waiting]'));
   await expect(column(a, 'waiting')).toHaveText(['Book train'], { timeout: 23_000 });
-  // The server keeps the daily backup by itself.
-  await expect.poll(async () => (await sql('SELECT id FROM backups')).length).toBe(1);
   await a.goto('/data');
   await expect(syncSwitch(a)).toHaveAttribute('aria-checked', 'true');
-  await expect(a.getByRole('button', { name: /^Restore the backup of/ })).toHaveCount(1);
   expect(errors).toEqual([[], []]);
 });
 
@@ -112,21 +109,18 @@ test('clearing one browser, and turning sync off, leave the other device alone',
   expect(await storedTitles(b)).toEqual(['Pack']);
 });
 
-test('deleting the online data leaves nothing in the account and every task in the browsers', async ({ newDevice }) => {
+test('deleting the synced copy leaves nothing in the account and every task in the browsers', async ({ newDevice }) => {
   test.setTimeout(120_000);
   const { first: { page: a }, second: { page: b } } = await twoDevices(newDevice);
-  await expect.poll(async () => (await sql('SELECT 1 FROM backups')).length).toBe(1);
   await a.goto('/data');
-  await expect(a.getByRole('button', { name: /^Restore the backup of/ })).toHaveCount(1);
-  await a.getByRole('button', { name: 'Delete online data' }).click();
-  const dialog = a.getByRole('alertdialog', { name: 'Delete your online data?' });
+  await a.getByRole('button', { name: 'Delete synced copy' }).click();
+  const dialog = a.getByRole('alertdialog', { name: 'Delete your synced copy?' });
   await dialog.getByRole('button', { name: 'Export a backup first' }).click();
   await expect(dialog.getByRole('status')).toHaveText(/^Exported soloboard-backup-/);
-  await dialog.getByRole('button', { name: 'Delete online data' }).click();
-  await expect(a.getByText('Your online data was deleted')).toBeVisible();
-  await expect(a.getByText('There are no backups in this account yet.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Delete synced copy' }).click();
+  await expect(a.getByText('Your synced copy was deleted')).toBeVisible();
   await expect(syncSwitch(a)).toHaveAttribute('aria-checked', 'false');
-  expect([await copies(), await sql('SELECT 1 FROM backups')]).toEqual([[], []]);
+  expect(await copies()).toEqual([]);
   await b.goto('/data');
   await refreshing(b, () => expect(b.getByText('the synced copy was deleted on another device')).toBeVisible({ timeout: 25_000 }));
   await expect(syncSwitch(b)).toHaveAttribute('aria-checked', 'false');
@@ -193,7 +187,7 @@ test('another account never gets the tasks without asking', async ({ newDevice }
   await page.getByRole('alertdialog').getByRole('button', { name: 'Sign out' }).click();
   await expect(saveState(page)).toHaveText('Saved in this browser');
   await page.goto('/data');
-  await expect(page.getByText('You are signed out, so sync and backup are paused')).toBeVisible();
+  await expect(page.getByText('You are signed out, so sync is paused')).toBeVisible();
 
   await signIn(page, 'carol');
   await page.goto('/data');
@@ -203,7 +197,7 @@ test('another account never gets the tasks without asking', async ({ newDevice }
   expect(await sql('SELECT 1 FROM synced_copies WHERE owner_id=$1', [users.carol.id])).toEqual([]);
 
   await page.getByRole('button', { name: 'Sync them with this account' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Turn on sync and backup' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Turn on sync' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Use this account' }).click();
   await setUpKey(page);
   await expect(syncSwitch(page)).toHaveAttribute('aria-checked', 'true');

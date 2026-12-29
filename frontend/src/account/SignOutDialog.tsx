@@ -38,7 +38,7 @@ export default function SignOutDialog({ onClose }: { onClose: () => void }) {
   };
   return <Modal label="Sign out?" className="modal-small" role="alertdialog" onClose={onClose}>
     <h2>Sign out?</h2>
-    <p className="modal-copy">{data.sync ? 'Sync and backup stop until you sign in again. ' : ''}{remove ? 'Your online projects, synced tasks and backups stay in your account.' : 'The tasks in this browser stay here.'}</p>
+    <p className="modal-copy">{data.sync ? 'Sync stops until you sign in again. ' : ''}{remove ? 'Your online projects and synced tasks stay in your account.' : 'The tasks in this browser stay here.'}</p>
     {canRemove && <label className="check-row"><input type="checkbox" checked={remove} onChange={e => setRemove(e.target.checked)}/><span><b>Also remove my tasks from this browser</b><small>For a computer you share with others.</small></span></label>}
     {isSynced && !isUploaded && !remove && <div className="modal-notice" role="note">Your latest changes have not been uploaded, so your other devices do not have them yet.<div className="modal-notice-actions"><button type="button" disabled={!!busy} onClick={() => void upload()}>{busy === 'uploading' ? 'Uploading…' : 'Upload now'}</button></div></div>}
     {remove && canRemove && <KeepKeyFirst/>}

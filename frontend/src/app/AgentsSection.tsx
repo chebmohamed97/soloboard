@@ -2,7 +2,7 @@ import { Bot, KeyRound, Settings2 } from 'lucide-react';
 import { allowAgents, renewAccessCode, useAgentAccess } from '../agents/access';
 import { useConnectionState } from '../agents/agents';
 import type { AgentSetup } from '../agents/useAgentSetup';
-import { useNow } from '../backup/onlineBackup';
+import { useNow } from '../ui/useNow';
 import { useLocal } from '../store';
 import { useDevice } from '../store/device';
 import type { Confirmation } from '../ui/Modal';

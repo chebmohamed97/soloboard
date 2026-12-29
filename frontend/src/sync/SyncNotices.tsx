@@ -37,13 +37,13 @@ function ClashNotice({ clashes, onError }: { clashes: Clash[]; onError: (message
   </div>;
 }
 
-// What sync and backup have to say, on every page.
+// What sync has to say, on every page.
 export default function SyncNotices({ onSetUpKey, onEnterKey, onError }: { onSetUpKey: () => void; onEnterKey: () => void; onError: (message: string) => void }) {
   const { clashes, ended } = useSyncStatus(), { setUpKey } = useDevice(), isReplaced = useKeyReplaced();
   return <>
-    {isReplaced && <div className="notice-bar notice-warn" role="status"><span>Your encryption key was changed on another device. Enter the new one to keep syncing and backing up here. Your tasks are still in this browser.</span><button onClick={() => onEnterKey()}>Enter the new key</button></div>}
-    {setUpKey && <div className="notice-bar notice-warn" role="status"><span>Set up your encryption key to turn sync and backup on again. Your online tasks are now encrypted with it. Your tasks are still in this browser.</span><button onClick={() => onSetUpKey()}>Set up</button><button aria-label="Leave sync and backup off" onClick={() => updateDevice({ setUpKey: undefined })}><X size={15}/></button></div>}
-    {ended && <div className="notice-bar notice-warn" role="status"><span>Sync and backup were turned off because the synced copy was deleted on another device. Your tasks are still in this browser.</span><button aria-label="Dismiss" onClick={() => syncEngine().dismissEnded()}><X size={15}/></button></div>}
+    {isReplaced && <div className="notice-bar notice-warn" role="status"><span>Your encryption key was changed on another device. Enter the new one to keep syncing here. Your tasks are still in this browser.</span><button onClick={() => onEnterKey()}>Enter the new key</button></div>}
+    {setUpKey && <div className="notice-bar notice-warn" role="status"><span>Set up your encryption key to turn sync on again. Your online tasks are now encrypted with it. Your tasks are still in this browser.</span><button onClick={() => onSetUpKey()}>Set up</button><button aria-label="Leave sync off" onClick={() => updateDevice({ setUpKey: undefined })}><X size={15}/></button></div>}
+    {ended && <div className="notice-bar notice-warn" role="status"><span>Sync was turned off because the synced copy was deleted on another device. Your tasks are still in this browser.</span><button aria-label="Dismiss" onClick={() => syncEngine().dismissEnded()}><X size={15}/></button></div>}
     {clashes.length > 0 && <ClashNotice key={JSON.stringify(clashes[0])} clashes={clashes} onError={onError}/>}
   </>;
 }

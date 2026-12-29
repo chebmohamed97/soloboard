@@ -126,7 +126,7 @@ func migrate(ctx context.Context, db *sql.DB) error {
 	if _, err := db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations(name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`); err != nil {
 		return err
 	}
-	migrationNames := []string{"migrations/001_init.sql", "migrations/002_user_workspaces.sql", "migrations/003_task_subtasks.sql", "migrations/004_project_sharing.sql", "migrations/005_offline_first.sql", "migrations/006_custom_columns.sql", "migrations/007_encryption.sql", "migrations/008_key_change.sql", "migrations/009_backups_of_synced_copy.sql", "migrations/010_positions_and_deleted_rows.sql", "migrations/011_shared_encryption.sql", "migrations/012_invites_and_roles.sql", "migrations/013_project_keys.sql", "migrations/014_no_passcode.sql"}
+	migrationNames := []string{"migrations/001_init.sql", "migrations/002_user_workspaces.sql", "migrations/003_task_subtasks.sql", "migrations/004_project_sharing.sql", "migrations/005_offline_first.sql", "migrations/006_custom_columns.sql", "migrations/007_encryption.sql", "migrations/008_key_change.sql", "migrations/009_backups_of_synced_copy.sql", "migrations/010_positions_and_deleted_rows.sql", "migrations/011_shared_encryption.sql", "migrations/012_invites_and_roles.sql", "migrations/013_project_keys.sql", "migrations/014_no_passcode.sql", "migrations/015_no_backups.sql"}
 	for _, name := range migrationNames {
 		tx, txErr := db.BeginTx(ctx, nil)
 		if txErr != nil {

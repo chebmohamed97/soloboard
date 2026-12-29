@@ -1,5 +1,5 @@
 import { authState } from '../account/auth';
-import { problemOf, problemText } from '../backup/backupProblem';
+import { problemOf, problemText } from '../store/serverProblem';
 import { empty, rpc } from '../store/remote';
 import { followKey, keepNextKey, keyFor, saveKey } from './keyStore';
 import { keyIdOf } from './encryptionKey';
