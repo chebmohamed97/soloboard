@@ -185,4 +185,6 @@ export const updateColumns = ({ id: projectId, name, version }: Project, { colum
   const key = keyOf(projectId);
   return fromWireWithTasks(await rpc.updateColumns({ projectId, columns: bareColumns(columns), moves, version, keyId: await projectKeyId(key), content: await sealProject(name, columns, key) }), key);
 });
+// The server may delete its copy, because this browser has saved the project.
+export const forgetStopped = (projectId: string) => rpc.forgetStoppedProject({ projectId }, { timeoutMs: 10_000 });
 export const stopSharing = (projectId: string, key: string) => write(async () => fromWireWithTasks(await rpc.stopSharing({ projectId }, moveTimeout), key));

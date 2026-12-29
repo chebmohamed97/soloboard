@@ -148,6 +148,8 @@ test('stop sharing with a member present, with a lost answer, and sharing again'
   const unused = await inviteByLink(a, users.carol.email);
   let lost = 0;
   await a.route('**/StopSharing', async route => { if (lost++) return route.continue(); await route.fetch(); await route.abort(); });
+  // The server does not hear at first that the project is saved.
+  await a.route('**/ForgetStoppedProject', route => route.abort());
   await dialog(a).getByRole('button', { name: 'Stop sharing' }).click();
   await expect(a.getByRole('alertdialog')).toContainText('1 other person will lose access. Pending invites stop working');
   await a.getByRole('alertdialog').getByRole('button', { name: 'Stop sharing' }).click();
@@ -156,8 +158,15 @@ test('stop sharing with a member present, with a lost answer, and sharing again'
   expect(lost).toBe(2);
   expect(await names(a)).toEqual(['Website', 'Workspace']);
   expect(await storedTitles(a)).toEqual(['Doing', 'Finished', 'First', 'Second']);
-  expect(await pendingMoves(a)).toBeNull();
   expect(await liveProjects()).toEqual([]);
+  expect(await sql('SELECT id FROM tasks')).not.toEqual([]);
+  expect(await pendingMoves(a)).toContain('saved');
+  // It is told on the next visit, and then has nothing left of it.
+  await a.unroute('**/ForgetStoppedProject');
+  await a.reload();
+  await expect.poll(() => sql('SELECT id FROM tasks')).toEqual([]);
+  expect(await sql("SELECT id FROM projects WHERE content<>''")).toEqual([]);
+  await expect.poll(() => pendingMoves(a)).toBeNull();
   await expect(nav(a, 'Website')).toHaveCount(1);
   await expect(card(a, 'First')).toBeVisible();
 

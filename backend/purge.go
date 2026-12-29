@@ -43,7 +43,7 @@ func (s *server) purgeDeleted(ctx context.Context) error {
 		{`UPDATE projects SET content='',undo_token=NULL,undo_expires_at=NULL
 			WHERE ` + old + ` AND moved_at IS NULL AND undo_token IS NOT NULL`, deletedRetention},
 		{`DELETE FROM projects p WHERE ` + old + ` AND moved_at IS NULL
-			AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.owner_id=p.owner_id AND t.project_id=p.id)`, stoppedRetentionDays * 24 * time.Hour},
+			AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.owner_id=p.owner_id AND t.project_id=p.id)`, emptyRowRetention},
 	} {
 		if _, err = tx.ExecContext(ctx, step.query, step.after.Seconds()); err != nil {
 			return err

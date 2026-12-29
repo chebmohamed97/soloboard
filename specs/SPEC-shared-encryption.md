@@ -200,5 +200,5 @@ All are built.
 - A link with a missing or wrong key stores nothing, and the app says that the link is incomplete.
 - A viewer can read everything and change nothing, also when calling the server directly. A changed role applies from the next request.
 - A removed member is refused by the server at once.
-- Sharing again after **Stop sharing** uses a new key.
+- Sharing again after **Stop sharing** uses a new key, and the content encrypted with the old one is deleted from the server. See [SPEC-offline-first.md](SPEC-offline-first.md#shared-projects).
 - Stopping sharing returns all content to the owner's browser, and does nothing if the key is missing.

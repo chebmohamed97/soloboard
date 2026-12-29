@@ -141,7 +141,8 @@ export const SoloBoard = {
     },
     /**
      * Removes the project for everyone and returns it. The owner can repeat the
-     * call to receive the same content again if the answer was lost.
+     * call to receive the same content again if the answer was lost, until
+     * ForgetStoppedProject.
      *
      * @generated from rpc soloboard.v1.SoloBoard.StopSharing
      */
@@ -149,6 +150,18 @@ export const SoloBoard = {
       name: "StopSharing",
       I: ProjectRequest,
       O: ProjectWithTasks,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The owner's browser has saved what StopSharing returned, so the server
+     * deletes its copy. Nothing else deletes it, except deleting the account. Does nothing to any other project, and can be repeated.
+     *
+     * @generated from rpc soloboard.v1.SoloBoard.ForgetStoppedProject
+     */
+    forgetStoppedProject: {
+      name: "ForgetStoppedProject",
+      I: ProjectRequest,
+      O: Empty,
       kind: MethodKind.Unary,
     },
     /**

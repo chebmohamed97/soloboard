@@ -503,6 +503,77 @@ func TestStopSharing(t *testing.T) {
 	}
 }
 
+func TestForgetStoppedProject(t *testing.T) {
+	f := newFixture(t)
+	owner, friend := f.as("Olga"), f.as("Femi")
+	req := localProject()
+	shared, err := f.ShareLocalProject(owner, req)
+	f.must(err)
+	project := &pb.ProjectRequest{ProjectId: shared.Project.Id}
+	f.member(owner, project.ProjectId, friend)
+	forget := func(who context.Context) {
+		f.Helper()
+		_, err := f.ForgetStoppedProject(who, project)
+		f.must(err)
+	}
+	tasks := func() int {
+		return f.count(`SELECT count(*) FROM tasks WHERE owner_id=$1 AND project_id=$2`, userID(owner), project.ProjectId)
+	}
+
+	// Nothing happens to a project that is still shared.
+	forget(owner)
+	if !f.listed(friend)[project.ProjectId] || tasks() != len(shared.Tasks) {
+		t.Fatal("a shared project was deleted")
+	}
+	_, err = f.StopSharing(owner, project)
+	f.must(err)
+	// Nor for anybody but the owner.
+	forget(friend)
+	_, err = f.StopSharing(owner, project)
+	f.must(err)
+
+	for range 2 {
+		forget(owner)
+		if n := tasks(); n != 0 {
+			t.Errorf("%d tasks left", n)
+		}
+		if n := f.count(`SELECT count(*) FROM projects WHERE owner_id=$1 AND id=$2 AND content=''`, userID(owner), project.ProjectId); n != 1 {
+			t.Error("the content was kept, or the row is gone")
+		}
+	}
+	_, err = f.StopSharing(owner, project)
+	f.want("asking again", err, codes.NotFound)
+	_, err = f.ShareLocalProject(owner, req)
+	f.want("repeating the request that shared it", err, codes.FailedPrecondition)
+}
+
+// Copies from before browsers said that they saved a project go once.
+func TestMigrateStoppedProjects(t *testing.T) {
+	f := newFixture(t)
+	owner := f.as("Olga")
+	stopped, err := f.ShareLocalProject(owner, localProject())
+	f.must(err)
+	shared, err := f.ShareLocalProject(owner, localProject())
+	f.must(err)
+	_, err = f.StopSharing(owner, &pb.ProjectRequest{ProjectId: stopped.Project.Id})
+	f.must(err)
+	f.exec(`DELETE FROM schema_migrations WHERE name='migrations/016_forget_stopped_projects.sql'`)
+	f.must(migrate(context.Background(), f.db))
+
+	tasks := func(id string) int {
+		return f.count(`SELECT count(*) FROM tasks WHERE owner_id=$1 AND project_id=$2`, userID(owner), id)
+	}
+	if n := tasks(stopped.Project.Id); n != 0 {
+		t.Errorf("%d tasks of the stopped project left", n)
+	}
+	if n := f.count(`SELECT count(*) FROM projects WHERE owner_id=$1 AND id=$2 AND content='' AND deleted_at IS NOT NULL AND NOT stopped_sharing`, userID(owner), stopped.Project.Id); n != 1 {
+		t.Error("the content of the stopped project was kept, or the row is gone")
+	}
+	if !f.listed(owner)[shared.Project.Id] || tasks(shared.Project.Id) != len(shared.Tasks) {
+		t.Error("a shared project was changed")
+	}
+}
+
 func TestStoppedProjectsDoNotCount(t *testing.T) {
 	f := newFixture(t)
 	ctx := f.as("Olga")
@@ -537,26 +608,20 @@ func TestStoppedProjectsDoNotCount(t *testing.T) {
 	_, err = stop(second.Project.Id)
 	f.must(err)
 
-	// The content can be fetched again until the retention period is over.
-	f.exec(`UPDATE projects SET moved_at=now()-make_interval(days=>$3) WHERE owner_id=$1 AND id=$2`, userID(ctx), first.Project.Id, stoppedRetentionDays-1)
-	_, err = share()
-	f.want("still kept", err, codes.ResourceExhausted)
+	// However old it is, the content stays until the browser says that it has it.
+	f.exec(`UPDATE projects SET moved_at=now()-interval '1 year' WHERE owner_id=$1 AND id=$2`, userID(ctx), first.Project.Id)
+	f.must(f.purgeDeleted(ctx))
 	again, err := stop(first.Project.Id)
 	f.must(err)
 	if len(again.Tasks) != len(first.Tasks) {
 		t.Errorf("%d tasks came back", len(again.Tasks))
 	}
-	f.exec(`UPDATE projects SET moved_at=now()-make_interval(days=>$2) WHERE owner_id=$1 AND (id=$3 OR id LIKE 'm%')`, userID(ctx), stoppedRetentionDays+1, first.Project.Id)
+	_, err = share()
+	f.want("still kept", err, codes.ResourceExhausted)
+	_, err = f.ForgetStoppedProject(ctx, &pb.ProjectRequest{ProjectId: first.Project.Id})
+	f.must(err)
 	_, err = share()
 	f.must(err)
-	_, err = stop(first.Project.Id)
-	f.want("after the retention period", err, codes.NotFound)
-	if n := f.count(`SELECT count(*) FROM tasks WHERE owner_id=$1 AND project_id=$2`, userID(ctx), first.Project.Id); n != 0 {
-		t.Errorf("%d tasks were not purged", n)
-	}
-	if n := f.count(`SELECT count(*) FROM projects WHERE owner_id=$1 AND id LIKE 'm%'`, userID(ctx)); n != maxTotalProjects {
-		t.Errorf("%d projects of the move are left, they are only deleted by hand", n)
-	}
 	_, err = stop(second.Project.Id)
 	f.must(err)
 }

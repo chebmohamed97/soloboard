@@ -264,6 +264,11 @@ A service worker (`frontend/sw.js`) saves the files of the app in the browser on
 - Shared projects appear in the same sidebar with the existing shared icon, with the roles, invites and encryption of [SPEC-shared-encryption.md](SPEC-shared-encryption.md).
 - They need a connection and a sign-in. Offline, they are listed as unavailable while everything else works.
 - The owner can **Stop sharing**, which copies the project back to this browser and removes it for everyone else, after confirmation.
+- After **Stop sharing**, the server keeps its copy only until the browser has the project:
+  - The browser saves the project, and then tells the server, which deletes the content at once. Until it is saved, the browser can ask for the project again, also after a reload.
+  - The server never deletes the content by itself, because it may have the only copy.
+  - The browser remembers that it still has to tell the server, and does so when it is next connected and signed in to that account.
+  - If the browser's data is cleared before that, the server is never told. The encrypted content then stays until the account is deleted.
 - Shared projects are not part of exports or personal sync. The sync switch does not affect them.
 - While sync is on, sharing a project first sends waiting changes, and then removes the personal copy from the synced devices, where the shared one appears instead. If two devices share the same project at the same moment, each creates an online project, and one of them can be deleted.
 
@@ -344,11 +349,12 @@ New calls, all requiring sign-in:
 | `DeleteSyncedCopy` | Delete the synced copy, turning sync off everywhere |
 | `DeleteAccount` | Delete everything the account has online, and then the account in Keycloak. Can be repeated if Keycloak did not answer |
 | `ShareLocalProject` | Create an online project with its tasks, using a request ID so retries are safe |
-| `StopSharing` | Return the project and remove it online |
+| `StopSharing` | Return the project and take it offline. Can be repeated until the content is deleted |
+| `ForgetStoppedProject` | Delete the content of a stopped project, once the browser has saved it |
 
 - A new `synced_copies` table stores one compressed and encrypted document per account, with a random copy ID and its revision. The server cannot read it; the browser checks it. Deleting it removes the row; a device that follows a missing or different copy ID stops syncing rather than recreating it.
 - Sending the whole copy keeps the server simple and is small for ordinary boards. If measurements show it is too much for large ones, send changed items instead.
-- `projects.moved_at` marks projects that **Stop sharing** brought back. The server deletes them after 90 days.
+- `projects.moved_at` marks projects that **Stop sharing** brought back, until their content is deleted. What stays then is the empty row of a deleted project, for 90 days, so that a repeated request cannot share the project again.
 - Requests are limited to 1 MiB today. Raise the gRPC limit to fit a synced copy, and have Caddy keep 1 MiB for every call except `PutSyncedCopy`, `ReplaceDocument` and `ShareLocalProject`. Check the sign-in before reading the message, and limit how many large calls run at once.
 - Add lower rate limits for those calls.
 

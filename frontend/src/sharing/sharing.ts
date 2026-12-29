@@ -7,7 +7,7 @@ import { dropProjectKeys, movingId, projectKey, saveProjectKey } from '../encryp
 import { deviceSettings } from '../store/device';
 import { local } from '../store';
 import * as online from '../store/online';
-import { deleteProject, isGone, LockedError, listProjects, listTasks, shareLocalProject, stopSharing } from '../store/remote';
+import { deleteProject, forgetStopped, isGone, LockedError, listProjects, listTasks, shareLocalProject, stopSharing } from '../store/remote';
 import { flushSync } from '../sync/syncSession';
 import type { Project, Task } from '../domain/types';
 
@@ -61,6 +61,7 @@ export const mover = createMover<Project, Task>({
   },
   remove: async id => { try { await deleteProject(id); } catch (error) { if (!isGone(error)) throw error; } },
   stop: async id => stopSharing(id, movingKey(id)),
+  forgetStopped,
   arrived: ({ project, tasks }) => { online.putProject(project); online.replaceTasks(project.id, tasks); },
   left: online.dropProject,
   moved: followMove,

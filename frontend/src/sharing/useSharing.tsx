@@ -93,7 +93,7 @@ export function useSharing({ projects, tasks, page, editing, onOpen, onInvite, o
     } catch (error) {
       if (move.kind === 'stop' && isMoveError(error) && error.unfinished) setFailedStops(current => ({ ...current, [projectId]: explainMove(error) }));
       // The page of a project that was deleted here has nothing left to say.
-      else if (isMoveError(error) && error.code !== 'gone') onProblem(`${name ? `“${name}” could not be moved. ` : ''}${explainMove(error)}`);
+      else if (isMoveError(error) && (move.kind === 'stop' || error.code !== 'gone')) onProblem(`${name ? `“${name}” could not be moved. ` : ''}${explainMove(error)}`);
     } finally { setTimeout(() => resuming.current.delete(projectId)); }
   };
 
@@ -108,6 +108,8 @@ export function useSharing({ projects, tasks, page, editing, onOpen, onInvite, o
     resumed.current = [resumed.current, ...next].filter(Boolean).join(' ');
     next.forEach(id => void resume(id));
   }, [ready, waiting, step]);
+
+  useEffect(() => { if (ready) void mover.confirmSaved(); }, [ready]);
 
   // Goes on after signing in.
   useEffect(() => {

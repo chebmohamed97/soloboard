@@ -208,8 +208,12 @@ service SoloBoard {
   // Refused (WRONG_KEY) if account_key_id is not the current encryption key.
   rpc ShareLocalProject(ShareLocalProjectRequest) returns (ProjectWithTasks);
   // Removes the project for everyone and returns it. The owner can repeat the
-  // call to receive the same content again if the answer was lost.
+  // call to receive the same content again if the answer was lost, until
+  // ForgetStoppedProject.
   rpc StopSharing(ProjectRequest) returns (ProjectWithTasks);
+  // The owner's browser has saved what StopSharing returned, so the server
+  // deletes its copy. Nothing else deletes it, except deleting the account. Does nothing to any other project, and can be repeated.
+  rpc ForgetStoppedProject(ProjectRequest) returns (google.protobuf.Empty);
   // These three are for the owner. A new invite for an address
   // replaces the open one, and a member gets a new link the same way.
   rpc CreateInvite(CreateInviteRequest) returns (Invite);

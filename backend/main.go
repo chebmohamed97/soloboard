@@ -126,7 +126,7 @@ func migrate(ctx context.Context, db *sql.DB) error {
 	if _, err := db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations(name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`); err != nil {
 		return err
 	}
-	migrationNames := []string{"migrations/001_init.sql", "migrations/002_user_workspaces.sql", "migrations/003_task_subtasks.sql", "migrations/004_project_sharing.sql", "migrations/005_offline_first.sql", "migrations/006_custom_columns.sql", "migrations/007_encryption.sql", "migrations/008_key_change.sql", "migrations/009_backups_of_synced_copy.sql", "migrations/010_positions_and_deleted_rows.sql", "migrations/011_shared_encryption.sql", "migrations/012_invites_and_roles.sql", "migrations/013_project_keys.sql", "migrations/014_no_passcode.sql", "migrations/015_no_backups.sql"}
+	migrationNames := []string{"migrations/001_init.sql", "migrations/002_user_workspaces.sql", "migrations/003_task_subtasks.sql", "migrations/004_project_sharing.sql", "migrations/005_offline_first.sql", "migrations/006_custom_columns.sql", "migrations/007_encryption.sql", "migrations/008_key_change.sql", "migrations/009_backups_of_synced_copy.sql", "migrations/010_positions_and_deleted_rows.sql", "migrations/011_shared_encryption.sql", "migrations/012_invites_and_roles.sql", "migrations/013_project_keys.sql", "migrations/014_no_passcode.sql", "migrations/015_no_backups.sql", "migrations/016_forget_stopped_projects.sql"}
 	for _, name := range migrationNames {
 		tx, txErr := db.BeginTx(ctx, nil)
 		if txErr != nil {
@@ -241,9 +241,6 @@ func (s *server) ListProjects(ctx context.Context, _ *emptypb.Empty) (*pb.ListPr
 
 // checkProjectLimit refuses another project. The caller holds the account lock.
 func checkProjectLimit(ctx context.Context, tx *sql.Tx, owner string) error {
-	if err := purgeStopped(ctx, tx, owner); err != nil {
-		return err
-	}
 	var active, total, stopped, stoppedTasks int
 	if err := tx.QueryRowContext(ctx, `SELECT count(*) FILTER (WHERE deleted_at IS NULL AND moved_at IS NULL),count(*) FILTER (WHERE moved_at IS NULL),count(*) FILTER (WHERE stopped_sharing),
 		(SELECT count(*) FROM tasks t JOIN projects s ON s.owner_id=t.owner_id AND s.id=t.project_id WHERE t.owner_id=$1 AND s.stopped_sharing)
@@ -257,20 +254,6 @@ func checkProjectLimit(ctx context.Context, tx *sql.Tx, owner string) error {
 	// in turns could fill the disk.
 	if stopped >= maxTotalProjects || stoppedTasks >= maxTotalTasks {
 		return exhausted(reasonProjectLimit, "you have stopped sharing too many projects lately")
-	}
-	return nil
-}
-
-// purgeStopped removes projects that went back to their owner long ago. Until
-// then StopSharing can be repeated, in case its answer never arrived.
-func purgeStopped(ctx context.Context, tx *sql.Tx, owner string) error {
-	const old = `owner_id=$1 AND stopped_sharing AND moved_at<now()-make_interval(days=>$2)`
-	_, err := tx.ExecContext(ctx, `DELETE FROM tasks WHERE owner_id=$1 AND project_id IN (SELECT id FROM projects WHERE `+old+`)`, owner, stoppedRetentionDays)
-	if err == nil {
-		_, err = tx.ExecContext(ctx, `DELETE FROM projects WHERE `+old, owner, stoppedRetentionDays)
-	}
-	if err != nil {
-		return internal(err)
 	}
 	return nil
 }

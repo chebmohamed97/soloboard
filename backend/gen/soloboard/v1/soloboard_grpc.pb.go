@@ -20,40 +20,41 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SoloBoard_AwaitAgentCall_FullMethodName      = "/soloboard.v1.SoloBoard/AwaitAgentCall"
-	SoloBoard_AnswerAgentCall_FullMethodName     = "/soloboard.v1.SoloBoard/AnswerAgentCall"
-	SoloBoard_GetEncryption_FullMethodName       = "/soloboard.v1.SoloBoard/GetEncryption"
-	SoloBoard_SetEncryptionKey_FullMethodName    = "/soloboard.v1.SoloBoard/SetEncryptionKey"
-	SoloBoard_ReplaceDocument_FullMethodName     = "/soloboard.v1.SoloBoard/ReplaceDocument"
-	SoloBoard_ResetEncryption_FullMethodName     = "/soloboard.v1.SoloBoard/ResetEncryption"
-	SoloBoard_GetSyncedCopy_FullMethodName       = "/soloboard.v1.SoloBoard/GetSyncedCopy"
-	SoloBoard_PutSyncedCopy_FullMethodName       = "/soloboard.v1.SoloBoard/PutSyncedCopy"
-	SoloBoard_DeleteSyncedCopy_FullMethodName    = "/soloboard.v1.SoloBoard/DeleteSyncedCopy"
-	SoloBoard_DeleteAccount_FullMethodName       = "/soloboard.v1.SoloBoard/DeleteAccount"
-	SoloBoard_ShareLocalProject_FullMethodName   = "/soloboard.v1.SoloBoard/ShareLocalProject"
-	SoloBoard_StopSharing_FullMethodName         = "/soloboard.v1.SoloBoard/StopSharing"
-	SoloBoard_CreateInvite_FullMethodName        = "/soloboard.v1.SoloBoard/CreateInvite"
-	SoloBoard_ListInvites_FullMethodName         = "/soloboard.v1.SoloBoard/ListInvites"
-	SoloBoard_CancelInvite_FullMethodName        = "/soloboard.v1.SoloBoard/CancelInvite"
-	SoloBoard_AcceptInvite_FullMethodName        = "/soloboard.v1.SoloBoard/AcceptInvite"
-	SoloBoard_ListMembers_FullMethodName         = "/soloboard.v1.SoloBoard/ListMembers"
-	SoloBoard_RemoveMember_FullMethodName        = "/soloboard.v1.SoloBoard/RemoveMember"
-	SoloBoard_SetMemberRole_FullMethodName       = "/soloboard.v1.SoloBoard/SetMemberRole"
-	SoloBoard_ListProjects_FullMethodName        = "/soloboard.v1.SoloBoard/ListProjects"
-	SoloBoard_RenameProject_FullMethodName       = "/soloboard.v1.SoloBoard/RenameProject"
-	SoloBoard_UpdateColumns_FullMethodName       = "/soloboard.v1.SoloBoard/UpdateColumns"
-	SoloBoard_SaveProjectKey_FullMethodName      = "/soloboard.v1.SoloBoard/SaveProjectKey"
-	SoloBoard_DeleteProject_FullMethodName       = "/soloboard.v1.SoloBoard/DeleteProject"
-	SoloBoard_UndoDeleteProject_FullMethodName   = "/soloboard.v1.SoloBoard/UndoDeleteProject"
-	SoloBoard_GetHome_FullMethodName             = "/soloboard.v1.SoloBoard/GetHome"
-	SoloBoard_ListTasks_FullMethodName           = "/soloboard.v1.SoloBoard/ListTasks"
-	SoloBoard_CreateTask_FullMethodName          = "/soloboard.v1.SoloBoard/CreateTask"
-	SoloBoard_UpdateTask_FullMethodName          = "/soloboard.v1.SoloBoard/UpdateTask"
-	SoloBoard_MoveTask_FullMethodName            = "/soloboard.v1.SoloBoard/MoveTask"
-	SoloBoard_PlaceTask_FullMethodName           = "/soloboard.v1.SoloBoard/PlaceTask"
-	SoloBoard_DeleteTask_FullMethodName          = "/soloboard.v1.SoloBoard/DeleteTask"
-	SoloBoard_DeleteFinishedTasks_FullMethodName = "/soloboard.v1.SoloBoard/DeleteFinishedTasks"
-	SoloBoard_UndoDeleteTask_FullMethodName      = "/soloboard.v1.SoloBoard/UndoDeleteTask"
+	SoloBoard_AwaitAgentCall_FullMethodName       = "/soloboard.v1.SoloBoard/AwaitAgentCall"
+	SoloBoard_AnswerAgentCall_FullMethodName      = "/soloboard.v1.SoloBoard/AnswerAgentCall"
+	SoloBoard_GetEncryption_FullMethodName        = "/soloboard.v1.SoloBoard/GetEncryption"
+	SoloBoard_SetEncryptionKey_FullMethodName     = "/soloboard.v1.SoloBoard/SetEncryptionKey"
+	SoloBoard_ReplaceDocument_FullMethodName      = "/soloboard.v1.SoloBoard/ReplaceDocument"
+	SoloBoard_ResetEncryption_FullMethodName      = "/soloboard.v1.SoloBoard/ResetEncryption"
+	SoloBoard_GetSyncedCopy_FullMethodName        = "/soloboard.v1.SoloBoard/GetSyncedCopy"
+	SoloBoard_PutSyncedCopy_FullMethodName        = "/soloboard.v1.SoloBoard/PutSyncedCopy"
+	SoloBoard_DeleteSyncedCopy_FullMethodName     = "/soloboard.v1.SoloBoard/DeleteSyncedCopy"
+	SoloBoard_DeleteAccount_FullMethodName        = "/soloboard.v1.SoloBoard/DeleteAccount"
+	SoloBoard_ShareLocalProject_FullMethodName    = "/soloboard.v1.SoloBoard/ShareLocalProject"
+	SoloBoard_StopSharing_FullMethodName          = "/soloboard.v1.SoloBoard/StopSharing"
+	SoloBoard_ForgetStoppedProject_FullMethodName = "/soloboard.v1.SoloBoard/ForgetStoppedProject"
+	SoloBoard_CreateInvite_FullMethodName         = "/soloboard.v1.SoloBoard/CreateInvite"
+	SoloBoard_ListInvites_FullMethodName          = "/soloboard.v1.SoloBoard/ListInvites"
+	SoloBoard_CancelInvite_FullMethodName         = "/soloboard.v1.SoloBoard/CancelInvite"
+	SoloBoard_AcceptInvite_FullMethodName         = "/soloboard.v1.SoloBoard/AcceptInvite"
+	SoloBoard_ListMembers_FullMethodName          = "/soloboard.v1.SoloBoard/ListMembers"
+	SoloBoard_RemoveMember_FullMethodName         = "/soloboard.v1.SoloBoard/RemoveMember"
+	SoloBoard_SetMemberRole_FullMethodName        = "/soloboard.v1.SoloBoard/SetMemberRole"
+	SoloBoard_ListProjects_FullMethodName         = "/soloboard.v1.SoloBoard/ListProjects"
+	SoloBoard_RenameProject_FullMethodName        = "/soloboard.v1.SoloBoard/RenameProject"
+	SoloBoard_UpdateColumns_FullMethodName        = "/soloboard.v1.SoloBoard/UpdateColumns"
+	SoloBoard_SaveProjectKey_FullMethodName       = "/soloboard.v1.SoloBoard/SaveProjectKey"
+	SoloBoard_DeleteProject_FullMethodName        = "/soloboard.v1.SoloBoard/DeleteProject"
+	SoloBoard_UndoDeleteProject_FullMethodName    = "/soloboard.v1.SoloBoard/UndoDeleteProject"
+	SoloBoard_GetHome_FullMethodName              = "/soloboard.v1.SoloBoard/GetHome"
+	SoloBoard_ListTasks_FullMethodName            = "/soloboard.v1.SoloBoard/ListTasks"
+	SoloBoard_CreateTask_FullMethodName           = "/soloboard.v1.SoloBoard/CreateTask"
+	SoloBoard_UpdateTask_FullMethodName           = "/soloboard.v1.SoloBoard/UpdateTask"
+	SoloBoard_MoveTask_FullMethodName             = "/soloboard.v1.SoloBoard/MoveTask"
+	SoloBoard_PlaceTask_FullMethodName            = "/soloboard.v1.SoloBoard/PlaceTask"
+	SoloBoard_DeleteTask_FullMethodName           = "/soloboard.v1.SoloBoard/DeleteTask"
+	SoloBoard_DeleteFinishedTasks_FullMethodName  = "/soloboard.v1.SoloBoard/DeleteFinishedTasks"
+	SoloBoard_UndoDeleteTask_FullMethodName       = "/soloboard.v1.SoloBoard/UndoDeleteTask"
 )
 
 // SoloBoardClient is the client API for SoloBoard service.
@@ -92,8 +93,12 @@ type SoloBoardClient interface {
 	// Refused (WRONG_KEY) if account_key_id is not the current encryption key.
 	ShareLocalProject(ctx context.Context, in *ShareLocalProjectRequest, opts ...grpc.CallOption) (*ProjectWithTasks, error)
 	// Removes the project for everyone and returns it. The owner can repeat the
-	// call to receive the same content again if the answer was lost.
+	// call to receive the same content again if the answer was lost, until
+	// ForgetStoppedProject.
 	StopSharing(ctx context.Context, in *ProjectRequest, opts ...grpc.CallOption) (*ProjectWithTasks, error)
+	// The owner's browser has saved what StopSharing returned, so the server
+	// deletes its copy. Nothing else deletes it, except deleting the account. Does nothing to any other project, and can be repeated.
+	ForgetStoppedProject(ctx context.Context, in *ProjectRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// These three are for the owner. A new invite for an address
 	// replaces the open one, and a member gets a new link the same way.
 	CreateInvite(ctx context.Context, in *CreateInviteRequest, opts ...grpc.CallOption) (*Invite, error)
@@ -248,6 +253,16 @@ func (c *soloBoardClient) StopSharing(ctx context.Context, in *ProjectRequest, o
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ProjectWithTasks)
 	err := c.cc.Invoke(ctx, SoloBoard_StopSharing_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *soloBoardClient) ForgetStoppedProject(ctx context.Context, in *ProjectRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, SoloBoard_ForgetStoppedProject_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -510,8 +525,12 @@ type SoloBoardServer interface {
 	// Refused (WRONG_KEY) if account_key_id is not the current encryption key.
 	ShareLocalProject(context.Context, *ShareLocalProjectRequest) (*ProjectWithTasks, error)
 	// Removes the project for everyone and returns it. The owner can repeat the
-	// call to receive the same content again if the answer was lost.
+	// call to receive the same content again if the answer was lost, until
+	// ForgetStoppedProject.
 	StopSharing(context.Context, *ProjectRequest) (*ProjectWithTasks, error)
+	// The owner's browser has saved what StopSharing returned, so the server
+	// deletes its copy. Nothing else deletes it, except deleting the account. Does nothing to any other project, and can be repeated.
+	ForgetStoppedProject(context.Context, *ProjectRequest) (*emptypb.Empty, error)
 	// These three are for the owner. A new invite for an address
 	// replaces the open one, and a member gets a new link the same way.
 	CreateInvite(context.Context, *CreateInviteRequest) (*Invite, error)
@@ -587,6 +606,9 @@ func (UnimplementedSoloBoardServer) ShareLocalProject(context.Context, *ShareLoc
 }
 func (UnimplementedSoloBoardServer) StopSharing(context.Context, *ProjectRequest) (*ProjectWithTasks, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method StopSharing not implemented")
+}
+func (UnimplementedSoloBoardServer) ForgetStoppedProject(context.Context, *ProjectRequest) (*emptypb.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ForgetStoppedProject not implemented")
 }
 func (UnimplementedSoloBoardServer) CreateInvite(context.Context, *CreateInviteRequest) (*Invite, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateInvite not implemented")
@@ -887,6 +909,24 @@ func _SoloBoard_StopSharing_Handler(srv interface{}, ctx context.Context, dec fu
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SoloBoardServer).StopSharing(ctx, req.(*ProjectRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SoloBoard_ForgetStoppedProject_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProjectRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SoloBoardServer).ForgetStoppedProject(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SoloBoard_ForgetStoppedProject_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SoloBoardServer).ForgetStoppedProject(ctx, req.(*ProjectRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1341,6 +1381,10 @@ var SoloBoard_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "StopSharing",
 			Handler:    _SoloBoard_StopSharing_Handler,
+		},
+		{
+			MethodName: "ForgetStoppedProject",
+			Handler:    _SoloBoard_ForgetStoppedProject_Handler,
 		},
 		{
 			MethodName: "CreateInvite",

@@ -8,7 +8,7 @@ import { at, FakeStorage, fakeLocks } from '../store/testing';
 import type { StoredProject } from '../domain/types';
 
 type OnlineProject = StoredProject & { memberCount: number };
-type Row = OnlineCopy<OnlineProject> & { requestId: string; gone?: 'deleted' | 'stopped' };
+type Row = OnlineCopy<OnlineProject> & { requestId: string; gone?: 'deleted' | 'stopped' | 'forgotten' };
 
 // Behaves like backend/moves.go.
 class FakeServer {
@@ -25,11 +25,12 @@ class FakeServer {
   }
   remove(id: string) { const row = this.live.find(r => r.project.id === id); if (row) row.gone = 'deleted'; }
   stop(id: string) {
-    const row = this.rows.find(r => r.project.id === id && r.gone !== 'deleted');
+    const row = this.rows.find(r => r.project.id === id && (!r.gone || r.gone === 'stopped'));
     if (!row) throw new MoveError('gone');
     row.gone = 'stopped';
     return structuredClone(row);
   }
+  forgetStopped(id: string) { const row = this.rows.find(r => r.project.id === id && r.gone === 'stopped'); if (row) row.gone = 'forgotten'; }
 }
 
 const lost = new MoveError('unreachable');
@@ -39,7 +40,7 @@ async function setup() {
   const followed: [string, string][] = [], sentKeys: string[] = [];
   // Kept until a move is over, by project.
   const moving = new Map<string, string>(), known = new Set<string>();
-  const hooks: Record<'flush' | 'beforeSend' | 'afterSend' | 'beforeStop' | 'afterStop' | 'beforeRemove', () => unknown> = { flush: () => 0, beforeSend: () => 0, afterSend: () => 0, beforeStop: () => 0, afterStop: () => 0, beforeRemove: () => 0 };
+  const hooks: Record<'flush' | 'beforeSend' | 'afterSend' | 'beforeStop' | 'afterStop' | 'beforeForget' | 'beforeRemove', () => unknown> = { flush: () => 0, beforeSend: () => 0, afterSend: () => 0, beforeStop: () => 0, afterStop: () => 0, beforeForget: () => 0, beforeRemove: () => 0 };
   // A new tab, or the same one after a reload.
   const open = () => {
     const store = createLocalStore({ storage: () => storage, locks, now: () => new Date(at(++minute)), settle: 0 });
@@ -56,6 +57,7 @@ async function setup() {
       fetch: async id => structuredClone(server.live.find(r => r.project.id === id) ?? null),
       remove: async id => { await hooks.beforeRemove(); server.remove(id); },
       stop: async id => { await hooks.beforeStop(); const answer = server.stop(id); await hooks.afterStop(); return answer; },
+      forgetStopped: async id => { await hooks.beforeForget(); server.forgetStopped(id); },
       arrived: () => undefined, left: () => undefined, moved: (id, onlineId) => { followed.push([id, onlineId]); },
     });
     return { store, mover };
@@ -72,6 +74,8 @@ const fails = async (request: Promise<unknown>, code: MoveProblem, unfinished?: 
   expect(error.code).toBe(code);
   if (unfinished !== undefined) expect(error.unfinished).toBe(unfinished);
 };
+// Confirmations are sent without anybody waiting for them.
+const settled = () => new Promise(resolve => setTimeout(resolve, 5));
 const once = (run: () => unknown) => { let done = false; return () => { if (!done) { done = true; return run(); } return undefined; }; };
 const titles = (s: Awaited<ReturnType<typeof setup>>['store']) => s.snapshot().data.tasks.map(t => t.title).sort();
 
@@ -382,14 +386,54 @@ describe('stopping', () => {
     s.hooks.afterStop = once(() => { throw lost; });
     await fails(s.mover.stop(s.online.id, 'Website'), 'unreachable', true);
     const note = s.storage.getItem(movesKey)!;
+    // As if the page had closed between saving it and clearing the note.
+    s.hooks.beforeForget = once(() => { throw lost; });
     const tab = s.open();
     await tab.mover.resume(s.online.id);
+    await settled();
     expect(titles(tab.store)).toEqual(['Draft', 'Private']);
-    // As if the page had closed between saving it and clearing the note.
     s.storage.setItem(movesKey, note);
     const next = s.open();
     await next.mover.resume(s.online.id);
     expect(titles(next.store)).toEqual(['Draft', 'Private']);
+    await settled();
+    expect(s.storage.getItem(movesKey)).toBeNull();
+  });
+
+  test('the server deletes its copy only after the project is saved here', async () => {
+    const s = await shared();
+    let saved = false, note: string | null = 'not asked';
+    s.hooks.beforeForget = () => { saved = s.open().store.snapshot().data.projects.some(p => p.id === s.online.id); note = s.storage.getItem(movesKey); };
+    await s.mover.stop(s.online.id, 'Website');
+    expect(saved).toBe(true);
+    expect(note).not.toContain('stop');
+    await settled();
+    expect(s.server.rows[0].gone).toBe('forgotten');
+    expect(s.storage.getItem(movesKey)).toBeNull();
+  });
+
+  test('a lost confirmation is sent again later, also after sharing the project again', async () => {
+    const s = await shared();
+    s.hooks.beforeForget = once(() => { throw lost; });
+    await s.mover.stop(s.online.id, 'Website');
+    await settled();
+    expect(titles(s.store)).toEqual(['Draft', 'Private']);
+    // Not a move that is still to be finished.
+    expect(s.mover.pending()).toEqual([]);
+    expect(s.server.rows[0].gone).toBe('stopped');
+
+    await s.mover.share(s.online.id);
+    const tab = s.open();
+    s.setAccount('bob');
+    await tab.mover.confirmSaved();
+    s.setAccount('alice');
+    s.setConnected(false);
+    await tab.mover.confirmSaved();
+    expect(s.server.rows[0].gone).toBe('stopped');
+    s.setConnected(true);
+    await tab.mover.confirmSaved();
+    expect(s.server.rows[0].gone).toBe('forgotten');
+    expect(s.server.live).toHaveLength(1);
     expect(s.storage.getItem(movesKey)).toBeNull();
   });
 
@@ -399,6 +443,7 @@ describe('stopping', () => {
     await fails(s.mover.stop(s.online.id, 'Website'), 'not-saved', true);
     expect(titles(s.store)).toEqual(['Private']);
     expect(s.mover.pending()).toHaveLength(1);
+    expect(s.server.rows[0].gone).toBe('stopped');
     s.storage.limit = Infinity;
     await s.open().mover.resume(s.online.id);
     s.store.refresh();

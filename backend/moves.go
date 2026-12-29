@@ -11,6 +11,7 @@ import (
 	"github.com/soloboard/soloboard/backend/internal/domain"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
@@ -144,8 +145,8 @@ func projectWithTasks(ctx context.Context, q querier, owner, id string) (*pb.Pro
 }
 
 // StopSharing gives a project back to its owner and takes it offline. The rows
-// stay for a while (purgeStopped), so that repeating the call returns the same
-// content.
+// stay until the browser has saved them (ForgetStoppedProject), so that repeating
+// the call returns the same content.
 func (s *server) StopSharing(ctx context.Context, req *pb.ProjectRequest) (*pb.ProjectWithTasks, error) {
 	owner := userID(ctx)
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -184,4 +185,18 @@ func (s *server) StopSharing(ctx context.Context, req *pb.ProjectRequest) (*pb.P
 		return nil, internal(err)
 	}
 	return out, nil
+}
+
+// ForgetStoppedProject deletes what StopSharing kept. Only the browser knows that
+// it has saved the project, so nothing else deletes it. What stays is the empty
+// row of a deleted project, for as long as those stay: repeating the request that
+// shared it would otherwise bring it back.
+func (s *server) ForgetStoppedProject(ctx context.Context, req *pb.ProjectRequest) (*emptypb.Empty, error) {
+	if _, err := s.db.ExecContext(ctx, `WITH gone AS (
+		UPDATE projects SET content='',moved_at=NULL,stopped_sharing=false,deleted_at=now(),undo_token=NULL,undo_expires_at=NULL
+		WHERE stopped_sharing AND owner_id=$1 AND id=$2 RETURNING owner_id,id)
+		DELETE FROM tasks t USING gone g WHERE t.owner_id=g.owner_id AND t.project_id=g.id`, userID(ctx), req.ProjectId); err != nil {
+		return nil, internal(err)
+	}
+	return &emptypb.Empty{}, nil
 }

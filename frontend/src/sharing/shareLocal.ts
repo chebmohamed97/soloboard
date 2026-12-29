@@ -30,6 +30,8 @@ export type PendingShare = {
 };
 export type PendingStop = { kind: 'stop'; projectId: string; account: string; name: string; called: boolean };
 export type Move = PendingShare | PendingStop;
+// A stopped project that is saved here. The server keeps its copy until it hears that.
+type Saved = { kind: 'saved'; projectId: string; account: string };
 
 export type OnlineCopy<P extends StoredProject = StoredProject, T extends StoredTask = StoredTask> = { project: P; tasks: T[] };
 export type MoveProblem = 'offline' | 'signed-out' | 'unreachable' | 'busy' | 'too-large' | 'full' | 'invalid' | 'unknown'
@@ -90,9 +92,10 @@ export function returnedBoard({ project, tasks }: OnlineCopy): Board {
 }
 
 export const movesKey = 'soloboard-moves';
-const isMove = (value: unknown): value is Move => {
-  const move = value as Move | null;
+const isMove = (value: unknown): value is Move | Saved => {
+  const move = value as Move | Saved | null;
   if (!move || typeof move !== 'object' || typeof move.projectId !== 'string' || typeof move.account !== 'string') return false;
+  if (move.kind === 'saved') return true;
   return move.kind === 'stop' ? typeof move.name === 'string' : move.kind === 'share' && typeof move.requestId === 'string' && Array.isArray(move.sent)
     && typeof move.keyId === 'string';
 };
@@ -129,6 +132,8 @@ export type MoveEnvironment<P extends StoredProject, T extends StoredTask> = {
   // Deletes an online project. One that is already gone is fine.
   remove: (projectId: string) => Promise<void>;
   stop: (projectId: string) => Promise<OnlineCopy<P, T>>;
+  // Lets the server delete what it kept of a stopped project.
+  forgetStopped: (projectId: string) => Promise<unknown>;
   // The online list learns of a project just before it leaves this browser, or after it came back.
   arrived: (copy: OnlineCopy<P, T>) => void;
   left: (projectId: string) => void;
@@ -138,26 +143,27 @@ export type MoveEnvironment<P extends StoredProject, T extends StoredTask> = {
 
 export function createMover<P extends StoredProject & { memberCount: number }, T extends StoredTask>(env: MoveEnvironment<P, T>) {
   const { store } = env;
-  const read = (): Move[] => {
+  const read = (): (Move | Saved)[] => {
     try { const list = JSON.parse(env.storage().getItem(movesKey) ?? '[]'); return Array.isArray(list) ? list.map(withoutLock).filter(isMove) : []; } catch { return []; }
   };
-  let moves = read();
+  const unfinished = (list: (Move | Saved)[]) => list.filter((m): m is Move => m.kind !== 'saved');
+  let notes = read(), moves = unfinished(notes);
   const listeners = new Set<() => void>();
-  const set = (next: Move[]) => { moves = next; listeners.forEach(listener => listener()); };
+  const set = (next: (Move | Saved)[]) => { notes = next; moves = unfinished(next); listeners.forEach(listener => listener()); };
   const refresh = () => {
     // Without storage there is only this tab, and its memory.
     if (store.snapshot().mode === 'memory') return;
     const next = read();
-    if (JSON.stringify(next) !== JSON.stringify(moves)) set(next);
+    if (JSON.stringify(next) !== JSON.stringify(notes)) set(next);
   };
-  const write = (next: Move[]) => {
+  const write = (next: (Move | Saved)[]) => {
     if (store.snapshot().mode !== 'memory') {
       try { if (next.length) env.storage().setItem(movesKey, JSON.stringify(next)); else env.storage().removeItem(movesKey); }
       catch (error) { throw new MoveError('not-stored', false, error); }
     }
     set(next);
   };
-  const others = (move: Move) => moves.filter(m => m.projectId !== move.projectId);
+  const others = (move: Move) => notes.filter(m => m.kind === 'saved' || m.projectId !== move.projectId);
   const put = <M extends Move>(move: M) => { write([...others(move), move]); return move; };
   const drop = (move: Move) => { write(others(move)); env.keys.forget(move.projectId); };
 
@@ -260,14 +266,32 @@ export function createMover<P extends StoredProject & { memberCount: number }, T
       await store.change(board => board.projects.some(p => p.id === move.projectId) ? { board, result: undefined } : restore(board, returned));
     } catch (error) { env.left(move.projectId); throw new MoveError('not-saved', true, error); }
     env.left(move.projectId);
-    drop(move);
+    // In one write, so that the project is never asked for again after the server was told.
+    write([...others(move), { kind: 'saved', projectId: move.projectId, account: move.account }]);
+    env.keys.forget(move.projectId);
+    void confirmSaved();
     return answer;
+  }
+
+  // Tells the server which stopped projects are saved here. What does not arrive
+  // stays written down for the next time.
+  async function confirmSaved() {
+    const account = env.account();
+    if (!account || !env.isConnected()) return;
+    refresh();
+    try {
+      for (const saved of notes.filter(m => m.kind === 'saved' && m.account === account)) {
+        await env.forgetStopped(saved.projectId);
+        await env.inTurn(async () => { refresh(); write(notes.filter(m => m.kind !== 'saved' || m.projectId !== saved.projectId)); });
+      }
+    } catch { /* Tried again on the next connection. */ }
   }
 
   return {
     pending: () => moves,
     subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
     refresh,
+    confirmSaved,
     // An interrupted move goes on with the key it was started with.
     share: (projectId: string) => env.inTurn(async () => {
       if (projectId === workspaceId) throw new MoveError('invalid');
@@ -284,7 +308,7 @@ export function createMover<P extends StoredProject & { memberCount: number }, T
       if (mode === 'memory') throw new MoveError('no-storage');
       if (mode !== 'stored') throw new MoveError('not-stored');
       signedIn();
-      const isNew = !read().some(m => m.projectId === projectId);
+      const isNew = !unfinished(read()).some(m => m.projectId === projectId);
       refuseOthers(!isNew);
       if (isNew && known && (used + sizeOf(JSON.stringify(returnedBoard(known))) + 1000 > storageLimit || data.projects.length >= 100)) throw new MoveError('no-room');
       if (isNew) env.keys.keep(projectId);
