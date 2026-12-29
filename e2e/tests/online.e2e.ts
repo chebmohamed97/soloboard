@@ -144,11 +144,12 @@ test('a session that ended shows as signed out, with local work unaffected', asy
   await createTask(page, 'Local task');
   const before = await storedText(page);
   await signIn(page, 'dave');
-  // Keycloak refuses a token that it did not issue, as it does with an expired one.
+  // The access token has expired, and Keycloak refuses to renew it: it did not
+  // issue this refresh token.
   await page.evaluate(() => {
     const session = JSON.parse(localStorage.getItem('soloboard-session')!);
     const [head, body] = session.refreshToken.split('.');
-    localStorage.setItem('soloboard-session', JSON.stringify({ ...session, refreshToken: `${head}.${body}.AAAA` }));
+    localStorage.setItem('soloboard-session', JSON.stringify({ ...session, refreshToken: `${head}.${body}.AAAA`, timeSkew: session.timeSkew - 3600 }));
   });
   await page.goto('/data');
   await expect(page.getByRole('button', { name: 'Turn on sync' })).toBeVisible();

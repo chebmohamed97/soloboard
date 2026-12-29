@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { appUrl, card, changeKey, completeSignIn, createKey, createProject, createTask, enterKey, expect, expectSynced, interfere, nav, readSession, encryptionKey, refreshing, setUpKey, signIn, sql, storedTitles, syncSwitch, test, turnOnSync, unseal, users, watchErrors } from '../helpers/test';
+import { appUrl, card, changeKey, completeSignIn, createKey, createProject, createTask, enterKey, expect, expectSynced, interfere, nav, encryptionKey, refreshing, setUpKey, signIn, sql, storedTitles, syncSwitch, test, turnOnSync, unseal, users, watchErrors } from '../helpers/test';
 
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true });
 const storedKey = (page: Page) => page.evaluate(() => localStorage.getItem('soloboard-key'));
@@ -158,23 +158,16 @@ test('starting over without the key deletes what is online and keeps the tasks e
 test('a browser that synced before there were keys keeps its tasks and offers to go on', async ({ newDevice }) => {
   const { page } = await newDevice();
   await synced(page, 'Pack');
-  // Every load renews the sign-in, and one that is interrupted by the next load ends it.
-  const load = async (open: () => Promise<unknown>) => {
-    const before = token;
-    await open();
-    await expect.poll(async () => token = (await readSession(page))?.token).not.toBe(before);
-  };
-  let token = (await readSession(page))?.token;
   // As the migration leaves it.
   await page.goto('about:blank');
   await sql('DELETE FROM synced_copies');
   await sql(`UPDATE accounts SET key_id=''`);
   // Gone before the app starts, which would otherwise register the key again.
   await page.addInitScript(() => { if (!sessionStorage.getItem('updated')) { sessionStorage.setItem('updated', '1'); localStorage.removeItem('soloboard-key'); } });
-  await load(() => page.goto('/'));
+  await page.goto('/');
   await expect(setUpNotice(page)).toBeVisible();
   expect(await storedTitles(page)).toEqual(['Pack']);
-  await load(() => page.reload());
+  await page.reload();
   await setUpNotice(page).getByRole('button', { name: 'Set up' }).click();
   await dialog(page, 'Sync').getByRole('button', { name: 'Turn on sync' }).click();
   await setUpKey(page);

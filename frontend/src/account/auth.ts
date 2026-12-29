@@ -3,6 +3,7 @@ import Keycloak from 'keycloak-js';
 import { returningFromSignIn } from './address';
 import { dropIntent, keepIntent, type Intent } from './intent';
 import { keepInviteForSignIn } from '../sharing/invite';
+import { claimsOf, isUsable } from './token';
 
 export const keycloak = new Keycloak({
   url: import.meta.env.VITE_KEYCLOAK_URL || `${window.location.origin}/auth`,
@@ -41,7 +42,7 @@ function setSignedIn() {
 // The offline token is kept in localStorage so the sign-in survives closing the
 // browser. It ends at sign-out, after 30 days without use, or after 90 days.
 const sessionKey = 'soloboard-session';
-type Session = { token?: string; refreshToken?: string; idToken?: string };
+type Session = { token?: string; refreshToken?: string; idToken?: string; timeSkew?: number };
 
 // Keycloak accepts each refresh token only once and ends the session if one is
 // replayed, so tabs take turns and always spend the latest stored token.
@@ -50,7 +51,7 @@ async function withSessionLock<T>(task: () => Promise<T>, signal?: AbortSignal):
 }
 
 function saveSession() {
-  const session = JSON.stringify({ token: keycloak.token, refreshToken: keycloak.refreshToken, idToken: keycloak.idToken });
+  const session = JSON.stringify({ token: keycloak.token, refreshToken: keycloak.refreshToken, idToken: keycloak.idToken, timeSkew: keycloak.timeSkew ?? undefined });
   try { localStorage.setItem(sessionKey, session); }
   catch {
     // Storage is full: the old token is spent, so give up its space for the new one.
@@ -81,12 +82,22 @@ function initialize() {
   keycloak.onAuthLogout = () => { removeSession(); setState(notSignedIn()); };
   // No onLoad check: the stored token is what signs a returning visitor in, and
   // asking Keycloak as well would reload the page for everyone signed out.
-  initialization ??= withSessionLock(() => keycloak.init({ ...loadSession(), scope: 'openid offline_access', pkceMethod: 'S256', checkLoginIframe: false }));
+  initialization ??= withSessionLock(async () => {
+    const session = loadSession();
+    // Given a session, init always renews it. Leaving the page before the answer
+    // is stored loses the only valid refresh token, and with it the sign-in, so
+    // this is not done at every start but only when the token is about to expire.
+    const isReused = !returningFromSignIn() && isUsable(session.token, session.timeSkew);
+    await keycloak.init({ ...(isReused ? {} : session), scope: 'openid offline_access', pkceMethod: 'S256', checkLoginIframe: false });
+    if (!isReused) return;
+    const claims = claimsOf(session.token);
+    Object.assign(keycloak, { ...session, tokenParsed: claims, subject: claims.sub, sessionId: claims.sid, authenticated: true });
+  });
   return initialization;
 }
 
-// Restores a saved sign-in in the background. Does not contact Keycloak for
-// someone who has none, and never keeps the rest of the app waiting.
+// Restores a saved sign-in in the background. Contacts Keycloak only if the
+// saved token has to be renewed, and never keeps the rest of the app waiting.
 export async function restoreSignIn() {
   if (state.status !== 'signed-out' || !(hasSession() || returningFromSignIn())) return;
   const returning = returningFromSignIn();
@@ -150,8 +161,6 @@ export async function signOut() {
   if (reachable && keycloak.didInitialize) await keycloak.logout({ redirectUri: window.location.origin });
   else setState(signedOut);
 }
-
-const claimsOf = (token = ''): { sub?: string; sid?: string } => { try { return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { return {}; } };
 
 // Spends the latest stored refresh token.
 function renewToken() {

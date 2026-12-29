@@ -282,7 +282,7 @@ test('a backup imported after damage replaces the account and the other devices 
 
   await importWhileDamaged(a, 'From the backup', '2026-01-05T10:00:00.000Z');
   // Nothing is sent before sync is turned on, also after a reload. The button
-  // shows that the sign-in was renewed: leaving before that can end it.
+  // shows that the sign-in was restored.
   await a.goto('/data');
   await expect(a.getByRole('button', { name: 'Sign out' })).toBeVisible();
   expect((await rows()).map(titlesIn)).toEqual([['Newer online']]);

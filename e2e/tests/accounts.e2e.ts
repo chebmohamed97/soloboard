@@ -248,3 +248,32 @@ test.describe('with Google', () => {
     expect(await userId(other)).toBe(id);
   });
 });
+
+test('opening pages keeps the sign-in, also when each one is left at once', async ({ newDevice }) => {
+  const { page } = await newDevice();
+  await signIn(page, 'alice');
+  const isSignedIn = () => expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await page.goto('/data');
+  await isSignedIn();
+  let renewals = 0;
+  page.on('request', request => { if (request.url().endsWith('/openid-connect/token')) renewals++; });
+  const before = await readSession(page);
+  for (const ms of [0, 15, 25, 30, 35, 40, 60, 100]) {
+    await page.reload({ waitUntil: 'commit' });
+    await page.waitForTimeout(ms);
+  }
+  await page.goto('/data');
+  await isSignedIn();
+  expect(renewals).toBe(0);
+  expect(await readSession(page)).toEqual(before);
+
+  // A token that has expired is renewed when the app opens.
+  await page.evaluate(() => {
+    const session = JSON.parse(localStorage.getItem('soloboard-session')!);
+    localStorage.setItem('soloboard-session', JSON.stringify({ ...session, timeSkew: session.timeSkew - 3600 }));
+  });
+  await page.reload();
+  await isSignedIn();
+  await expect.poll(async () => (await readSession(page))?.refreshToken).not.toBe(before!.refreshToken);
+  expect(renewals).toBe(1);
+});
