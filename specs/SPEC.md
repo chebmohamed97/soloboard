@@ -94,6 +94,8 @@ Sharing is per project. The owner invites people by email address, to edit the t
   - Signing in is never required. Browsers rename their menus, so check the steps against their help pages now and then.
 - **About** (`/about`) says in short what SoloBoard is for, why it is fast, who can read which tasks, and how agents reach the open tab. It shows one task as the browser stores it and as the server stores it, encrypted. Keep its claims true when storage, encryption, sharing or agent access changes. It is linked from the sidebar and the welcome panel.
 
+Whoever runs a server can set the address of a donation page (`SUPPORT_URL`). The app then links to it as "Support SoloBoard" in three places: in the sidebar below About, as a heart in the top bar, and in the last section of the About page. Without an address, none of them is shown. They are plain links that open a new tab: the app loads nothing from the donation service and handles no payments. Supporting is optional, and the app never asks for it with a message or a reminder.
+
 ## Experience requirements
 
 - The app feels fast and uncomplicated.

@@ -153,6 +153,8 @@ services:
     cap_drop: [ALL]
     build:
       context: ./frontend
+      args:
+        VITE_SUPPORT_URL: ${SUPPORT_URL:-}
 
 volumes:
   soloboard-postgres:

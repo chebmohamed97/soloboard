@@ -5,7 +5,7 @@
   --bg: #f6f6f8; --surface: #fff; --sunken: #eeeef1; --hover: #e6e7ea;
   --border: #dfe0e4; --border-strong: #c3c8cf;
   --text: #19171b; --text-2: #4b4850; --text-3: #6a676e;
-  --accent: #b02340; --accent-hover: #951c35; --on-accent: #fff; --accent-soft: #f8e6ea; --accent-text: #9c1e38;
+  --accent: #b02340; --accent-hover: #951c35; --on-accent: #fff; --accent-soft: #f8e6ea; --accent-text: #9c1e38; --heart: #b02340;
   --danger: #b5400f; --danger-hover: #98350b; --danger-soft: #fdeee6; --warn: #855800; --warn-soft: #fbf2dc;
   --done: #57535c;
   --gray: #7f7c85; --orange: #cf7a2f; --purple: #766ec6; --green: #3f9168; --blue: #3d7fb8; --pink: #c25a8c; --teal: #2b9196; --yellow: #ad8f16;
@@ -23,7 +23,7 @@
   --bg: #0a090b; --surface: #19171b; --sunken: #131114; --hover: #262329;
   --border: #2b282f; --border-strong: #4b4751;
   --text: #f3f4f6; --text-2: #c3c8cf; --text-3: #979ca5;
-  --accent: #b02340; --accent-hover: #c52c4b; --on-accent: #fff; --accent-soft: #3a1620; --accent-text: #f3f4f6;
+  --accent: #b02340; --accent-hover: #c52c4b; --on-accent: #fff; --accent-soft: #3a1620; --accent-text: #f3f4f6; --heart: #e0506d;
   --danger: #ff9472; --danger-hover: #ffab90; --danger-soft: #3a2018; --warn: #e8c468; --warn-soft: #332a17;
   --done: #a9afb8;
   --gray: #979ca5; --orange: #e59a55; --purple: #a29be8; --green: #6bbd92; --blue: #75b0e2; --pink: #e58fb7; --teal: #5fc0c4; --yellow: #d8bd55;
@@ -38,6 +38,7 @@ button { cursor: pointer; border: 0; background: transparent; padding: 0; text-a
 button:disabled { cursor: not-allowed; }
 h1, h2, p, ul, fieldset { margin: 0; padding: 0; border: 0; }
 ul { list-style: none; }
+a.nav-item, a.outline-btn { text-decoration: none; }
 h1, h2 { font-family: var(--display); font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .modal:focus { outline: none; }
@@ -56,6 +57,7 @@ h1, h2 { font-family: var(--display); font-weight: 700; letter-spacing: -.02em; 
 .danger-text-btn:hover { background: var(--danger-soft); }
 .icon-btn { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--radius-sm); color: var(--text-3); }
 .icon-btn:hover, .icon-btn[aria-expanded='true'] { background: var(--hover); color: var(--text); }
+.heart-btn, .heart-btn:hover { color: var(--heart); }
 .light-btn { flex: none; height: 32px; padding: 0 10px; display: inline-flex; align-items: center; gap: 7px; border-radius: var(--radius-sm); color: var(--text-2); font-size: .875rem; font-weight: 600; white-space: nowrap; }
 .light-btn:hover { background: var(--hover); color: var(--text); }
 .light-btn svg { flex: none; fill: transparent; transition: fill .5s, filter .5s; }
@@ -610,6 +612,9 @@ button.new-project-card:hover { border-color: var(--text-3); background: var(--s
 .about-features dt { display: flex; align-items: center; gap: 9px; font-weight: 600; }
 .about-features dt svg { flex: none; color: var(--text-3); }
 .about-features dd { margin: 2px 0 0 26px; color: var(--text-2); font-size: .9375rem; }
+.about-support { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
+.about-support svg { color: var(--accent-text); }
+.about-support small { color: var(--text-3); font-size: .8125rem; }
 .about-end { display: flex; align-items: center; gap: 12px; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--text-2); }
 .about-end svg { flex: none; color: var(--text-3); }
 .about-end p { flex: 1; }

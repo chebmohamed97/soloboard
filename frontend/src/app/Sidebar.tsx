@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronRight, CloudOff, Download, HardDrive, House, Inbox, Info, Layers3, Lock, MoreHorizontal, NotebookPen, Plus, TriangleAlert, Users, X } from 'lucide-react';
+import { ChevronRight, CloudOff, Download, HardDrive, Heart, House, Inbox, Info, Layers3, Lock, MoreHorizontal, NotebookPen, Plus, TriangleAlert, Users, X } from 'lucide-react';
 import { useAuth } from '../account/auth';
 import AgentRow from '../agents/AgentRow';
 import { useNow } from '../ui/useNow';
@@ -9,6 +9,7 @@ import { useDevice } from '../store/device';
 import { isInstalled } from './install';
 import { saveStatus, useConnected } from './status';
 import StatusMark from './StatusMark';
+import { supportUrl } from './support';
 import { useSyncStatus } from '../sync/syncSession';
 import { isAlmostFull } from '../store/local';
 import { useLocal, workspaceId } from '../store';
@@ -83,6 +84,7 @@ export default function Sidebar({ page, projects, tasks, loading, open, onClose,
     </button>
     {!isInstalled() && <button className="nav-item" aria-current={page === 'install' ? 'page' : undefined} onClick={() => onNavigate('install')}><Download size={17}/><span>Install the app</span></button>}
     <button className="nav-item" aria-current={page === 'about' ? 'page' : undefined} onClick={() => onNavigate('about')}><Info size={17}/><span>About SoloBoard</span></button>
+    {supportUrl && <a className="nav-item" href={supportUrl} target="_blank" rel="noopener noreferrer"><Heart size={17}/><span>Support SoloBoard</span></a>}
     <p className="sr-only" role="status">{status.announce}</p>
   </aside>;
 }

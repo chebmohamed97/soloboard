@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Lightbulb, Menu, Plus, X } from 'lucide-react';
+import { Check, Heart, Lightbulb, Menu, Plus, X } from 'lucide-react';
 import { useAgentAccess } from '../agents/access';
 import { watchAgents } from '../agents/agents';
 import { useAgentSetup } from '../agents/useAgentSetup';
@@ -24,6 +24,7 @@ import { useRoute } from './router';
 import SearchBox from './SearchBox';
 import ShareDialog from '../sharing/ShareDialog';
 import Sidebar from './Sidebar';
+import { supportUrl } from './support';
 import SyncNotices from '../sync/SyncNotices';
 import { useSyncSetup } from '../sync/SyncSetup';
 import BackupReminder from '../backup/BackupReminder';
@@ -231,6 +232,7 @@ export default function App() {
         <button className="icon-btn mobile-menu" aria-label="Open navigation" onClick={() => setMobileNav(true)}><Menu size={19}/></button>
         <SearchBox projects={projects} tasks={usableTasks} notes={stored.data.notes} addTo={addTo} onAdd={addFromSearch} onOpen={editor.openEdit} onOpenNote={notes.openNote} onOpenProject={id => goTo(id)}/>
         <button className="light-btn" type="button" aria-label={lightLabel} title={lightLabel} onClick={event => { saveTheme(otherTheme); switchTheme(otherTheme, event.currentTarget, () => setTheme(otherTheme)); }}><Lightbulb size={18}/><span>{lightLabel}</span></button>
+        {supportUrl && <a className="icon-btn heart-btn" href={supportUrl} target="_blank" rel="noopener noreferrer" aria-label="Support SoloBoard" title="Support SoloBoard"><Heart size={18}/></a>}
         <button className="primary-btn new-task-btn" aria-label="New task" aria-keyshortcuts="N" disabled={!canAdd} onClick={() => editor.openNew(newTaskProject)}><Plus size={16}/><span>New task</span><kbd>N</kbd></button>
       </header>
       <StorageNotice onDeleteFinished={askToDeleteFinished}/>

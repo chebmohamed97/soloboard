@@ -1,4 +1,5 @@
-import { Bot, Check, Columns3, FileDown, HardDrive, KeyRound, ListChecks, Lock, Moon, NotebookPen, PanelsTopLeft, RefreshCw, Server, Users, CalendarClock } from 'lucide-react';
+import { Bot, Check, Columns3, FileDown, HardDrive, Heart, KeyRound, ListChecks, Lock, Moon, NotebookPen, PanelsTopLeft, RefreshCw, Server, Users, CalendarClock } from 'lucide-react';
+import { supportUrl } from './support';
 
 // The task below as SoloBoard really encrypted it (encryption/), cut short.
 const keyId = '97f548c2226c2eed';
@@ -88,6 +89,12 @@ export default function AboutPage({ onNavigate }: { onNavigate: (page: string) =
         <div><dt><Moon size={17}/>Light and dark</dt><dd>Switch with the lamp at the top.</dd></div>
       </dl>
     </section>
+
+    {supportUrl && <section className="about-part">
+      <h2>Help keep SoloBoard running</h2>
+      <p>SoloBoard is free. If it is useful to you, you can help pay for its server. Supporting is optional.</p>
+      <div className="about-support"><a className="outline-btn" href={supportUrl} target="_blank" rel="noopener noreferrer"><Heart size={16}/>Support SoloBoard</a><small>Opens our donation page in a new tab.</small></div>
+    </section>}
 
     <footer className="about-end"><KeyRound size={18}/><p>See where your tasks are kept, and turn on sync or agents.</p><button className="outline-btn" onClick={() => onNavigate('data')}>Your data</button></footer>
   </section>;
