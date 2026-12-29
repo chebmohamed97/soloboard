@@ -40,7 +40,7 @@ docker compose down
 - Private notes next to the projects: a title and plain text, at normal size or filling the page.
 - Optional sync between devices, off until you turn it on. It keeps the latest version online, and an exported file is the backup.
 - Persistent project navigation with create, rename, and confirmed delete flows.
-- Each page has its own address (`/`, `/my-tasks`, `/notes`, `/data`, `/install`, `/about`, `/projects/<id>`), so reload, bookmarks and back/forward work.
+- Each page has its own address (`/`, `/my-tasks`, `/notes`, `/data`, `/install`, `/about`, `/privacy`, `/projects/<id>`), so reload, bookmarks and back/forward work.
 - Home overview with what needs attention next (overdue or due within a week) and progress per project. My tasks lists everything open, grouped by project in board order.
 - One-click completion with undo, inline "Add task" in every column, keyboard search that also adds tasks (Ctrl/⌘ K), a key for a new task (N), and a light/dark theme that follows the device until you choose one.
 - Board and list view of each project.

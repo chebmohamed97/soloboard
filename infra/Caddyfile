@@ -76,13 +76,13 @@
 
   # The built app. A new file in frontend/public has to be added here. Without
   # that, the service worker (sw.js) cannot save the app for use offline either.
-  @app path / /index.html /sw.js /manifest.json /soloboard-mark.svg /icon-192.png /icon-512.png /apple-touch-icon.png /assets/*
+  @app path / /index.html /sw.js /manifest.json /soloboard-mark.svg /icon-192.png /icon-512.png /apple-touch-icon.png /link-preview.png /assets/*
   handle @app {
     import frontend
   }
 
   # The app's page addresses, so that opening or reloading one works (frontend/src/app/router.ts).
-  @page path_regexp ^/(my-tasks|notes|data|install|about|projects/[A-Za-z0-9_-]+)$
+  @page path_regexp ^/(my-tasks|notes|data|install|about|privacy|projects/[A-Za-z0-9_-]+)$
   handle @page {
     import frontend
   }

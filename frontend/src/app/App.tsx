@@ -4,6 +4,7 @@ import { useAgentAccess } from '../agents/access';
 import { watchAgents } from '../agents/agents';
 import { useAgentSetup } from '../agents/useAgentSetup';
 import AboutPage from './AboutPage';
+import PrivacyPage from './PrivacyPage';
 import DataPage from './DataPage';
 import InstallPage from './InstallPage';
 import HomePage, { MyTasksPage } from './HomePage';
@@ -18,6 +19,7 @@ import WrongAccount from '../sharing/WrongAccount';
 import { ConfirmDialog, isDialogOpen, type Confirmation } from '../ui/Modal';
 import ColumnsDialog from '../projects/ColumnsDialog';
 import ProjectDialog from '../projects/ProjectDialog';
+import { addSample } from '../projects/sample';
 import ProjectPage, { MissingProject } from './ProjectPage';
 import Recovery from '../backup/Recovery';
 import { useRoute } from './router';
@@ -30,7 +32,7 @@ import { useSyncSetup } from '../sync/SyncSetup';
 import BackupReminder from '../backup/BackupReminder';
 import StorageNotice, { explain, isStorageFailure } from '../backup/StorageNotice';
 import { firstOpen } from '../domain/columns';
-import { deleteProject, leaveProject, local, useBoard, useLocal, useOnline, workspaceId, type Deletion } from '../store';
+import { deleteProject, keepStorage, leaveProject, local, useBoard, useLocal, useOnline, workspaceId, type Deletion } from '../store';
 import { refresh, reload, snapshot as onlineSnapshot } from '../store/online';
 import { movedTo } from '../sharing/shareLocal';
 import { isShared } from '../tasks/tasks';
@@ -43,7 +45,7 @@ import { useTaskEditor } from '../tasks/useTaskEditor';
 import { useNoteEditor } from '../notes/useNoteEditor';
 import NotesPage from './NotesPage';
 
-const pageTitles: Record<string, string> = { home: '', 'my-tasks': 'My tasks', notes: 'Notes', data: 'Your data', install: 'Install SoloBoard', about: 'About' };
+const pageTitles: Record<string, string> = { home: '', 'my-tasks': 'My tasks', notes: 'Notes', data: 'Your data', install: 'Install SoloBoard', about: 'About', privacy: 'Privacy' };
 
 export default function App() {
   const board = useBoard();
@@ -201,6 +203,14 @@ export default function App() {
       return true;
     } catch (cause) { report.error(cause, 'The task could not be added. Try again.'); return false; }
   };
+  const openSample = async () => {
+    report.clear();
+    try {
+      const sample = await local.change(addSample);
+      keepStorage();
+      goTo(sample.id);
+    } catch (cause) { report.error(cause, 'The sample project could not be added. Try again.'); }
+  };
   // N opens a new task on every page.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -243,12 +253,13 @@ export default function App() {
       {error && <div className="error-banner" role="alert"><span>{error.message}</span>{error.retry && <button onClick={error.retry}>Retry</button>}<button aria-label="Dismiss" onClick={() => setError(null)}><X size={15}/></button></div>}
       {notes.inPage}
       {/* Stays as it was behind an expanded note. */}
-      <div style={{ display: notes.expanded ? 'none' : 'contents' }}>{page === 'home' ? <HomePage {...lists} loading={syncSetup.busy && isEmpty(stored.data)} onSync={syncSetup.start} onNewTask={() => editor.openNew(workspaceId)} onNewProject={() => setProjectDialog('new')} onImport={importer.choose}/>
+      <div style={{ display: notes.expanded ? 'none' : 'contents' }}>{page === 'home' ? <HomePage {...lists} loading={syncSetup.busy && isEmpty(stored.data)} onSync={syncSetup.start} onNewTask={() => editor.openNew(workspaceId)} onNewProject={() => setProjectDialog('new')} onSample={openSample} onImport={importer.choose}/>
         : page === 'my-tasks' ? <MyTasksPage {...lists}/>
         : page === 'notes' ? <NotesPage notes={stored.data.notes} forAgents={!!agents && !agents.off && agents.app.includes('work_on_notes')} canAdd={mode !== 'newer'} onOpen={notes.openNote} onNew={notes.openNew}/>
         : page === 'data' ? <DataPage syncSetup={syncSetup} newKey={newKey} agentSetup={agentSetup} showAgents={showAgents} onImport={importer.choose} onConfirm={setConfirmation} onToast={showToast} onError={message => setError({ message })}/>
         : page === 'install' ? <InstallPage syncSetup={syncSetup}/>
         : page === 'about' ? <AboutPage onNavigate={next => goTo(next)}/>
+        : page === 'privacy' ? <PrivacyPage/>
         : project ? <ProjectPage project={project} moveTargets={projects.filter(p => p.id !== workspaceId && !isReadOnly(p))} tasks={tasks} view={view} readOnly={isReadOnly(project)} unavailable={isUnavailable(project)} actions={actions} onView={next => navigate({ view: next }, true)} onOpen={editor.openEdit} onMembers={() => share(project)} onEditColumns={() => setColumnsOf(project.id)} isLinkIncomplete={incompleteLink === project.id} onEnterKey={() => newKey.start('', 'sharing')}/>
         : <MissingProject loading={loadingOnline}/>}</div>
     </main>

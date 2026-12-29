@@ -3,9 +3,9 @@ import { workspaceId } from '../store';
 
 // Each page has its own address, so reloading, bookmarks and back/forward keep
 // you where you are. A new page path also has to be allowed in infra/Caddyfile.
-const namedPages = ['my-tasks', 'notes', 'data', 'install', 'about'];
+const namedPages = ['my-tasks', 'notes', 'data', 'install', 'about', 'privacy'];
 export type View = 'board' | 'list';
-// page is 'home', 'my-tasks', 'notes', 'data', 'install', 'about' or a project id.
+// page is 'home', 'my-tasks', 'notes', 'data', 'install', 'about', 'privacy' or a project id.
 export type Route = { page: string; view: View };
 
 // The Workspace is a place to write tasks down, so it opens as a list.

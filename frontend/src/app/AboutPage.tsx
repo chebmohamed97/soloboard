@@ -1,25 +1,11 @@
 import { Bot, Check, Columns3, FileDown, HardDrive, Heart, KeyRound, ListChecks, Lock, Moon, NotebookPen, PanelsTopLeft, RefreshCw, Server, Users, CalendarClock } from 'lucide-react';
+import ExampleCard from './ExampleCard';
 import { supportUrl } from './support';
 
 // The task below as SoloBoard really encrypted it (encryption/), cut short.
 const keyId = '97f548c2226c2eed';
 const cipher = '53424531db830c66d0fd5ab5166d7647e735af9a2a17e9be78dec9a1c675c83949f91136c1b810bcf898f8b9fe6d0e93dfca535e82fddf5fb3c286bd79885541fafe3f2032b36f615fe89da9330470ab41d783dcc79e7ccf0e75b6198773b906029efdaa742597f4ad4234edba1a55f567dd99f1402b657d3beb51b62fc6c8530654847254b4ff49051447ab2cfb7a72e530dec88f37ea87f723cd2169e4751519de2dfada49a9771be727943a0b96cff300e08817871743640b6c0b4c3038d2998414a5dea3fc2e01ae6a4eba862840162f';
 const Mark = ({ children }: { children: string }) => <mark>{children}</mark>;
-
-// Only a picture of a task: inert, so it cannot be focused or clicked.
-function ExampleCard() {
-  return <div className="about-example" inert>
-    <div className="board-column color-gray">
-      <div className="column-heading"><i className="status-dot"/><h2>To do</h2><span className="count">1</span></div>
-      <div className="task-card">
-        <div className="task-card-head"><span className="done-toggle"/><span className="task-title">Ask for a raise</span></div>
-        <span className="task-description">Aim for 10%. Mention the other offer.</span>
-        <ul className="card-steps"><li><label className="done"><input type="checkbox" checked readOnly/><span>List what went well this year</span></label></li><li><label><input type="checkbox" readOnly/><span>Book a meeting with Dana</span></label></li></ul>
-        <span className="task-meta"><span className="due"><CalendarClock size={13}/>8 Jan</span><span className="step-progress"><ListChecks size={13}/>1/2</span></span>
-      </div>
-    </div>
-  </div>;
-}
 
 export default function AboutPage({ onNavigate }: { onNavigate: (page: string) => void }) {
   return <section className="page page-narrow about">
@@ -29,7 +15,9 @@ export default function AboutPage({ onNavigate }: { onNavigate: (page: string) =
         <p>SoloBoard helps one person keep several projects moving. Your tasks are stored in your own browser, so the board is quick, works without an account, and is private from the start.</p>
         <button className="primary-btn" onClick={() => onNavigate('home')}>Open my board</button>
       </div>
-      <ExampleCard/>
+      <ExampleCard column={{ name: 'To do', color: 'gray' }} title="Ask for a raise" description="Aim for 10%. Mention the other offer." steps={[{ title: 'List what went well this year', done: true }, { title: 'Book a meeting with Dana', done: false }]}>
+        <span className="task-meta"><span className="due"><CalendarClock size={13}/>8 Jan</span><span className="step-progress"><ListChecks size={13}/>1/2</span></span>
+      </ExampleCard>
     </header>
 
     <section className="about-part">
@@ -96,6 +84,6 @@ export default function AboutPage({ onNavigate }: { onNavigate: (page: string) =
       <div className="about-support"><a className="outline-btn" href={supportUrl} target="_blank" rel="noopener noreferrer"><Heart size={16}/>Support SoloBoard</a><small>Opens our donation page in a new tab.</small></div>
     </section>}
 
-    <footer className="about-end"><KeyRound size={18}/><p>See where your tasks are kept, and turn on sync or agents.</p><button className="outline-btn" onClick={() => onNavigate('data')}>Your data</button></footer>
+    <footer className="about-end"><KeyRound size={18}/><p>See where your tasks are kept, and turn on sync or agents.</p><button className="outline-btn" onClick={() => onNavigate('privacy')}>Privacy</button><button className="outline-btn" onClick={() => onNavigate('data')}>Your data</button></footer>
   </section>;
 }

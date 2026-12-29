@@ -1,6 +1,6 @@
-import { Check, ChevronRight, CloudOff, FileUp, FolderPlus, Inbox, Info, Lock, LogIn, Plus, RefreshCw, Users } from 'lucide-react';
+import { Check, ChevronRight, CloudOff, Inbox, Lock, Plus, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { retrySignIn, signIn, useAuth } from '../account/auth';
+import { retrySignIn, useAuth } from '../account/auth';
 import { doneColumn, finishedIn, isFinished } from '../domain/columns';
 import { daysUntil } from '../domain/dates';
 import ProjectMark from '../projects/ProjectMark';
@@ -11,6 +11,7 @@ import { byOrder } from '../store/edits';
 import { isShared, TaskRow } from '../tasks/tasks';
 import type { Project, Task } from '../domain/types';
 import type { TaskActions } from '../tasks/useTaskActions';
+import FirstVisit from './FirstVisit';
 
 const greeting = () => { const hour = new Date().getHours(); return hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'; };
 // In the order of each board.
@@ -39,25 +40,6 @@ export function OnlineNotice() {
   return <div className="hint-card" role="status"><CloudOff size={18}/><p>Your online projects are unavailable right now. The tasks in this browser are not affected.</p><button className="text-btn" onClick={() => void (auth.status === 'unavailable' ? retrySignIn() : load())}>Try again</button></div>;
 }
 
-function Welcome({ onAbout, onNewTask, onNewProject, onImport, onSync }: { onAbout: () => void; onSync: () => void; onNewTask: () => void; onNewProject: () => void; onImport: () => void }) {
-  const auth = useAuth(), { mode } = useLocal();
-  return <section className="welcome" aria-labelledby="welcome-title">
-    <h2 id="welcome-title">Welcome to SoloBoard</h2>
-    <p>{mode === 'memory' ? 'No account needed.' : 'Your tasks are saved in this browser. No account needed.'}</p>
-    <div className="welcome-actions">
-      <button className="primary-btn" onClick={onNewTask}><Plus size={18}/>Create your first task</button>
-      <button className="outline-btn" onClick={onNewProject}><FolderPlus size={18}/>Create your first project</button>
-    </div>
-    <div className="welcome-more">
-      <button className="text-btn" onClick={onImport}><FileUp size={16}/>Import a backup</button>
-      {auth.status === 'signed-out' && <button className="text-btn" onClick={() => void signIn()}><LogIn size={16}/>Sign in to get my tasks</button>}
-      {auth.status === 'signed-in' && mode === 'stored' && <button className="text-btn" onClick={onSync}><RefreshCw size={16}/>Turn on sync</button>}
-      <button className="text-btn" onClick={onAbout}><Info size={16}/>About SoloBoard</button>
-    </div>
-    {auth.problem && <p className="field-error" role="alert">{auth.problem}</p>}
-  </section>;
-}
-
 function ProjectCard({ project: p, tasks, unavailable, onOpen }: { project: Project; tasks: Task[]; unavailable: boolean; onOpen: () => void }) {
   const done = tasks.filter(t => isFinished(p, t.status)).length;
   const open = tasks.length - done;
@@ -76,7 +58,7 @@ function WorkspaceRow({ workspace, tasks, onOpen }: { workspace: Project; tasks:
   </button>;
 }
 
-export default function HomePage({ projects, tasks, actions, isReadOnly, isUnavailable, onOpen, onNavigate, onNewTask, onNewProject, onImport, onSync, loading }: Props & { onSync: () => void; loading: boolean; onNewTask: () => void; onNewProject: () => void; onImport: () => void }) {
+export default function HomePage({ projects, tasks, actions, isReadOnly, isUnavailable, onOpen, onNavigate, onNewTask, onNewProject, onSample, onImport, onSync, loading }: Props & { onSync: () => void; onSample: () => Promise<void>; loading: boolean; onNewTask: () => void; onNewProject: () => void; onImport: () => void }) {
   const auth = useAuth(), { mode, data } = useLocal();
   const allOpen = openTasksByProject(projects, tasks).flatMap(group => group.tasks);
   const overdue = allOpen.filter(t => t.due && daysUntil(t.due) < 0).length;
@@ -87,14 +69,14 @@ export default function HomePage({ projects, tasks, actions, isReadOnly, isUnava
   const userProjects = projects.filter(p => p.id !== workspaceId);
   const workspace = projects.find(p => p.id === workspaceId);
   const canEdit = mode !== 'newer';
-  const showWelcome = !loading && !data.sync && canEdit && !tasks.length && !userProjects.length;
+  const isFirstVisit = !loading && !data.sync && canEdit && !tasks.length && !userProjects.length;
   const row = (t: Task): ReactNode => { const project = projects.find(p => p.id === t.projectId)!; return <TaskRow key={t.id} task={t} project={project} showProject busy={actions.toggling.includes(t.id)} readOnly={isReadOnly(project)} onOpen={() => onOpen(t)} onToggle={() => void actions.toggleDone(t)}/>; };
+  if (isFirstVisit) return <section className="page page-narrow"><OnlineNotice/><FirstVisit onNewTask={onNewTask} onSample={onSample} onImport={onImport} onSync={onSync}/></section>;
   return <section className="page page-narrow">
     <header className="page-head"><div><h1>{greeting()}{auth.firstName && `, ${auth.firstName}`}</h1><p>{daySummary ? `You have ${daySummary}.` : 'Nothing is due today.'}</p></div></header>
     <OnlineNotice/>
-    {showWelcome && <Welcome onNewTask={onNewTask} onNewProject={onNewProject} onImport={onImport} onSync={onSync} onAbout={() => onNavigate('about')}/>}
     {upNext.length > 0 && <div className="section"><div className="section-head"><h2>Up next</h2><button className="text-btn" onClick={() => onNavigate('my-tasks')}>All open tasks<ChevronRight size={14}/></button></div><ul className="task-rows">{upNext.slice(0, 6).map(row)}</ul></div>}
-    {loading ? <CardsSkeleton label="Loading your tasks"/> : <>{workspace && <WorkspaceRow workspace={workspace} tasks={tasks} onOpen={() => onNavigate(workspaceId)}/>}{(userProjects.length > 0 || canEdit && !showWelcome) && <div className="section"><div className="section-head"><h2>Projects</h2></div><div className="overview-grid">{userProjects.map(p => <ProjectCard key={p.id} project={p} tasks={tasks.filter(t => t.projectId === p.id)} unavailable={isUnavailable(p)} onOpen={() => onNavigate(p.id)}/>)}{canEdit && <button className="overview-card new-project-card" onClick={onNewProject}><Plus size={20}/>New project</button>}</div></div>}</>}
+    {loading ? <CardsSkeleton label="Loading your tasks"/> : <>{workspace && <WorkspaceRow workspace={workspace} tasks={tasks} onOpen={() => onNavigate(workspaceId)}/>}{(userProjects.length > 0 || canEdit) && <div className="section"><div className="section-head"><h2>Projects</h2></div><div className="overview-grid">{userProjects.map(p => <ProjectCard key={p.id} project={p} tasks={tasks.filter(t => t.projectId === p.id)} unavailable={isUnavailable(p)} onOpen={() => onNavigate(p.id)}/>)}{canEdit && <button className="overview-card new-project-card" onClick={onNewProject}><Plus size={20}/>New project</button>}</div></div>}</>}
   </section>;
 }
 

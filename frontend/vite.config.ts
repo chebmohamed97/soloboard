@@ -13,6 +13,9 @@ const grpcWebProxy = {
   },
 };
 
+// Only for other sites, so the service worker does not save it.
+const previewImage = 'link-preview.png';
+
 // Writes the service worker (sw.js) with the list of files to save. Its version
 // covers their content, because the page and the icon keep their names.
 const serviceWorker = (): Plugin => ({
@@ -20,7 +23,7 @@ const serviceWorker = (): Plugin => ({
   apply: 'build',
   writeBundle({ dir }) {
     const files = readdirSync(dir!, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile())
-      .map(entry => join(entry.parentPath, entry.name).slice(dir!.length + 1)).filter(file => file !== 'sw.js').sort();
+      .map(entry => join(entry.parentPath, entry.name).slice(dir!.length + 1)).filter(file => file !== 'sw.js' && file !== previewImage).sort();
     const source = readFileSync(fileURLToPath(new URL('sw.js', import.meta.url)), 'utf8');
     const hash = createHash('sha256');
     for (const file of files) hash.update(file).update(readFileSync(join(dir!, file)));
@@ -29,8 +32,23 @@ const serviceWorker = (): Plugin => ({
   },
 });
 
+// The picture and address of a link preview have to be absolute, so they are only
+// there if the address of the site is set.
+const linkPreview = (): Plugin => {
+  let site = '';
+  return {
+    name: 'link-preview',
+    configResolved({ env }) { site = String(env.VITE_SITE_URL || '').replace(/\/+$/, ''); },
+    transformIndexHtml: () => site ? [
+      ...Object.entries({ 'og:url': `${site}/`, 'og:image': `${site}/${previewImage}`, 'og:image:width': '1200', 'og:image:height': '630', 'og:image:alt': 'A SoloBoard project with tasks in four columns' })
+        .map(([property, content]) => ({ tag: 'meta', attrs: { property, content }, injectTo: 'head' as const })),
+      { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' }, injectTo: 'head' as const },
+    ] : [],
+  };
+};
+
 export default defineConfig({
-  plugins: [react(), serviceWorker()],
+  plugins: [react(), linkPreview(), serviceWorker()],
   // The site's security policy refuses fonts written into the CSS.
   build: { assetsInlineLimit: file => file.endsWith('.woff2') ? false : undefined },
   server: { proxy: grpcWebProxy },

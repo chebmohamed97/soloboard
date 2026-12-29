@@ -84,7 +84,7 @@ Sharing is per project. The owner invites people by email address, to edit the t
 
 ## Pages
 
-- **Home** shows what is overdue or due within a week, and the progress of each project. When there are no projects or tasks yet, it shows "Welcome to SoloBoard" with the first steps.
+- **Home** shows what is overdue or due within a week, and the progress of each project. When there are no projects or tasks yet, it says what SoloBoard is and offers the first steps instead, see "First visit" in [SPEC-offline-first.md](SPEC-offline-first.md).
 - **My tasks** lists all open tasks, grouped by project, in the order of each board.
 - **Notes** (`/notes`) lists the person's private notes. See [Notes](#notes).
 - **Data** (`/data`) is for backup files, sync, the account, agents and deleting data.
@@ -92,9 +92,12 @@ Sharing is per project. The owner invites people by email address, to edit the t
   - On iPhone, iPad and in Safari on a Mac, the installed app has its own storage and starts empty. The page says so first and recommends signing in and turning on sync before installing. The same goes for a browser that cannot install apps, because another browser does not have its tasks.
   - Elsewhere the app uses the storage of the browser, so installing comes first, and sync is recommended, so that the tasks are not only there. The button "Install" is shown where the browser offers it, and steps otherwise.
   - Signing in is never required. Browsers rename their menus, so check the steps against their help pages now and then.
-- **About** (`/about`) says in short what SoloBoard is for, why it is fast, who can read which tasks, and how agents reach the open tab. It shows one task as the browser stores it and as the server stores it, encrypted. Keep its claims true when storage, encryption, sharing or agent access changes. It is linked from the sidebar and the welcome panel.
+- **About** (`/about`) says in short what SoloBoard is for, why it is fast, who can read which tasks, and how agents reach the open tab. It shows one task as the browser stores it and as the server stores it, encrypted. Keep its claims true when storage, encryption, sharing or agent access changes. It is linked from the sidebar.
+- **Privacy** (`/privacy`) says what is stored, who can see it and how to delete it. Keep it true when any of that changes. It is linked from the About page. Whoever runs a server can set their name (`OPERATOR_NAME`), an address for questions (`CONTACT_EMAIL`) and which companies they use (`SERVICE_PROVIDERS`). Without them, the page speaks of whoever runs the server.
 
 Whoever runs a server can set the address of a donation page (`SUPPORT_URL`). The app then links to it as "Support SoloBoard" in three places: in the sidebar below About, as a heart in the top bar, and in the last section of the About page. Without an address, none of them is shown. They are plain links that open a new tab: the app loads nothing from the donation service and handles no payments. Supporting is optional, and the app never asks for it with a message or a reminder.
+
+A link to the app that somebody posts elsewhere is shown with a description and a picture (`frontend/public/link-preview.png`). They are the same for every page, so that a link never reveals anything about a project.
 
 ## Experience requirements
 

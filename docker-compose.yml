@@ -155,6 +155,10 @@ services:
       context: ./frontend
       args:
         VITE_SUPPORT_URL: ${SUPPORT_URL:-}
+        VITE_SITE_URL: ${SOLOBOARD_URL:-http://localhost:8088}
+        VITE_OPERATOR_NAME: ${OPERATOR_NAME:-}
+        VITE_CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+        VITE_SERVICE_PROVIDERS: ${SERVICE_PROVIDERS:-}
 
 volumes:
   soloboard-postgres:

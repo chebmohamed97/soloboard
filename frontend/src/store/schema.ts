@@ -22,7 +22,7 @@ export class InvalidData extends Error {}
 export class NewerSchema extends Error {}
 
 // Project ids that would collide with page names, or with what the app used to call an online Workspace.
-const reservedProjectIds = new Set(['home', 'my-tasks', 'data', 'install', 'about', 'notes', 'online-workspace']);
+const reservedProjectIds = new Set(['home', 'my-tasks', 'data', 'install', 'about', 'privacy', 'notes', 'online-workspace']);
 
 const fail = (message: string): never => { throw new InvalidData(message); };
 type Fields = Record<string, unknown>;

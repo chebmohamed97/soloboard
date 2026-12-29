@@ -283,13 +283,23 @@ button.new-project-card:hover { border-color: var(--text-3); background: var(--s
 .hint-card > svg { flex: none; color: var(--text-3); }
 .hint-card p { flex: 1; }
 .hint-card .text-btn { flex: none; margin: 0; }
-.welcome { margin-top: 24px; padding: 56px 24px; text-align: center; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
-.welcome h2 { font-size: 1.5rem; }
-.welcome p { margin-top: 4px; color: var(--text-2); }
-.welcome-actions, .welcome-more { display: flex; flex-wrap: wrap; justify-content: center; }
-.welcome-actions { gap: 12px; margin-top: 28px; }
-.welcome-actions > * { height: 48px; padding: 0 22px; font-size: 1rem; }
-.welcome-more { gap: 16px 28px; margin-top: 28px; }
+.first { margin-top: 8px; }
+.first-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px 48px; align-items: center; }
+.first h1 { font-size: 2.25rem; line-height: 1.15; letter-spacing: -.035em; }
+.first-hero p { margin-top: 14px; color: var(--text-2); font-size: 1.0625rem; text-wrap: pretty; }
+.first-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.first-actions > * { height: 48px; padding: 0 22px; font-size: 1rem; }
+.first-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 28px; margin: 44px 0 0; }
+.first-facts dt { font-weight: 600; }
+.first-facts dd { margin: 2px 0 0; color: var(--text-2); font-size: .9375rem; }
+.first-back { margin-top: 36px; color: var(--text-3); font-size: .9375rem; }
+.first-back button { color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; }
+.first-back button:hover { color: var(--text); }
+@media (max-width: 760px) {
+  .first-hero, .first-facts { grid-template-columns: minmax(0, 1fr); }
+  .first h1 { font-size: 1.75rem; }
+  .first .about-example { display: none; }
+}
 
 /* Data page and recovery */
 /* The explanation is beside its card, so that its lines stay short without leaving the card half empty. */
@@ -578,6 +588,8 @@ button.new-project-card:hover { border-color: var(--text-3); background: var(--s
 .about-example .task-card { cursor: default; }
 .about-example .board-column { max-width: none; }
 .about-part { margin-top: 56px; }
+.privacy .page-head + .about-part { margin-top: 28px; }
+.privacy a { color: var(--accent-text); font-weight: 600; }
 .about-part > h2 { font-size: 1.25rem; }
 .about-part > p { max-width: 68ch; margin-top: 6px; color: var(--text-2); text-wrap: pretty; }
 .about-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
@@ -668,8 +680,7 @@ button.new-project-card:hover { border-color: var(--text-3); background: var(--s
   .hint-card { flex-wrap: wrap; }
   .hint-card p { flex: 1 1 calc(100% - 70px); }
   .hint-card .text-btn { margin-left: 24px; }
-  .welcome { padding: 32px 18px; }
-  .welcome-actions > *, .data-actions > * { flex: 1 1 auto; }
+  .first-actions > *, .data-actions > * { flex: 1 1 auto; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .delete-rows .setting { flex-direction: column; align-items: stretch; gap: 10px; }
   .modal-footer:has(.export-first) .outline-btn, .modal-footer:has(.export-first) .danger-btn { flex: 1 1 auto; }

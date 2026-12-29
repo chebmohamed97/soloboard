@@ -25,7 +25,7 @@ test('a first visit needs no account and contacts neither Keycloak nor the API',
   const { page } = await newDevice();
   const calls = watchOnlineCalls(page), errors = watchErrors(page);
   await page.goto('/');
-  await expect(page.getByText('Your tasks are saved in this browser. No account needed.')).toBeVisible();
+  await expect(page.getByText('Your tasks are saved in this browser.')).toBeVisible();
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
   await createProject(page, 'Website');
   await createTask(page, 'First');
@@ -34,6 +34,39 @@ test('a first visit needs no account and contacts neither Keycloak nor the API',
   await page.waitForTimeout(1000);
   expect(calls).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test('the sample project opens at once and is an ordinary project', async ({ newDevice }) => {
+  const { page } = await newDevice();
+  const calls = watchOnlineCalls(page), errors = watchErrors(page);
+  await page.getByRole('button', { name: 'Try a sample project' }).click();
+  await expect(page.getByRole('heading', { name: 'Sample: launch a side project' })).toBeVisible();
+  await expect(page).toHaveURL(/\/projects\/[0-9a-f]{32}$/);
+  await expect(column(page, 'todo')).toHaveText(['Drag this card to another column', 'Connect an AI agent', 'Write the launch post']);
+  await expect(column(page, 'progress')).toHaveText(['Build the pricing page']);
+  await expect(column(page, 'waiting')).toHaveText(['Get the logo from Sam']);
+  await expect(column(page, 'done')).toHaveCount(2);
+  await page.reload();
+  await expect(card(page, 'Build the pricing page')).toBeVisible();
+
+  await nav(page, 'Home').click();
+  await expect(page.getByRole('heading', { name: 'Up next' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try a sample project' })).toHaveCount(0);
+  expect((await storedData(page)).projects).toHaveLength(2);
+  expect(calls).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('the privacy page is reached from About and names nobody unless that is set', async ({ newDevice }) => {
+  const { page } = await newDevice();
+  await page.goto('/about');
+  await page.getByRole('button', { name: 'Privacy' }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Privacy', exact: true })).toBeVisible();
+  await expect(page).toHaveTitle('Privacy · SoloBoard');
+  await expect(page.getByText('Contact whoever runs this server')).toBeVisible();
+  await expect(page.getByText('SoloBoard is run by')).toHaveCount(0);
 });
 
 test('tasks are kept across a reload, with their order and details', async ({ newDevice }) => {
@@ -314,7 +347,7 @@ test('damaged data is never overwritten and can be recovered from', async ({ new
   await openWith(page, 'nope', '/');
   await page.getByRole('button', { name: 'Start empty' }).click();
   await page.getByRole('button', { name: 'Delete and start empty' }).click();
-  await expect(page.getByText('Welcome to SoloBoard')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'A private project board your AI agent can use' })).toBeVisible();
 });
 
 test('tasks from a newer version can be read but not changed', async ({ newDevice }) => {

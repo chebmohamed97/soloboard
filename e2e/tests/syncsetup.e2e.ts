@@ -112,7 +112,7 @@ test('signing out keeps the tasks, or removes them after a warning', async ({ ne
   await device.goOnline();
   await expect(dialog).toContainText('All of it is synced with your account');
   await signOut(page, 'Remove tasks and sign out');
-  await expect(page.getByText('Welcome to SoloBoard')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'A private project board your AI agent can use' })).toBeVisible();
   expect(await storedTitles(page)).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem('soloboard-device'))).toBeNull();
   expect((await rows()).map(titlesIn)).toEqual([['Kept', 'Not uploaded']]);

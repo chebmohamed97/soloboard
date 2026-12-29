@@ -276,7 +276,14 @@ A service worker (`frontend/sw.js`) saves the files of the app in the browser on
 
 ### First visit
 
-Home opens immediately with the Workspace ready to use. The welcome panel reads: "Your tasks are saved in this browser. No account needed." It has five actions, the first two large and in the centre: **Create your first task**, **Create your first project**, **Import a backup**, **Sign in to get my tasks**, and **About SoloBoard**. Signing in is essential for existing users who are signed out, who would otherwise see an empty board.
+Home opens immediately, and while there are no projects or tasks it shows this instead of the greeting and the lists:
+
+- What SoloBoard is, in one sentence, with a picture of a task. The picture is left out on narrow screens.
+- **Create your first task** and **Try a sample project**.
+- Three facts: no account is needed, tasks are private, and agents can work on them. Where the browser cannot save anything, the page does not claim that it does.
+- "Already use SoloBoard?" with **Sign in** and **import a backup**. Existing users who are signed out would otherwise see an empty board. For somebody who is signed in, **Turn on sync** replaces **Sign in**.
+
+The sample is an ordinary project with seven tasks, some of them due in the coming week. It is added in one step, opens at once, and can be changed, synced and deleted like any other. Nothing in the app treats it differently.
 
 ### Sidebar footer
 

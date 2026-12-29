@@ -6,17 +6,15 @@ Guidance for anyone, human or agent, working in this repository.
 
 SoloBoard is a fast, simple project board for one person working across several projects. Keep the code the same way: small, direct, and without machinery the app does not need yet.
 
-## Current phase: development
+## People use this app
 
-The app is not published to users yet. Until this section is removed, prefer the simple change over the careful one:
+Their data counts, on the server and in the browser:
 
-- **Data on the server can be thrown away.** A migration may drop or reset any of it instead of converting it: synced copies and shared projects too.
-- **Data in the browser is kept.** When a format in localStorage changes, convert what is there, and repair it where possible, so that people keep their projects and tasks. Resetting the server must never empty or damage a browser's tasks.
-- The API may change without supporting old clients or open tabs.
-- No database dump is needed before a change, and no staged rollout, rollback plan or zero-downtime deployment.
-- Where a spec asks for conversion of server data, support for old clients or a staged rollout, skip that part.
-
-This covers existing server data and availability only. Security, access checks, tests, and the app's own behaviour are not relaxed: sync, recovery, and not losing edits are product features and must work.
+- **Keep all data.** A migration converts what is on the server and never drops or resets it. Encrypted content cannot be converted there, so the browser has to keep reading older formats.
+- **Browser data is kept too.** When a format in localStorage changes, convert what is there, and repair it where possible. Nothing that happens on the server may empty or damage a browser's tasks.
+- **Open tabs and installed apps can be older than the server.** Keep the API working for the previous version, or have it refuse in a way that loses no edits.
+- **Test a migration on realistic data first.** There may be no backup to go back to.
+- A few seconds away during an update are fine. Staged rollouts and zero-downtime deployment are not needed.
 
 ## Where things are documented
 

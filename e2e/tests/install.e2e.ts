@@ -27,7 +27,7 @@ test('on an iPhone, the page recommends sync first, and the app then gets the ta
 
   // The installed app has its own storage, like another device. These are the steps on the page.
   const { page: app } = await newDevice(chromeOnPhone);
-  await app.getByRole('button', { name: 'Sign in to get my tasks' }).click();
+  await app.getByRole('button', { name: 'Sign in', exact: true }).click();
   await completeSignIn(app, 'alice');
   await app.getByRole('button', { name: 'Turn on sync' }).click();
   await app.getByRole('dialog').getByRole('button', { name: 'Turn on sync' }).click();

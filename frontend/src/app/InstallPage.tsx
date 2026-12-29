@@ -79,7 +79,7 @@ function StartsEmpty({ place, syncSetup }: { place: Place; syncSetup: SyncSetup 
     <Section id="install-tasks" title="3. Get your tasks in the app" intro="Your tasks in this browser stay where they are.">
       <ol className="steps">
         <li>Open SoloBoard{isMobile ? ' from your home screen' : elsewhere ? ' there' : ' from your Dock'}.</li>
-        <li>{tap} <b>Sign in to get my tasks</b> and use the same account.</li>
+        <li>{tap} <b>Sign in</b> and use the same account.</li>
         <li>{tap} <b>Turn on sync</b> and enter your encryption key.</li>
       </ol>
       <p>Without an account, export a backup on the page “Your data” and import it in the app.</p>
