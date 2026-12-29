@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NotebookPen, Plus, Search } from 'lucide-react';
 import { columnById, finishedIn } from '../domain/columns';
+import ProjectMark from '../projects/ProjectMark';
+import { workspaceId } from '../store';
 import { StatusPill } from '../tasks/tasks';
 import { findNotes } from '../notes/notes';
 import type { Note, Project, Task } from '../domain/types';
@@ -62,7 +64,7 @@ export default function SearchBox({ projects, tasks, notes, addTo, onAdd, onOpen
   const results = [
     ...found.projects.map(project => {
       const open = tasks.filter(t => t.projectId === project.id && !finished(t)).length;
-      return { key: project.id, className: '', select: () => { leave(); onOpenProject(project.id); }, content: <><i className="project-dot" style={{ background: project.color }}/><span className="copy"><b>{project.name}</b><small>Project{open > 0 && ` · ${open} open`}</small></span></> };
+      return { key: project.id, className: '', select: () => { leave(); onOpenProject(project.id); }, content: <><ProjectMark project={project}/><span className="copy"><b>{project.name}</b><small>{project.id === workspaceId ? 'Tasks without a project' : 'Project'}{open > 0 && ` · ${open} open`}</small></span></> };
     }),
     ...found.tasks.map(task => {
       const project = projects.find(p => p.id === task.projectId);

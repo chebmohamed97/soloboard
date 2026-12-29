@@ -49,7 +49,7 @@ test('the search box finds projects and tasks, and adds what was typed', async (
   await page.keyboard.press('Escape');
 
   await search(page).fill('worksp');
-  await expect(results(page).first()).toContainText('Project');
+  await expect(results(page).first()).toContainText('Tasks without a project');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Workspace' })).toBeVisible();
   expect((await storedData(page)).tasks).toHaveLength(3);

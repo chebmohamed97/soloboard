@@ -4,12 +4,12 @@ import { mergeTask } from '../domain/merge';
 import type { Confirmation } from '../ui/Modal';
 import UnsavedChanges, { useUnsavedWarning } from '../ui/UnsavedChanges';
 import { explain, failureText, isStorageFailure, StorageActions } from '../backup/StorageNotice';
-import { createTask, getTask, isConflict, isViewOnly, moveToProject, saveSteps, steps, TwoCopies, updateTask, useLocal, type useBoard } from '../store';
+import { createTask, getTask, isConflict, isViewOnly, saveSteps, steps, TwoCopies, updateTask, useLocal, type useBoard } from '../store';
 import { limits } from '../store/schema';
 import TaskDialog, { subtaskLimit, withDraft } from './TaskDialog';
 import { isShared } from './tasks';
 import type { Project, Subtask, Task, TaskForm } from '../domain/types';
-import { confirmDelete, deleteWithUndo, type Report } from './useTaskActions';
+import { confirmDelete, deleteWithUndo, moveWithUndo, readersText, twoCopiesText, type Report } from './useTaskActions';
 
 const emptyForm: TaskForm = { title: '', description: '', due: '', status: '', subtasks: [] };
 const formOf = (task: Task): TaskForm => ({ title: task.title, description: task.description, due: task.due || '', status: task.status, subtasks: task.subtasks });
@@ -134,16 +134,15 @@ export function useTaskEditor({ board: { projects, tasks, pending }, isReadOnly,
 
   // Its fields are saved by now.
   const move = async (task: Task, to: Project, status: string) => {
-    const from = home?.name;
+    if (!home) return;
     moving.current = true;
     try {
-      const { undo } = await moveToProject(task, to.id, status);
+      await moveWithUndo(task, home, to, status, report);
       close();
-      report.toast(`Moved to “${to.name}”`, () => void undo().catch(error => report.error(error, error instanceof TwoCopies ? `The task is back in “${from}”, but it may still be in “${to.name}” too.` : 'Undo failed. The time for it may have run out.')));
     } catch (error) {
       if (error instanceof TwoCopies) {
         close();
-        report.error(error, `The task was copied to “${to.name}”, but it may still be in “${from}” too. Check both projects.`);
+        report.error(error, twoCopiesText(home, to));
         return;
       }
       setModal(task);
@@ -220,7 +219,7 @@ export function useTaskEditor({ board: { projects, tasks, pending }, isReadOnly,
       stepsFailed={stepsFailed} onRetrySteps={() => { if (modal !== 'new') { setNotStored(false); steps.send(modal.id).catch(stepsNotSaved); } }}
       projects={projects.filter(p => !isReadOnly(p) || p === project)} project={project} onProject={chooseProject} readOnly={isReadOnly(home) || damaged} canDelete={!isReadOnly(home)}
       createdBy={modal !== 'new' && isShared(home) ? modal.createdBy : undefined}
-      notice={notStored && failure ? <>{failureText(failure)} Your edits are still here. <span className="modal-notice-actions"><StorageActions keep={modal === 'new' ? undefined : modal.id} onDeleteFinished={onDeleteFinished}/></span></> : notice || dirty && home?.viewOnly && viewOnlyNotice || destination && isShared(destination) && `Everyone in “${destination.name}” will be able to read this task.` || damaged && 'This task is damaged, so it cannot be read or edited. You can still delete it.'}
+      notice={notStored && failure ? <>{failureText(failure)} Your edits are still here. <span className="modal-notice-actions"><StorageActions keep={modal === 'new' ? undefined : modal.id} onDeleteFinished={onDeleteFinished}/></span></> : notice || dirty && home?.viewOnly && viewOnlyNotice || destination && isShared(destination) && readersText(destination) || damaged && 'This task is damaged, so it cannot be read or edited. You can still delete it.'}
       dirty={dirty} busy={busy} onSave={() => void save()} onClose={() => { if (dirty) setConfirmClose(true); else close(); }}
       onReset={() => { if (modal !== 'new') openEdit(modal); }}
       onDelete={() => { if (modal !== 'new') onConfirm(confirmDelete(() => void remove(modal))); }}/>}

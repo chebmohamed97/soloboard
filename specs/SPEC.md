@@ -18,9 +18,15 @@ Everything personal works without an account. Signing in is only for sync and fo
 
 ### Project
 
-A project is a named container for tasks and has one board. Projects are listed in a persistent sidebar, which also has the action for creating one. Selecting a project opens its board. A person can rename or delete a project.
+A project is a named container for tasks and has one board. Projects are listed in a persistent sidebar, which also has the action for creating one. Selecting a project opens its board. The Workspace opens as a list. A person can rename or delete a project.
 
-The Workspace is a project that always exists, for tasks without a project. It cannot be shared.
+The Workspace is a project that always exists, for tasks without a project. It cannot be shared. So that it is not taken for a project, it has an inbox icon where projects have their color, and its own row above the projects on Home.
+
+Its page says what it is for: tasks that belong to no project, to be done there or moved to one.
+
+- It opens as a list, with a field on top that is always open and adds to the first open column. The board is one click away, and it has columns like any project.
+- Each task in the list has a button that moves it to a project, which can be undone for five seconds. It goes to the same column as it would from the task dialog. The button is there when there is a project that the person can edit. Before a task goes to a shared project, the person confirms that its members will be able to read it.
+- Projects keep the chosen view from one to the next. The Workspace does not take it over, or pass its own on.
 
 ### Task
 

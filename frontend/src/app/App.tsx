@@ -247,7 +247,7 @@ export default function App() {
         : page === 'data' ? <DataPage syncSetup={syncSetup} newKey={newKey} agentSetup={agentSetup} showAgents={showAgents} onImport={importer.choose} onConfirm={setConfirmation} onToast={showToast} onError={message => setError({ message })}/>
         : page === 'install' ? <InstallPage syncSetup={syncSetup}/>
         : page === 'about' ? <AboutPage onNavigate={next => goTo(next)}/>
-        : project ? <ProjectPage project={project} tasks={tasks} view={view} readOnly={isReadOnly(project)} unavailable={isUnavailable(project)} actions={actions} onView={next => navigate({ view: next }, true)} onOpen={editor.openEdit} onMembers={() => share(project)} onEditColumns={() => setColumnsOf(project.id)} isLinkIncomplete={incompleteLink === project.id} onEnterKey={() => newKey.start('', 'sharing')}/>
+        : project ? <ProjectPage project={project} moveTargets={projects.filter(p => p.id !== workspaceId && !isReadOnly(p))} tasks={tasks} view={view} readOnly={isReadOnly(project)} unavailable={isUnavailable(project)} actions={actions} onView={next => navigate({ view: next }, true)} onOpen={editor.openEdit} onMembers={() => share(project)} onEditColumns={() => setColumnsOf(project.id)} isLinkIncomplete={incompleteLink === project.id} onEnterKey={() => newKey.start('', 'sharing')}/>
         : <MissingProject loading={loadingOnline}/>}</div>
     </main>
     {notes.element}

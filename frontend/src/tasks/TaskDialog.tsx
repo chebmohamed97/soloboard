@@ -1,3 +1,4 @@
+import ProjectMark from '../projects/ProjectMark';
 import type { ReactNode } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { isoDay } from '../domain/dates';
@@ -64,7 +65,7 @@ export default function TaskDialog({ card, isNew, form, onForm, stepDraft, onSte
   return <Modal label={isNew ? 'New task' : 'Task details'} card={card} className="task-modal" onClose={onClose}>
     <div className="task-modal-body" onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && dirty) { e.preventDefault(); onSave(); } }}>
       <div className="modal-top">
-        <span className="modal-project"><span className="project-dot" style={{ background: project?.color }}/>
+        <span className="modal-project"><ProjectMark project={project}/>
           {isNew || !readOnly && projects.length > 1 ? <select aria-label="Project" value={project?.id} onChange={e => onProject(e.target.value)}>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select> : project?.name || 'Task details'}
         </span>
         <button className="icon-btn" onClick={onClose} aria-label="Close"><X size={18}/></button>

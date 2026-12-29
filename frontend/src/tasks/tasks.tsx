@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { CalendarDays, Check, ChevronRight, ListTodo, Plus } from 'lucide-react';
 import { columnById, doneColumn, firstOpen, isFinished } from '../domain/columns';
 import { daysUntil, dueLabel } from '../domain/dates';
+import ProjectMark from '../projects/ProjectMark';
 import type { Column, Project, Subtask, Task } from '../domain/types';
 
 export const isShared = (p?: Project) => !!p && (!p.owned || p.memberCount > 0);
@@ -35,20 +36,22 @@ export function DoneToggle({ task, project, busy, readOnly = false, onToggle }: 
   return <button type="button" className={`done-toggle ${done !== busy ? 'checked' : ''}`} disabled={busy || readOnly} title={done ? `Move back to ${open}` : 'Mark as done'} aria-label={done ? `Move ${task.title} back to ${open}` : `Mark ${task.title} as done`} onClick={e => { e.stopPropagation(); onToggle(); }}><Check size={12} strokeWidth={3}/></button>;
 }
 
-// One task on one line, used wherever tasks are listed outside the board.
-export function TaskRow({ task, project, showProject = false, showStatus = true, busy, readOnly, onOpen, onToggle }: { task: Task; project: Project; showProject?: boolean; showStatus?: boolean; busy: boolean; readOnly?: boolean; onOpen: () => void; onToggle: () => void }) {
+// One task on one line, used wherever tasks are listed outside the board. The children are at its end.
+export function TaskRow({ task, project, showProject = false, showStatus = true, busy, readOnly, onOpen, onToggle, children }: { task: Task; project: Project; showProject?: boolean; showStatus?: boolean; busy: boolean; readOnly?: boolean; onOpen: () => void; onToggle: () => void; children?: ReactNode }) {
   const finished = isFinished(project, task.status);
   return <li className={`task-row ${finished ? 'is-done' : ''}`} data-card={task.id}>
     <DoneToggle task={task} project={project} busy={busy} readOnly={readOnly} onToggle={onToggle}/>
     <button type="button" className="task-row-main" onClick={onOpen}>
       <span className="task-row-copy"><span className="task-row-title">{task.title}</span>{task.description && <span className="task-row-description">{task.description}</span>}</span>
-      <span className="task-row-meta"><StepProgress steps={task.subtasks}/><DueDate task={task} finished={finished}/>{showProject && <span className="task-row-project"><i className="project-dot" style={{ background: project.color }}/><span>{project.name}</span></span>}{showStatus && <StatusPill column={columnById(project, task.status)}/>}</span>
+      <span className="task-row-meta"><StepProgress steps={task.subtasks}/><DueDate task={task} finished={finished}/>{showProject && <span className="task-row-project"><ProjectMark project={project}/><span>{project.name}</span></span>}{showStatus && <StatusPill column={columnById(project, task.status)}/>}</span>
     </button>
+    {children}
   </li>;
 }
 
 // Adds tasks by title alone. Stays open after Enter so several can be typed in a row.
-export function QuickAdd({ label, onAdd }: { label: string; onAdd: (title: string) => Promise<void> }) {
+// With alwaysOpen, it is a large field instead of a button that turns into one.
+export function QuickAdd({ label, alwaysOpen = false, onAdd }: { label: string; alwaysOpen?: boolean; onAdd: (title: string) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [failed, setFailed] = useState(false);
@@ -80,10 +83,11 @@ export function QuickAdd({ label, onAdd }: { label: string; onAdd: (title: strin
     void save();
   };
   const close = () => { setTitle(''); draft.current = ''; setOpen(false); void save(); };
-  if (!open) return <button type="button" className="quick-add-btn" aria-label={label} onClick={() => setOpen(true)}><Plus size={15}/>Add task</button>;
-  return <form className="quick-add" onSubmit={e => { e.preventDefault(); add(); }}>
-    <input ref={input} autoFocus aria-label={label} placeholder="What needs doing?" maxLength={500} value={title} onChange={e => setTitle(e.target.value)} onBlur={() => { if (!title.trim() && !draft.current) close(); }} onKeyDown={e => { if (e.key === 'Escape') close(); }}/>
-    <button type="submit" className="primary-btn" disabled={!title.trim()}>Add</button>
+  if (!open && !alwaysOpen) return <button type="button" className="quick-add-btn" aria-label={label} onClick={() => setOpen(true)}><Plus size={15}/>Add task</button>;
+  return <form className={`quick-add ${alwaysOpen ? 'quick-add-large' : ''}`} onSubmit={e => { e.preventDefault(); add(); }}>
+    {alwaysOpen && <Plus size={18}/>}
+    <input ref={input} autoFocus={!alwaysOpen} enterKeyHint="done" aria-label={label} placeholder="What needs doing?" maxLength={500} value={title} onChange={e => setTitle(e.target.value)} onBlur={() => { if (!title.trim() && !draft.current) close(); }} onKeyDown={e => { if (e.key === 'Escape') close(); }}/>
+    {alwaysOpen ? <kbd>Enter</kbd> : <button type="submit" className="primary-btn" disabled={!title.trim()}>Add</button>}
     {failed && <p role="alert">Could not be saved. Try again.</p>}
   </form>;
 }

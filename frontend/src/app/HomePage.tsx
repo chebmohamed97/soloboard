@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { retrySignIn, signIn, useAuth } from '../account/auth';
 import { doneColumn, finishedIn, isFinished } from '../domain/columns';
 import { daysUntil } from '../domain/dates';
+import ProjectMark from '../projects/ProjectMark';
 import { CardsSkeleton } from '../ui/Skeleton';
 import { useLocal, useOnline, workspaceId } from '../store';
 import { load } from '../store/online';
@@ -60,11 +61,18 @@ function Welcome({ onAbout, onNewTask, onNewProject, onImport, onSync }: { onAbo
 function ProjectCard({ project: p, tasks, unavailable, onOpen }: { project: Project; tasks: Task[]; unavailable: boolean; onOpen: () => void }) {
   const done = tasks.filter(t => isFinished(p, t.status)).length;
   const open = tasks.length - done;
-  const note = unavailable ? 'Unavailable right now' : p.locked ? 'Locked in this browser' : p.id === workspaceId ? 'Tasks without a project' : !p.owned ? `Shared by ${p.ownerName}` : open ? `${open} open` : tasks.length ? 'All done' : 'No tasks yet';
+  const note = unavailable ? 'Unavailable right now' : p.locked ? 'Locked in this browser' : !p.owned ? `Shared by ${p.ownerName}` : open ? `${open} open` : tasks.length ? 'All done' : 'No tasks yet';
   return <button className={`overview-card ${unavailable ? 'is-unavailable' : ''}`} onClick={onOpen}>
-    <span className="overview-card-title">{p.id === workspaceId ? <Inbox size={16}/> : <i className="project-dot" style={{ background: p.color }}/>}<span>{p.name}</span>{p.locked ? <Lock size={14} aria-label="Locked"/> : isShared(p) && <Users size={14} aria-label="Shared"/>}</span>
+    <span className="overview-card-title"><ProjectMark project={p}/><span>{p.name}</span>{p.locked ? <Lock size={14} aria-label="Locked"/> : isShared(p) && <Users size={14} aria-label="Shared"/>}</span>
     <span className="overview-note">{note}</span>
     {doneColumn(p) && !p.locked && <span className="overview-progress"><span className="progress-track"><i style={{ width: `${tasks.length ? done / tasks.length * 100 : 0}%` }}/></span>{done}/{tasks.length} done</span>}
+  </button>;
+}
+
+function WorkspaceRow({ workspace, tasks, onOpen }: { workspace: Project; tasks: Task[]; onOpen: () => void }) {
+  const open = tasks.filter(t => t.projectId === workspace.id && !isFinished(workspace, t.status)).length;
+  return <button className="workspace-row" onClick={onOpen}>
+    <Inbox size={18}/><span className="workspace-row-copy"><b>{workspace.name}</b><small>Tasks without a project</small></span><span className="workspace-row-count">{open ? `${open} open` : 'Nothing open'}</span><ChevronRight size={16}/>
   </button>;
 }
 
@@ -77,14 +85,16 @@ export default function HomePage({ projects, tasks, actions, isReadOnly, isUnava
   const upNext = allOpen.filter(t => t.due && daysUntil(t.due) <= 7).sort((a, b) => a.due!.localeCompare(b.due!));
   const daySummary = [overdue && `${overdue} overdue`, dueToday && `${dueToday} due today`].filter(Boolean).join(' and ');
   const userProjects = projects.filter(p => p.id !== workspaceId);
+  const workspace = projects.find(p => p.id === workspaceId);
   const canEdit = mode !== 'newer';
+  const showWelcome = !loading && !data.sync && canEdit && !tasks.length && !userProjects.length;
   const row = (t: Task): ReactNode => { const project = projects.find(p => p.id === t.projectId)!; return <TaskRow key={t.id} task={t} project={project} showProject busy={actions.toggling.includes(t.id)} readOnly={isReadOnly(project)} onOpen={() => onOpen(t)} onToggle={() => void actions.toggleDone(t)}/>; };
   return <section className="page page-narrow">
     <header className="page-head"><div><h1>{greeting()}{auth.firstName && `, ${auth.firstName}`}</h1><p>{daySummary ? `You have ${daySummary}.` : 'Nothing is due today.'}</p></div></header>
     <OnlineNotice/>
-    {!loading && !data.sync && canEdit && !tasks.length && !userProjects.length && <Welcome onNewTask={onNewTask} onNewProject={onNewProject} onImport={onImport} onSync={onSync} onAbout={() => onNavigate('about')}/>}
+    {showWelcome && <Welcome onNewTask={onNewTask} onNewProject={onNewProject} onImport={onImport} onSync={onSync} onAbout={() => onNavigate('about')}/>}
     {upNext.length > 0 && <div className="section"><div className="section-head"><h2>Up next</h2><button className="text-btn" onClick={() => onNavigate('my-tasks')}>All open tasks<ChevronRight size={14}/></button></div><ul className="task-rows">{upNext.slice(0, 6).map(row)}</ul></div>}
-    {loading ? <CardsSkeleton label="Loading your tasks"/> : <div className="section"><div className="section-head"><h2>Projects</h2></div><div className="overview-grid">{projects.map(p => <ProjectCard key={p.id} project={p} tasks={tasks.filter(t => t.projectId === p.id)} unavailable={isUnavailable(p)} onOpen={() => onNavigate(p.id)}/>)}{canEdit && userProjects.length > 0 && <button className="overview-card new-project-card" onClick={onNewProject}><Plus size={20}/>New project</button>}</div></div>}
+    {loading ? <CardsSkeleton label="Loading your tasks"/> : <>{workspace && <WorkspaceRow workspace={workspace} tasks={tasks} onOpen={() => onNavigate(workspaceId)}/>}{(userProjects.length > 0 || canEdit && !showWelcome) && <div className="section"><div className="section-head"><h2>Projects</h2></div><div className="overview-grid">{userProjects.map(p => <ProjectCard key={p.id} project={p} tasks={tasks.filter(t => t.projectId === p.id)} unavailable={isUnavailable(p)} onOpen={() => onNavigate(p.id)}/>)}{canEdit && <button className="overview-card new-project-card" onClick={onNewProject}><Plus size={20}/>New project</button>}</div></div>}</>}
   </section>;
 }
 
@@ -93,6 +103,6 @@ export function MyTasksPage({ projects, tasks, actions, isReadOnly, onOpen, onNa
   return <section className="page page-narrow">
     <header className="page-head"><div><h1>My tasks</h1><p>Everything still open, across your projects.</p></div></header>
     <OnlineNotice/>
-    {groups.length === 0 ? <div className="empty"><div className="empty-icon"><Check size={24}/></div><h2>All caught up</h2><p>You have no open tasks.</p></div> : groups.map(({ project: p, tasks: list }) => <div className="section" key={p.id}><div className="section-head"><h2><button className="section-link" onClick={() => onNavigate(p.id)}><i className="project-dot" style={{ background: p.color }}/>{p.name}<ChevronRight size={14}/></button></h2><span className="count">{list.length}</span></div><ul className="task-rows">{list.map(t => <TaskRow key={t.id} task={t} project={p} busy={actions.toggling.includes(t.id)} readOnly={isReadOnly(p)} onOpen={() => onOpen(t)} onToggle={() => void actions.toggleDone(t)}/>)}</ul></div>)}
+    {groups.length === 0 ? <div className="empty"><div className="empty-icon"><Check size={24}/></div><h2>All caught up</h2><p>You have no open tasks.</p></div> : groups.map(({ project: p, tasks: list }) => <div className="section" key={p.id}><div className="section-head"><h2><button className="section-link" onClick={() => onNavigate(p.id)}><ProjectMark project={p}/>{p.name}<ChevronRight size={14}/></button></h2><span className="count">{list.length}</span></div><ul className="task-rows">{list.map(t => <TaskRow key={t.id} task={t} project={p} busy={actions.toggling.includes(t.id)} readOnly={isReadOnly(p)} onOpen={() => onOpen(t)} onToggle={() => void actions.toggleDone(t)}/>)}</ul></div>)}
   </section>;
 }

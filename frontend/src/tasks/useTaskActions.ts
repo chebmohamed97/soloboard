@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import { asShown, doneColumn, firstOpen } from '../domain/columns';
-import { createTask, deleteTask, isConflict, isViewOnly, placeTask, saveSteps, setStatus, steps } from '../store';
+import { asShown, columnInProject, doneColumn, firstOpen } from '../domain/columns';
+import { createTask, deleteTask, isConflict, isViewOnly, moveToProject, placeTask, saveSteps, setStatus, steps, TwoCopies } from '../store';
 import { byOrder } from '../store/edits';
 import type { Confirmation } from '../ui/Modal';
 import type { Project, Status, Task } from '../domain/types';
+import { isShared } from './tasks';
 
 export type Report = {
   clear: () => void;
@@ -17,6 +18,13 @@ export async function deleteWithUndo(task: Task, report: Report) {
   const deletion = await deleteTask(task);
   report.toast('Task deleted', () => void deletion.undo().catch(error => report.error(error, 'Undo failed. The deletion window may have expired.')));
 }
+
+export async function moveWithUndo(task: Task, from: Project, to: Project, status: Status, report: Report) {
+  const { undo } = await moveToProject(task, to.id, status);
+  report.toast(`Moved to “${to.name}”`, () => void undo().catch(error => report.error(error, error instanceof TwoCopies ? `The task is back in “${from.name}”, but it may still be in “${to.name}” too.` : 'Undo failed. The time for it may have run out.')));
+}
+export const twoCopiesText = (from: Project, to: Project) => `The task was copied to “${to.name}”, but it may still be in “${from.name}” too. Check both projects.`;
+export const readersText = (to: Project) => `Everyone in “${to.name}” will be able to read this task.`;
 
 // Changes made directly in a list or on the board, outside the task dialog.
 export function useTaskActions(projects: Project[], tasks: Task[], report: Report, onConfirm: (confirmation: Confirmation) => void) {
@@ -76,6 +84,24 @@ export function useTaskActions(projects: Project[], tasks: Task[], report: Repor
   };
   const askToDelete = (task: Task) => onConfirm(confirmDelete(() => void remove(task.id)));
 
-  return { toggling, askToDelete, place, toggleDone, toggleStep, quickAdd };
+  const moving = useRef(new Set<string>());
+  const move = async (id: string, to: Project): Promise<void> => {
+    const task = latest.current.find(t => t.id === id), from = projects.find(p => p.id === task?.projectId);
+    // Moving to a shared project takes a moment, and a second time would make a second copy.
+    if (!task || !from || moving.current.has(id)) return;
+    moving.current.add(id);
+    report.clear();
+    try { await moveWithUndo(task, from, to, columnInProject(from, to, task.status), report); }
+    catch (error) {
+      if (error instanceof TwoCopies) report.error(error, twoCopiesText(from, to));
+      else failed(error, 'The task could not be moved. Try again.', () => void move(id, to));
+    } finally { moving.current.delete(id); }
+  };
+  const moveTo = (task: Task, to: Project) => {
+    if (isShared(to)) onConfirm({ title: `Move to “${to.name}”?`, body: readersText(to), action: 'Move task', onConfirm: () => void move(task.id, to) });
+    else void move(task.id, to);
+  };
+
+  return { toggling, askToDelete, moveTo, place, toggleDone, toggleStep, quickAdd };
 }
 export type TaskActions = ReturnType<typeof useTaskActions>;

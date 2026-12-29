@@ -21,7 +21,7 @@ test('after one visit, the app opens and reloads without a connection', async ({
 
   await page.reload();
   await expect(saveState(page)).toHaveText('Offline, saved here');
-  await page.goto('/projects/workspace?view=list');
+  await page.goto('/projects/workspace?view=board');
   await expect(page.getByText('Written online')).toBeVisible();
   await page.goto('/projects/workspace');
   await createTask(page, 'Written offline');
