@@ -99,3 +99,25 @@ The protocol is defined in [soloboard.proto](shared/proto/soloboard/v1/soloboard
 - `/mcp` and the two calls `AwaitAgentCall` and `AnswerAgentCall` work without an account. They pass calls between an agent and an open tab, in memory only, and are limited per access code and per visitor (`backend/limits.go`). The address of the visitor comes from Caddy, which believes what a private address says about it. Never log these calls or their `Authorization` header.
 - `KEYCLOAK_BACKEND_SECRET` allows managing every user of the `soloboard` realm, because Keycloak has no narrower permission for deleting accounts. The backend only ever uses it to delete the account of the person who asks. `infra/Caddyfile` does not forward Keycloak's admin API.
 - After **Stop sharing**, the server deletes the project's content as soon as the owner's browser confirms that it saved the project. Until then it keeps the encrypted content, without a time limit, because it may be the only copy. A confirmation that got lost is sent again when the browser is next connected and signed in. If that browser's data is cleared first, the content stays until the account is deleted. After the deletion, an empty row without names or tasks stays for 90 days.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome.
+
+- For anything larger than a small fix, open an issue first, so that we can agree on it before you spend time on it. SoloBoard is meant to stay small and simple.
+- For a visible change to the interface, include a mockup or a screenshot.
+- Read [AGENTS.md](AGENTS.md) before you start. It explains how the code is organised and the rules for changing the API, the database and stored data. The [specs](specs/SPEC.md) describe what the app should do.
+- Keep each pull request to one change, and add tests for new behaviour.
+
+Before opening a pull request, run:
+
+```sh
+(cd frontend && bun install && bunx tsc && bun run test && bun run build)
+(cd backend && go test ./...)
+```
+
+Changes to sign-in, sync or sharing also need the browser tests in [e2e](e2e/README.md). Changes to access rules or the database need the backend access tests, which run only with `TEST_DATABASE_URL` set, as described above.
+
+## License
+
+[MIT](LICENSE). By contributing, you agree that your contribution is released under the same license.
