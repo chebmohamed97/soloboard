@@ -6,6 +6,9 @@ bin/
 
 soloboard-dev-root.crt
 
+# Notes for this machine only
+*.local.md
+
 # Secrets and database dumps
 .env.*
 !.env.example
