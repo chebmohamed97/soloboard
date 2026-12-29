@@ -56,7 +56,7 @@ h1, h2 { font-family: var(--display); font-weight: 700; letter-spacing: -.02em; 
 .danger-text-btn:hover { background: var(--danger-soft); }
 .icon-btn { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--radius-sm); color: var(--text-3); }
 .icon-btn:hover, .icon-btn[aria-expanded='true'] { background: var(--hover); color: var(--text); }
-.light-btn { flex: none; min-width: 146px; height: 32px; padding: 0 10px; display: inline-flex; align-items: center; gap: 7px; border-radius: var(--radius-sm); color: var(--text-2); font-size: .875rem; font-weight: 600; white-space: nowrap; }
+.light-btn { flex: none; height: 32px; padding: 0 10px; display: inline-flex; align-items: center; gap: 7px; border-radius: var(--radius-sm); color: var(--text-2); font-size: .875rem; font-weight: 600; white-space: nowrap; }
 .light-btn:hover { background: var(--hover); color: var(--text); }
 .light-btn svg { flex: none; fill: transparent; transition: fill .5s, filter .5s; }
 :root[data-theme='light'] .light-btn svg { fill: #ffd34d; filter: drop-shadow(0 0 5px #ffb800); }
@@ -634,7 +634,7 @@ button.new-project-card:hover { border-color: var(--text-3); background: var(--s
   .search-area { margin: 0 4px; }
   .search-box kbd, .search-result kbd, .new-task-btn kbd, .new-task-btn span, .light-btn span { display: none; }
   .new-task-btn { width: 36px; padding: 0; margin-left: 4px; }
-  .light-btn { min-width: 0; width: 32px; padding: 0; justify-content: center; }
+  .light-btn { width: 32px; padding: 0; justify-content: center; }
   .page { padding: 20px 16px 40px; }
   .page:not(.page-narrow) .page-head { flex-wrap: wrap; }
   .notice-bar { padding: 10px 16px; }
