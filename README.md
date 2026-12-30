@@ -104,6 +104,8 @@ The protocol is defined in [soloboard.proto](shared/proto/soloboard/v1/soloboard
 
 Bug reports, ideas and pull requests are welcome.
 
+Found a security problem? Please report it privately with **Report a vulnerability** in the [Security tab](https://github.com/chebmohamed97/soloboard/security), not in a public issue.
+
 - For anything larger than a small fix, open an issue first, so that we can agree on it before you spend time on it. SoloBoard is meant to stay small and simple.
 - For a visible change to the interface, include a mockup or a screenshot.
 - Read [AGENTS.md](AGENTS.md) before you start. It explains how the code is organised and the rules for changing the API, the database and stored data. The [specs](specs/SPEC.md) describe what the app should do.
