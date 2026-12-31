@@ -126,7 +126,7 @@ func migrate(ctx context.Context, db *sql.DB) error {
 	if _, err := db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations(name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`); err != nil {
 		return err
 	}
-	migrationNames := []string{"migrations/001_init.sql", "migrations/002_user_workspaces.sql", "migrations/003_task_subtasks.sql", "migrations/004_project_sharing.sql", "migrations/005_offline_first.sql", "migrations/006_custom_columns.sql", "migrations/007_encryption.sql", "migrations/008_key_change.sql", "migrations/009_backups_of_synced_copy.sql", "migrations/010_positions_and_deleted_rows.sql", "migrations/011_shared_encryption.sql", "migrations/012_invites_and_roles.sql", "migrations/013_project_keys.sql", "migrations/014_no_passcode.sql", "migrations/015_no_backups.sql", "migrations/016_forget_stopped_projects.sql"}
+	migrationNames := []string{"migrations/001_init.sql", "migrations/002_user_workspaces.sql", "migrations/003_task_subtasks.sql", "migrations/004_project_sharing.sql", "migrations/005_offline_first.sql", "migrations/006_custom_columns.sql", "migrations/007_encryption.sql", "migrations/008_key_change.sql", "migrations/009_backups_of_synced_copy.sql", "migrations/010_positions_and_deleted_rows.sql", "migrations/011_shared_encryption.sql", "migrations/012_invites_and_roles.sql", "migrations/013_project_keys.sql", "migrations/014_no_passcode.sql", "migrations/015_no_backups.sql", "migrations/016_forget_stopped_projects.sql", "migrations/017_find_tasks_by_owner.sql"}
 	for _, name := range migrationNames {
 		tx, txErr := db.BeginTx(ctx, nil)
 		if txErr != nil {
@@ -342,7 +342,7 @@ func (s *server) UndoDeleteProject(ctx context.Context, req *pb.UndoDeleteReques
 	if n == 0 {
 		return nil, missing("undo window")
 	}
-	_, err = tx.ExecContext(ctx, `UPDATE tasks SET deleted_at=NULL,undo_token=NULL,undo_expires_at=NULL WHERE owner_id=$1 AND undo_token=$2 AND undo_expires_at>now() AND EXISTS (SELECT 1 FROM projects p WHERE p.owner_id=$1 AND p.id=tasks.project_id AND p.owner_id=tasks.owner_id)`, userID(ctx), req.UndoToken)
+	_, err = tx.ExecContext(ctx, `UPDATE tasks SET deleted_at=NULL,undo_token=NULL,undo_expires_at=NULL WHERE owner_id=$1 AND undo_token=$2 AND deleted_at IS NOT NULL AND undo_expires_at>now() AND EXISTS (SELECT 1 FROM projects p WHERE p.owner_id=$1 AND p.id=tasks.project_id AND p.owner_id=tasks.owner_id)`, userID(ctx), req.UndoToken)
 	if err != nil {
 		return nil, internal(err)
 	}
@@ -661,7 +661,7 @@ func (s *server) UndoDeleteTask(ctx context.Context, req *pb.UndoDeleteRequest) 
 	}
 	defer tx.Rollback()
 	var owner, projectID string
-	err = tx.QueryRowContext(ctx, `SELECT owner_id,project_id FROM tasks WHERE undo_token=$1 AND undo_expires_at>now() LIMIT 1`, req.UndoToken).Scan(&owner, &projectID)
+	err = tx.QueryRowContext(ctx, `SELECT owner_id,project_id FROM tasks WHERE undo_token=$1 AND deleted_at IS NOT NULL AND undo_expires_at>now() LIMIT 1`, req.UndoToken).Scan(&owner, &projectID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, undo
 	}
@@ -689,7 +689,7 @@ func (s *server) UndoDeleteTask(ctx context.Context, req *pb.UndoDeleteRequest) 
 	}
 	res, err := tx.ExecContext(ctx, `UPDATE tasks SET deleted_at=NULL,undo_token=NULL,undo_expires_at=NULL,updated_at=now(),
 		column_id=CASE WHEN column_id=ANY($4) THEN column_id ELSE $5 END,position=CASE WHEN column_id=ANY($4) THEN position ELSE $6 END
-		WHERE owner_id=$1 AND project_id=$2 AND undo_token=$3 AND undo_expires_at>now()`, owner, projectID, req.UndoToken, ids, columns.FirstOpen(), end)
+		WHERE owner_id=$1 AND project_id=$2 AND undo_token=$3 AND deleted_at IS NOT NULL AND undo_expires_at>now()`, owner, projectID, req.UndoToken, ids, columns.FirstOpen(), end)
 	if err != nil {
 		return nil, internal(err)
 	}
