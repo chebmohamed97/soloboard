@@ -20,6 +20,7 @@ for (const [name, path] of [['the board', `/projects/${websiteId}`], ['the list'
     await expect(task(page, 'First')).toBeVisible();
     await remember(page);
     await task(page, 'Second').locator('.task-title, .task-row-main').click();
+    await page.getByLabel('Task title').press('End');
     await page.getByLabel('Task title').pressSequentially(' one');
     expect(await redrawn(page)).toEqual([]);
     await page.getByRole('button', { name: 'Save changes' }).click();
