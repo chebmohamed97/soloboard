@@ -34,6 +34,8 @@ async function simulate(seed: number) {
   const editsColumns = !oneMover && chance(0.3);
   const reloads = chance(0.5);
   const badness = random() * 0.35;
+  // Some have a server on which browsers cannot wait for changes.
+  if (chance(0.2)) world.server.canWait = false;
   const facts = new Map<string, Facts>(), reported = new Set<string>();
   let count = 0, kills = 0;
   const unique = () => `v${++count}`;
@@ -275,7 +277,7 @@ async function simulate(seed: number) {
 }
 
 // In parts, because a single test may only take a few seconds.
-const part = 500;
+const part = 250;
 for (let from = first; from < first + seeds; from += part) {
   const to = Math.min(from + part, first + seeds);
   test(`random runs ${from} to ${to - 1}`, async () => {

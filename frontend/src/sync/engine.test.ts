@@ -112,23 +112,48 @@ describe('turning sync on', () => {
 });
 
 describe('when it runs', () => {
-  test('sends two seconds after the last change', async () => {
+  test('sends soon after the first of several changes', async () => {
     const world = new World(), [a] = await synced(world);
     await create(a, 'Second');
-    await world.clock.advance(1500);
+    await world.clock.advance(300);
     await create(a, 'Third');
-    await world.clock.advance(1900);
-    expect(world.server.puts).toBe(1);
-    expect(a.engine.status().waiting).toBe(true);
-    await world.clock.advance(400);
+    expect([world.server.puts, a.engine.status().waiting]).toEqual([1, true]);
+    await world.clock.advance(250);
     expect(world.server.puts).toBe(2);
+    expect(world.server.board().tasks.length).toBe(3);
     expect(a.engine.status().waiting).toBe(false);
     expect(a.engine.status().waitingSince).toBeUndefined();
   });
-  test('checks every 20 seconds while visible, and on return', async () => {
+  test('a series of changes waits for a pause, and uploads are two seconds apart, also from two tabs', async () => {
+    const world = new World(), [a] = await synced(world), b = a.device.open();
+    b.engine.start();
+    await world.clock.advance(10 * second);
+    const sent: number[] = [], { puts } = world.server;
+    world.fate = kind => { if (kind === 'put') sent.push(world.clock.time); return { there: 200, back: 200 }; };
+    for (let i = 0; i < 100; i++) { await create(i % 3 ? a : b, `t${i}`); await world.clock.advance(300); }
+    expect(sent.length).toBeLessThanOrEqual(3);
+    for (let i = 100; i < 200; i++) { await create(i % 2 ? a : b, `t${i}`); await world.clock.advance(2100); }
+    expect(sent.length).toBeGreaterThan(20);
+    expect(Math.min(...sent.slice(1).map((at, i) => at - sent[i]))).toBeGreaterThan(2 * second);
+    await world.clock.advance(3 * second);
+    expect(world.server.puts - puts).toBe(sent.length);
+    expect(world.server.board().tasks.length).toBe(201);
+  });
+  test('a clock that was set back does not hold up changes', async () => {
     const world = new World(), [a] = await synced(world);
+    await create(a, 'Second');
+    await world.clock.advance(second);
+    (a.device as { skew: number }).skew = -60 * minute;
+    await create(a, 'Third');
+    await world.clock.advance(3 * second);
+    expect(world.server.puts).toBe(3);
+  });
+  test('checks every 20 seconds while visible, and on return, if the server cannot wait', async () => {
+    const world = new World();
+    world.server.canWait = false;
+    const [a] = await synced(world);
     await world.clock.advance(minute);
-    const gets = world.server.gets;
+    const { gets, waits } = world.server;
     await world.clock.advance(minute);
     expect(world.server.gets - gets).toBe(3);
     a.setVisible(false);
@@ -138,6 +163,13 @@ describe('when it runs', () => {
     a.signal('focus');
     await world.clock.advance(second);
     expect(world.server.gets - gets).toBe(4);
+    // It tries again now and then, because the server may be updated.
+    expect(world.server.waits - waits).toBeLessThanOrEqual(4);
+    world.server.canWait = true;
+    await world.clock.advance(8 * minute);
+    const then = world.server.gets;
+    await world.clock.advance(minute);
+    expect(world.server.gets).toBe(then);
   });
   test('checks at the start and sends what waited through a reload', async () => {
     const world = new World(), [a, b] = await synced(world, 2);
@@ -165,8 +197,10 @@ describe('when it runs', () => {
   });
   test('does nothing after stop, even with a request under way', async () => {
     const world = new World(), [a, b] = await synced(world, 2);
+    world.server.canWait = false;
+    await world.clock.advance(18 * second);
     await create(b, 'Second');
-    await world.clock.advance(3 * second);
+    await world.clock.advance(second);
     a.signal('online');
     await world.clock.advance(20);
     a.engine.stop();
@@ -178,6 +212,134 @@ describe('when it runs', () => {
     a.engine.start();
     await world.clock.advance(second);
     expect(titles(a)).toEqual(['First', 'Second']);
+  });
+});
+
+describe('waiting for other devices', () => {
+  test('a change appears within a second, and nothing is asked in between', async () => {
+    const world = new World(), [a, b] = await synced(world, 2);
+    await world.clock.advance(minute);
+    const { gets, waits } = world.server;
+    await world.clock.advance(minute);
+    expect(world.server.gets).toBe(gets);
+    expect(world.server.waits - waits).toBeLessThanOrEqual(8);
+    for (const title of ['Second', 'Third']) {
+      await create(a, title);
+      await world.clock.advance(second);
+      expect(titles(b)).toContain(title);
+      await world.clock.advance(2 * second);
+    }
+    // The device that sent them had nothing to fetch.
+    expect(world.server.gets - gets).toBe(2);
+    expect(b.engine.status().lastSyncedAt).toBe(b.device.data().sync!.syncedAt);
+  });
+  test('a hidden tab does not wait, and another visible one takes over', async () => {
+    const world = new World(), [a, other] = await synced(world, 2), b = a.device.open();
+    b.engine.start();
+    await world.clock.advance(minute);
+    const { waits } = world.server;
+    await world.clock.advance(minute);
+    expect(world.server.waits - waits).toBeLessThanOrEqual(8);
+    for (const leave of [() => a.setVisible(false), () => { a.setVisible(true); b.setVisible(false); }, () => b.kill()]) {
+      leave();
+      await world.clock.advance(100);
+      const title = `t${world.server.puts}`;
+      await create(other, title);
+      await world.clock.advance(3 * second);
+      expect(titles(a)).toContain(title);
+    }
+    a.setVisible(false);
+    other.setVisible(false);
+    const then = world.server.waits;
+    await world.clock.advance(10 * minute);
+    expect(world.server.waits).toBe(then);
+  });
+  test('stops with sync, and when it is turned off', async () => {
+    const world = new World(), [a, b] = await synced(world, 2);
+    a.engine.stop();
+    await b.engine.disable();
+    await world.clock.advance(20 * second);
+    const { waits } = world.server;
+    await world.clock.advance(5 * minute);
+    expect(world.server.waits).toBe(waits);
+    a.engine.start();
+    await world.clock.advance(second);
+    expect(world.server.waits).toBe(waits + 1);
+  });
+  test('a dead connection is noticed, and the changes arrive by polling', async () => {
+    const world = new World(), [a, b] = await synced(world, 2);
+    world.fate = kind => kind === 'wait' ? { ...works, lost: 'answer' } : works;
+    b.signal('online');
+    await create(a, 'Second');
+    await world.clock.advance(21 * second);
+    expect(titles(b)).toContain('Second');
+    world.fate = () => works;
+    await world.clock.advance(20 * second);
+    await create(a, 'Third');
+    await world.clock.advance(second);
+    expect(titles(b)).toContain('Third');
+  });
+  test('a new connection does not wait for the old one', async () => {
+    const world = new World(), [a, b] = await synced(world, 2);
+    world.fate = kind => kind === 'wait' ? { ...works, lost: 'answer' } : works;
+    await world.clock.advance(20 * second);
+    b.device.setOnline(false);
+    await create(a, 'Second');
+    await world.clock.advance(second);
+    world.fate = () => works;
+    b.device.setOnline(true);
+    await world.clock.advance(second);
+    await create(a, 'Third');
+    await world.clock.advance(2 * second);
+    expect(titles(b)).toEqual(['First', 'Second', 'Third']);
+  });
+  test('browsers do not all come back at the same moment', async () => {
+    const world = new World(), tabs = await synced(world, 12);
+    await world.clock.advance(minute);
+    world.fate = kind => kind === 'wait' ? fails('offline') : works;
+    world.server.announce();
+    // Their next wait fails, as if the server had just restarted.
+    await world.clock.advance(1200);
+    const back: number[] = [], { gets } = world.server;
+    world.fate = kind => { if (kind === 'wait') back.push(world.clock.time); return works; };
+    await world.clock.advance(8 * second);
+    expect(back.length).toBe(tabs.length);
+    expect(Math.max(...back) - Math.min(...back)).toBeGreaterThan(2 * second);
+    expect(world.server.gets).toBe(gets);
+    tabs.forEach(tab => expect(tab.engine.status().phase).toBe('idle'));
+  });
+  test('answers that come at once do not become a storm', async () => {
+    const world = new World(), [a] = await synced(world);
+    // Another tab does not let go of the lock, so nothing can be fetched.
+    void a.device.lock.request(null, { steal: true }, () => new Promise(() => undefined)).catch(() => undefined);
+    world.server.copy = { ...world.server.copy!, revision: 5 };
+    world.server.announce();
+    const { waits } = world.server;
+    await world.clock.advance(minute);
+    expect(world.server.waits - waits).toBeLessThanOrEqual(61);
+  });
+  test('a deleted copy and a new key are noticed at once', async () => {
+    const world = new World(), [a, b] = await synced(world, 2);
+    await world.clock.advance(5 * second);
+    world.server.copy = { ...world.server.copy!, keyId: 'key-2' };
+    b.device.olderKeyIds = ['key-2'];
+    world.server.announce();
+    await world.clock.advance(second);
+    expect([a.engine.status().paused?.reason, b.engine.status().phase]).toEqual(['key-needed', 'idle']);
+    world.server.delete();
+    await world.clock.advance(second);
+    expect([b.engine.status().phase, b.engine.status().ended]).toEqual(['off', true]);
+    expect(titles(b)).toEqual(['First']);
+  });
+  test('while paused, changes are not tried more often than every two seconds', async () => {
+    const world = new World(), [a] = await synced(world);
+    world.fate = kind => kind === 'put' ? fails('tooLarge') : works;
+    await create(a, 'Second');
+    await world.clock.advance(second);
+    expect(a.engine.status().paused?.reason).toBe('too-large');
+    const { gets } = world.server;
+    for (let i = 0; i < 50; i++) { await create(a, `t${i}`); await world.clock.advance(200); }
+    expect(world.server.gets - gets).toBeLessThanOrEqual(5);
   });
 });
 
@@ -359,8 +521,10 @@ describe('ending', () => {
 describe('when the data moved on during a request', () => {
   test('a download that was overtaken is not applied', async () => {
     const world = new World(), [a, b] = await synced(world, 2);
+    world.server.canWait = false;
+    await world.clock.advance(18 * second);
     await create(b, 'Second');
-    await world.clock.advance(3 * second);
+    await world.clock.advance(second);
     world.packTime = () => 1000;
     a.signal('online');
     await world.clock.advance(500);
@@ -694,7 +858,8 @@ describe('several tabs', () => {
   test('another takes over when one closes while sending', async () => {
     const { world, tabs: [a, b], device } = await withTabs(2);
     await create(a, 'Second');
-    await world.clock.advance(2 * second + 20);
+    await world.clock.advance(420);
+    expect(device.lock.holder).not.toBeNull();
     device.lock.holder?.tab?.kill();
     const left = a.alive ? a : b;
     await world.clock.advance(25 * second);

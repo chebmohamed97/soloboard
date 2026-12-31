@@ -26,6 +26,9 @@ const (
 	// Longer than undo takes.
 	deletedRetention  = time.Minute
 	emptyRowRetention = 90 * 24 * time.Hour
+	// Less than pollEvery in frontend/src/sync/engine.ts, so that a browser whose
+	// waits are answered never has to ask in between.
+	copyWait          = 18 * time.Second
 	purgeInterval     = time.Minute
 	maxRequestBytes   = maxDocumentBytes + 16<<10 // a document and its other fields; infra/Caddyfile allows slightly more
 	requestsPerSecond = 20
@@ -60,9 +63,10 @@ const (
 	agentCallsPerSecond = 5             // per access code
 	agentCallBurst      = 20
 	maxAgentCallsAtOnce = 4 // per access code
-	maxTabsPerAddress   = 5 // waiting
+	maxTabsPerAddress   = 5 // waiting; an account can also have this many waits for its synced copy
 	// Each costs memory in every container it passes, about 100 KiB in Caddy alone.
 	// Raise mem_limit in docker-compose.yml and max_requests in infra/envoy.yaml with it.
+	// Browsers that wait for a synced copy count as well.
 	maxTabs = 12000
 	// All calls and answers that are being passed on.
 	maxAgentBytes           = 64 << 20

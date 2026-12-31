@@ -74,6 +74,7 @@ func (s *server) deleteStored(ctx context.Context, user string) error {
 	if err = tx.Commit(); err != nil {
 		return internal(err)
 	}
+	s.waiters.announce(user)
 	// Only now, because rememberUser goes by what is committed.
 	if _, err = s.db.ExecContext(ctx, `DELETE FROM users WHERE id=$1`, user); err != nil {
 		return internal(err)

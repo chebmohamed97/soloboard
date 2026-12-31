@@ -26,4 +26,4 @@ export { combine, combineSynced, useOtherValue, type Clash } from './combine';
 export { DocumentError, readDocument } from './document';
 export { browserEnvironment, createSyncEngine, SyncError } from './engine';
 export type { CopyInfo, EnableMode, PauseReason, SyncEngine, SyncEnvironment, SyncErrorCode, SyncNotices, SyncOptions, SyncPhase, SyncStatus } from './engine';
-export { TransportError, type RemoteCopy, type SyncTransport, type TransportErrorCode, type Upload } from './transport';
+export { TransportError, type RemoteCopy, type RemoteNews, type SyncTransport, type TransportErrorCode, type Upload } from './transport';

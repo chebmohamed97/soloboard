@@ -25,8 +25,10 @@ export const transportErrorOf = (error: unknown) => new TransportError(codeOf(er
 
 const answer = async <T>(request: Promise<T>) => { try { return await request; } catch (error) { throw transportErrorOf(error); } };
 
-export type SyncRpc = Pick<PromiseClient<typeof SoloBoard>, 'getSyncedCopy' | 'putSyncedCopy' | 'deleteSyncedCopy'>;
+export type SyncRpc = Pick<PromiseClient<typeof SoloBoard>, 'getSyncedCopy' | 'awaitSyncedCopy' | 'putSyncedCopy' | 'deleteSyncedCopy'>;
 const patience = { timeoutMs: 55000 };
+// The server answers after 18 seconds, so by then the connection is dead.
+const waitTimeoutMs = 25000;
 
 export function createSyncTransport(rpc: SyncRpc): SyncTransport {
   return {
@@ -37,6 +39,15 @@ export function createSyncTransport(rpc: SyncRpc): SyncTransport {
         case SyncedCopyState.UNCHANGED: return { state: 'unchanged', keyId: copy.keyId };
         case SyncedCopyState.CURRENT: return { state: 'current', copyId: copy.copyId, revision: Number(copy.revision), updatedAt: copy.updatedAt, document: copy.document, keyId: copy.keyId };
         // Guessing here could turn sync off or delete something.
+        default: throw new TransportError('offline', 'The server gave an unknown answer.');
+      }
+    },
+    async wait({ copyId, knownRevision }, signal) {
+      const copy = await answer(rpc.awaitSyncedCopy({ copyId, knownRevision: BigInt(knownRevision) }, { signal, timeoutMs: waitTimeoutMs }));
+      switch (copy.state) {
+        case SyncedCopyState.NONE: return { state: 'none' };
+        case SyncedCopyState.UNCHANGED: return { state: 'unchanged', keyId: copy.keyId };
+        case SyncedCopyState.CURRENT: return { state: 'current', copyId: copy.copyId, revision: Number(copy.revision) };
         default: throw new TransportError('offline', 'The server gave an unknown answer.');
       }
     },

@@ -94,6 +94,19 @@ export const SoloBoard = {
       kind: MethodKind.Unary,
     },
     /**
+     * Waits up to 18 seconds until the synced copy is no longer the one named here,
+     * or something about it or its key changes. The same answer without a document,
+     * which is UNCHANGED if nothing happened.
+     *
+     * @generated from rpc soloboard.v1.SoloBoard.AwaitSyncedCopy
+     */
+    awaitSyncedCopy: {
+      name: "AwaitSyncedCopy",
+      I: GetSyncedCopyRequest,
+      O: SyncedCopy,
+      kind: MethodKind.Unary,
+    },
+    /**
      * @generated from rpc soloboard.v1.SoloBoard.PutSyncedCopy
      */
     putSyncedCopy: {
