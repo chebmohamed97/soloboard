@@ -1,11 +1,10 @@
 import { Check, ChevronRight, CloudOff, Inbox, Lock, Plus, Users } from 'lucide-react';
-import { memo, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { retrySignIn, useAuth } from '../account/auth';
 import { doneColumn, finishedIn, isFinished } from '../domain/columns';
 import { daysUntil, isoDay } from '../domain/dates';
 import ProjectMark from '../projects/ProjectMark';
 import { CardsSkeleton } from '../ui/Skeleton';
-import { useClock } from '../ui/useNow';
 import { useLocal, useOnline, workspaceId } from '../store';
 import { load } from '../store/online';
 import { byOrder } from '../store/edits';
@@ -59,10 +58,8 @@ function WorkspaceRow({ workspace, tasks, onOpen }: { workspace: Project; tasks:
   </button>;
 }
 
-export default memo(function HomePage({ projects, tasks, actions, isReadOnly, isUnavailable, onOpen, onNavigate, onNewTask, onNewProject, onSample, onImport, onSync, loading }: Props & { onSync: () => void; onSample: () => Promise<void>; loading: boolean; onNewTask: () => void; onNewProject: () => void; onImport: () => void }) {
+export default function HomePage({ projects, tasks, actions, isReadOnly, isUnavailable, onOpen, onNavigate, onNewTask, onNewProject, onSample, onImport, onSync, loading }: Props & { onSync: () => void; onSample: () => Promise<void>; loading: boolean; onNewTask: () => void; onNewProject: () => void; onImport: () => void }) {
   const auth = useAuth(), { mode, data } = useLocal();
-  const hello = useClock(greeting);
-  useClock(isoDay);
   const allOpen = openTasksByProject(projects, tasks).flatMap(group => group.tasks);
   const overdue = allOpen.filter(t => t.due && daysUntil(t.due) < 0).length;
   const dueToday = allOpen.filter(t => t.due && daysUntil(t.due) === 0).length;
@@ -73,21 +70,21 @@ export default memo(function HomePage({ projects, tasks, actions, isReadOnly, is
   const workspace = projects.find(p => p.id === workspaceId);
   const canEdit = mode !== 'newer';
   const isFirstVisit = !loading && !data.sync && canEdit && !tasks.length && !userProjects.length;
-  const row = (t: Task): ReactNode => { const project = projects.find(p => p.id === t.projectId)!; return <TaskRow key={t.id} task={t} project={project} showProject busy={actions.toggling.includes(t.id)} readOnly={isReadOnly(project)} onOpen={onOpen} onToggle={actions.toggleDone}/>; };
+  const row = (t: Task): ReactNode => { const project = projects.find(p => p.id === t.projectId)!; return <TaskRow key={t.id} task={t} project={project} showProject busy={actions.toggling.includes(t.id)} readOnly={isReadOnly(project)} today={isoDay()} onOpen={onOpen} onToggle={actions.toggleDone}/>; };
   if (isFirstVisit) return <section className="page page-narrow"><OnlineNotice/><FirstVisit onNewTask={onNewTask} onSample={onSample} onImport={onImport} onSync={onSync}/></section>;
   return <section className="page page-narrow">
-    <header className="page-head"><div><h1>{hello}{auth.firstName && `, ${auth.firstName}`}</h1><p>{daySummary ? `You have ${daySummary}.` : 'Nothing is due today.'}</p></div></header>
+    <header className="page-head"><div><h1>{greeting()}{auth.firstName && `, ${auth.firstName}`}</h1><p>{daySummary ? `You have ${daySummary}.` : 'Nothing is due today.'}</p></div></header>
     <OnlineNotice/>
     {upNext.length > 0 && <div className="section"><div className="section-head"><h2>Up next</h2><button className="text-btn" onClick={() => onNavigate('my-tasks')}>All open tasks<ChevronRight size={14}/></button></div><ul className="task-rows">{upNext.slice(0, 6).map(row)}</ul></div>}
     {loading ? <CardsSkeleton label="Loading your tasks"/> : <>{workspace && <WorkspaceRow workspace={workspace} tasks={tasks} onOpen={() => onNavigate(workspaceId)}/>}{(userProjects.length > 0 || canEdit) && <div className="section"><div className="section-head"><h2>Projects</h2></div><div className="overview-grid">{userProjects.map(p => <ProjectCard key={p.id} project={p} tasks={tasks.filter(t => t.projectId === p.id)} unavailable={isUnavailable(p)} onOpen={() => onNavigate(p.id)}/>)}{canEdit && <button className="overview-card new-project-card" onClick={onNewProject}><Plus size={20}/>New project</button>}</div></div>}</>}
   </section>;
-});
+}
 
-export const MyTasksPage = memo(function MyTasksPage({ projects, tasks, actions, isReadOnly, onOpen, onNavigate }: Props) {
+export function MyTasksPage({ projects, tasks, actions, isReadOnly, onOpen, onNavigate }: Props) {
   const groups = openTasksByProject(projects, tasks);
   return <section className="page page-narrow">
     <header className="page-head"><div><h1>My tasks</h1><p>Everything still open, across your projects.</p></div></header>
     <OnlineNotice/>
-    {groups.length === 0 ? <div className="empty"><div className="empty-icon"><Check size={24}/></div><h2>All caught up</h2><p>You have no open tasks.</p></div> : groups.map(({ project: p, tasks: list }) => <div className="section" key={p.id}><div className="section-head"><h2><button className="section-link" onClick={() => onNavigate(p.id)}><ProjectMark project={p}/>{p.name}<ChevronRight size={14}/></button></h2><span className="count">{list.length}</span></div><ul className="task-rows">{list.map(t => <TaskRow key={t.id} task={t} project={p} busy={actions.toggling.includes(t.id)} readOnly={isReadOnly(p)} onOpen={onOpen} onToggle={actions.toggleDone}/>)}</ul></div>)}
+    {groups.length === 0 ? <div className="empty"><div className="empty-icon"><Check size={24}/></div><h2>All caught up</h2><p>You have no open tasks.</p></div> : groups.map(({ project: p, tasks: list }) => <div className="section" key={p.id}><div className="section-head"><h2><button className="section-link" onClick={() => onNavigate(p.id)}><ProjectMark project={p}/>{p.name}<ChevronRight size={14}/></button></h2><span className="count">{list.length}</span></div><ul className="task-rows">{list.map(t => <TaskRow key={t.id} task={t} project={p} busy={actions.toggling.includes(t.id)} readOnly={isReadOnly(p)} today={isoDay()} onOpen={onOpen} onToggle={actions.toggleDone}/>)}</ul></div>)}
   </section>;
-});
+}

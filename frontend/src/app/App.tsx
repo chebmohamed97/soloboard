@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Heart, Lightbulb, Menu, Plus, X } from 'lucide-react';
 import { useAgentAccess } from '../agents/access';
 import { watchAgents } from '../agents/agents';
@@ -22,7 +22,7 @@ import ProjectDialog from '../projects/ProjectDialog';
 import { addSample } from '../projects/sample';
 import ProjectPage, { MissingProject } from './ProjectPage';
 import Recovery from '../backup/Recovery';
-import { useRoute, type View } from './router';
+import { useRoute } from './router';
 import SearchBox from './SearchBox';
 import ShareDialog from '../sharing/ShareDialog';
 import Sidebar from './Sidebar';
@@ -87,9 +87,8 @@ export default function App() {
   });
 
   // Online projects can only be used while there is a connection to the server.
-  const isUnavailable = useCallback((p?: Project) => p?.location === 'online' && online.status !== 'ready', [online.status]);
-  const isReadOnly = useCallback((p?: Project) => !!p && (p.location === 'online' ? isUnavailable(p) || !!p.locked || !!p.viewOnly : mode === 'newer'), [isUnavailable, mode]);
-  const moveTargets = useMemo(() => projects.filter(p => p.id !== workspaceId && !isReadOnly(p)), [projects, isReadOnly]);
+  const isUnavailable = (p?: Project) => p?.location === 'online' && online.status !== 'ready';
+  const isReadOnly = (p?: Project) => !!p && (p.location === 'online' ? isUnavailable(p) || !!p.locked || !!p.viewOnly : mode === 'newer');
   const usableTasks = useMemo(() => {
     if (online.status === 'ready') return tasks;
     const unavailable = new Set(projects.filter(p => p.location === 'online').map(p => p.id));
@@ -213,14 +212,7 @@ export default function App() {
       goTo(sample.id);
     } catch (cause) { report.error(cause, 'The sample project could not be added. Try again.'); }
   };
-  // For the parts of the page that stay as they are while a task is being typed.
-  const on = useStable({
-    navigate: (next: string) => goTo(next), closeNav: () => setMobileNav(false), view: (next: View) => navigate({ view: next }, true),
-    openTask: editor.openEdit, newWorkspaceTask: () => editor.openNew(workspaceId), addFromSearch,
-    openNote: notes.openNote, newNote: notes.openNew,
-    newProject: () => setProjectDialog('new'), renameProject: (p: Project) => setProjectDialog(p), editColumns: (p: Project) => setColumnsOf(p.id), askToDelete, askToLeave, share, openSample,
-    connectAgent: agentSetup.choose, goToAgents, startSync: () => syncSetup.start(), enterKey: () => newKey.start('', 'sharing'), chooseImport: importer.choose,
-  });
+  const { openEdit } = useStable({ openEdit: editor.openEdit });
   // N opens a new task on every page.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -241,16 +233,16 @@ export default function App() {
   if (mode === 'unreadable') return <><Recovery onDone={showToast}/>{editor.element}{notes.element}{confirmation && <ConfirmDialog {...confirmation} onClose={() => setConfirmation(null)}/>}{toastElement}</>;
 
   const shared = projects.find(p => p.id === shareProject && p.location === 'online');
-  const lists = { projects, tasks: usableTasks, actions, isReadOnly, isUnavailable, onOpen: on.openTask, onNavigate: on.navigate };
+  const lists = { projects, tasks: usableTasks, actions, isReadOnly, isUnavailable, onOpen: openEdit, onNavigate: (next: string) => goTo(next) };
   return <div className="app-shell">
     {mobileNav && <button className="scrim" aria-label="Close navigation" onClick={() => setMobileNav(false)}/>}
-    <Sidebar page={page} projects={projects} tasks={usableTasks} loading={loadingOnline} open={mobileNav} onClose={on.closeNav} onNavigate={on.navigate} isReadOnly={isReadOnly} isUnavailable={isUnavailable}
-      onNewProject={on.newProject} onRename={on.renameProject} onDelete={on.askToDelete} onMembers={on.share} onLeave={on.askToLeave}
-      onConnectAgent={on.connectAgent} onAgentSettings={on.goToAgents}/>
+    <Sidebar page={page} projects={projects} tasks={usableTasks} loading={loadingOnline} open={mobileNav} onClose={() => setMobileNav(false)} onNavigate={next => goTo(next)} isReadOnly={isReadOnly} isUnavailable={isUnavailable}
+      onNewProject={() => setProjectDialog('new')} onRename={setProjectDialog} onDelete={askToDelete} onMembers={share} onLeave={askToLeave}
+      onConnectAgent={agentSetup.choose} onAgentSettings={goToAgents}/>
     <main className="main-area">
       <header className="topbar">
         <button className="icon-btn mobile-menu" aria-label="Open navigation" onClick={() => setMobileNav(true)}><Menu size={19}/></button>
-        <SearchBox projects={projects} tasks={usableTasks} notes={stored.data.notes} addTo={addTo} onAdd={on.addFromSearch} onOpen={on.openTask} onOpenNote={on.openNote} onOpenProject={on.navigate}/>
+        <SearchBox projects={projects} tasks={usableTasks} notes={stored.data.notes} addTo={addTo} onAdd={addFromSearch} onOpen={editor.openEdit} onOpenNote={notes.openNote} onOpenProject={id => goTo(id)}/>
         <button className="light-btn" type="button" aria-label={lightLabel} title={lightLabel} onClick={event => { saveTheme(otherTheme); switchTheme(otherTheme, event.currentTarget, () => setTheme(otherTheme)); }}><Lightbulb size={18}/><span>{lightLabel}</span></button>
         {supportUrl && <a className="icon-btn heart-btn" href={supportUrl} target="_blank" rel="noopener noreferrer" aria-label="Support SoloBoard" title="Support SoloBoard"><Heart size={18}/></a>}
         <button className="primary-btn new-task-btn" aria-label="New task" aria-keyshortcuts="N" disabled={!canAdd} onClick={() => editor.openNew(newTaskProject)}><Plus size={16}/><span>New task</span><kbd>N</kbd></button>
@@ -263,14 +255,14 @@ export default function App() {
       {error && <div className="error-banner" role="alert"><span>{error.message}</span>{error.retry && <button onClick={error.retry}>Retry</button>}<button aria-label="Dismiss" onClick={() => setError(null)}><X size={15}/></button></div>}
       {notes.inPage}
       {/* Stays as it was behind an expanded note. */}
-      <div style={{ display: notes.expanded ? 'none' : 'contents' }}>{page === 'home' ? <HomePage {...lists} loading={syncSetup.busy && isEmpty(stored.data)} onSync={on.startSync} onNewTask={on.newWorkspaceTask} onNewProject={on.newProject} onSample={on.openSample} onImport={on.chooseImport}/>
+      <div style={{ display: notes.expanded ? 'none' : 'contents' }}>{page === 'home' ? <HomePage {...lists} loading={syncSetup.busy && isEmpty(stored.data)} onSync={syncSetup.start} onNewTask={() => editor.openNew(workspaceId)} onNewProject={() => setProjectDialog('new')} onSample={openSample} onImport={importer.choose}/>
         : page === 'my-tasks' ? <MyTasksPage {...lists}/>
-        : page === 'notes' ? <NotesPage notes={stored.data.notes} forAgents={!!agents && !agents.off && agents.app.includes('work_on_notes')} canAdd={mode !== 'newer'} onOpen={on.openNote} onNew={on.newNote}/>
+        : page === 'notes' ? <NotesPage notes={stored.data.notes} forAgents={!!agents && !agents.off && agents.app.includes('work_on_notes')} canAdd={mode !== 'newer'} onOpen={notes.openNote} onNew={notes.openNew}/>
         : page === 'data' ? <DataPage syncSetup={syncSetup} newKey={newKey} agentSetup={agentSetup} showAgents={showAgents} onImport={importer.choose} onConfirm={setConfirmation} onToast={showToast} onError={message => setError({ message })}/>
         : page === 'install' ? <InstallPage syncSetup={syncSetup}/>
         : page === 'about' ? <AboutPage onNavigate={next => goTo(next)}/>
         : page === 'privacy' ? <PrivacyPage/>
-        : project ? <ProjectPage project={project} moveTargets={moveTargets} tasks={tasks} view={view} readOnly={isReadOnly(project)} unavailable={isUnavailable(project)} actions={actions} onView={on.view} onOpen={on.openTask} onMembers={on.share} onEditColumns={on.editColumns} isLinkIncomplete={incompleteLink === project.id} onEnterKey={on.enterKey}/>
+        : project ? <ProjectPage project={project} moveTargets={projects.filter(p => p.id !== workspaceId && !isReadOnly(p))} tasks={tasks} view={view} readOnly={isReadOnly(project)} unavailable={isUnavailable(project)} actions={actions} onView={next => navigate({ view: next }, true)} onOpen={openEdit} onMembers={() => share(project)} onEditColumns={() => setColumnsOf(project.id)} isLinkIncomplete={incompleteLink === project.id} onEnterKey={() => newKey.start('', 'sharing')}/>
         : <MissingProject loading={loadingOnline}/>}</div>
     </main>
     {notes.element}

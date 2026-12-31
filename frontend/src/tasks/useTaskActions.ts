@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { asShown, columnInProject, doneColumn, firstOpen } from '../domain/columns';
 import { createTask, deleteTask, isConflict, isViewOnly, moveToProject, placeTask, saveSteps, setStatus, steps, TwoCopies } from '../store';
 import { byOrder } from '../store/edits';
@@ -103,7 +103,6 @@ export function useTaskActions(projects: Project[], tasks: Task[], report: Repor
     else void move(task.id, to);
   };
 
-  const stable = useStable({ askToDelete, moveTo, place, toggleDone, toggleStep, quickAdd });
-  return useMemo(() => ({ toggling, ...stable }), [toggling, stable]);
+  return { toggling, ...useStable({ askToDelete, moveTo, place, toggleDone, toggleStep, quickAdd }) };
 }
 export type TaskActions = ReturnType<typeof useTaskActions>;

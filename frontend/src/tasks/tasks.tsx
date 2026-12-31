@@ -1,10 +1,9 @@
 import { memo, useRef, useState, type ReactNode } from 'react';
 import { CalendarDays, Check, ChevronRight, ListTodo, Plus } from 'lucide-react';
 import { columnById, doneColumn, firstOpen, isFinished } from '../domain/columns';
-import { daysUntil, dueLabel, isoDay } from '../domain/dates';
+import { daysUntil, dueLabel } from '../domain/dates';
 import { explainSaving } from '../backup/StorageNotice';
 import ProjectMark from '../projects/ProjectMark';
-import { useClock } from '../ui/useNow';
 import type { Column, Project, Subtask, Task } from '../domain/types';
 
 export const isShared = (p?: Project) => !!p && (!p.owned || p.memberCount > 0);
@@ -25,8 +24,6 @@ export function StatusPill({ column }: { column?: Column }) {
 }
 
 export function DueDate({ task, finished }: { task: Task; finished: boolean }) {
-  // The rows and cards around it do not render again just because it is another day.
-  useClock(isoDay);
   if (!task.due) return null;
   const days = daysUntil(task.due);
   const tone = finished ? '' : days < 0 ? 'overdue' : days === 0 ? 'today' : '';
@@ -41,8 +38,9 @@ export function DoneToggle({ task, project, busy, readOnly = false, onToggle }: 
 }
 
 // One task on one line, used wherever tasks are listed outside the board. The children are at its end.
-// It renders again only when it changes, so onOpen and onToggle have to stay the same.
-export const TaskRow = memo(function TaskRow({ task, project, showProject = false, showStatus = true, busy, readOnly, onOpen, onToggle, children }: { task: Task; project: Project; showProject?: boolean; showStatus?: boolean; busy: boolean; readOnly?: boolean; onOpen: (task: Task) => void; onToggle: (task: Task) => void; children?: ReactNode }) {
+// It renders again only when what it is given changes, so everything it shows has to come from there:
+// today is for the due date, and onOpen and onToggle have to stay the same (see useStable).
+export const TaskRow = memo(function TaskRow({ task, project, showProject = false, showStatus = true, busy, readOnly, onOpen, onToggle, children }: { task: Task; project: Project; showProject?: boolean; showStatus?: boolean; busy: boolean; readOnly?: boolean; today: string; onOpen: (task: Task) => void; onToggle: (task: Task) => void; children?: ReactNode }) {
   const finished = isFinished(project, task.status);
   return <li className={`task-row ${finished ? 'is-done' : ''}`} data-card={task.id}>
     <DoneToggle task={task} project={project} busy={busy} readOnly={readOnly} onToggle={() => onToggle(task)}/>

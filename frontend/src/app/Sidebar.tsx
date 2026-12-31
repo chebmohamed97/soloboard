@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { useState } from 'react';
 import { ChevronRight, CloudOff, Download, HardDrive, Heart, House, Inbox, Info, Layers3, Lock, MoreHorizontal, NotebookPen, Plus, TriangleAlert, Users, X } from 'lucide-react';
 import { useAuth } from '../account/auth';
 import AgentRow from '../agents/AgentRow';
@@ -37,7 +37,7 @@ type Props = {
   onAgentSettings: () => void;
 };
 
-export default memo(function Sidebar({ page, projects, tasks, loading, open, onClose, onNavigate, isReadOnly, isUnavailable, onNewProject, onRename, onDelete, onMembers, onLeave, onConnectAgent, onAgentSettings }: Props) {
+export default function Sidebar({ page, projects, tasks, loading, open, onClose, onNavigate, isReadOnly, isUnavailable, onNewProject, onRename, onDelete, onMembers, onLeave, onConnectAgent, onAgentSettings }: Props) {
   const [menu, setMenu] = useState<string | null>(null);
   useDismiss(menu !== null, () => setMenu(null));
   const state = useLocal(), auth = useAuth();
@@ -87,4 +87,4 @@ export default memo(function Sidebar({ page, projects, tasks, loading, open, onC
     {supportUrl && <a className="nav-item" href={supportUrl} target="_blank" rel="noopener noreferrer"><Heart size={17}/><span>Support SoloBoard</span></a>}
     <p className="sr-only" role="status">{status.announce}</p>
   </aside>;
-});
+}
