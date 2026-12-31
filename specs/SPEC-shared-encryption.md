@@ -165,6 +165,7 @@ A new migration deletes all online projects with their tasks, members and invite
 - A write with a key ID other than the project's is refused with `FailedPrecondition` and the reason `WRONG_KEY`.
 - Every change of content needs the version it is based on. Two people who edit different sub-tasks at the same moment can now conflict, where the browser combines the change with the new state and tries again.
 - Encrypted content may have up to 320 KiB per task, and 16 KiB for the project's name and column names. That is enough for the longest texts the app allows. Anything larger is refused with `ResourceExhausted` and the reason `TOO_LARGE`.
+- The tasks of a project may have up to 4 MiB of encrypted content together, because the project has to fit in the owner's browser again when sharing stops. A new task or a longer text beyond that is refused with `TOO_LARGE` too. A project that is already larger stays readable, and its tasks can still be moved, shortened and deleted.
 - The server checks the size of content, the `SBE1` mark, column ids and the number of tasks. The app checks everything else, such as empty titles, dates, and column names that appear twice.
 - `ShareLocalProject` carries a whole project, so `infra/Caddyfile` has to allow it to be large.
 - The address of the caller comes from their sign-in token, never from the request.

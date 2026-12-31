@@ -23,9 +23,10 @@ type authenticator func(ctx context.Context, method string) (context.Context, er
 // newGRPCServer reads a message only after the caller is known and there is
 // memory for it: until then a call holds at most one flow control window.
 func newGRPCServer(service *server, authenticate authenticator) *grpc.Server {
-	gates := newCallGates()
+	gates, rooms := newCallGates(), newAnswerRooms()
 	g := grpc.NewServer(
 		grpc.MaxRecvMsgSize(maxRequestBytes),
+		grpc.ForceServerCodecV2(newAnswerCodec()),
 		// Fixed, because gRPC otherwise grows the window to several MiB per call.
 		grpc.StaticStreamWindowSize(callWindow),
 		grpc.StaticConnWindowSize(connectionWindow),
@@ -51,7 +52,14 @@ func newGRPCServer(service *server, authenticate authenticator) *grpc.Server {
 			return nil, nil, err
 		}
 		leave, err := gates.enter(ctx, method)
-		return ctx, leave, err
+		if err != nil {
+			return nil, nil, err
+		}
+		if ctx, err = rooms.enter(ctx); err != nil {
+			leave()
+			return nil, nil, err
+		}
+		return ctx, leave, nil
 	}), service)
 	return g
 }
@@ -82,10 +90,18 @@ func readLate(desc grpc.ServiceDesc, admit func(ctx context.Context, method stri
 				read = func(any) error { return readEmpty(stream.Context()) }
 			}
 			out, err := method.Handler(srv, ctx, read, nil)
+			hold, _ := ctx.Value(answerHoldKey{}).(*answerHold)
 			if err != nil {
+				hold.release()
 				return err
 			}
-			return stream.SendMsg(out)
+			message, ok := out.(proto.Message)
+			if hold == nil || !ok {
+				hold.release()
+				return stream.SendMsg(out)
+			}
+			hold.settle(proto.Size(message))
+			return stream.SendMsg(&answer{message, hold.release})
 		}})
 	}
 	desc.Methods = nil

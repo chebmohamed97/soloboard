@@ -13,7 +13,7 @@ export const uncertain = 'It is not certain whether this was saved. Check with l
 export const tooMany = `A project can have up to ${limits.tasksPerProject} tasks.`;
 const reasons: Record<Problem, string> = {
   gone: 'The project or task is no longer there.', conflict: 'The project was changed in the meantime, so this was not saved. Read it again first.',
-  full: tooMany, busy: 'Too many changes at once. Wait a moment, and try again.', 'signed-out': unreachable,
+  full: tooMany, 'too-large': 'The project is full, so this was not saved. Delete tasks that are no longer needed, or shorten long descriptions.', busy: 'Too many changes at once. Wait a moment, and try again.', 'signed-out': unreachable,
   refused: 'The server did not accept this, so it was not saved. Read the project again first.', locked, uncertain,
   'two-copies': 'The task was copied to the other project, but it is not certain whether it was removed from the old one. Check both with list_tasks.',
 };

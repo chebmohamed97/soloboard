@@ -49,6 +49,9 @@ const deleteSyncedCopy = `DELETE FROM synced_copies WHERE owner_id=$1`
 func (s *server) GetSyncedCopy(ctx context.Context, req *pb.GetSyncedCopyRequest) (*pb.SyncedCopy, error) {
 	out := &pb.SyncedCopy{State: pb.SyncedCopyState_SYNCED_COPY_STATE_CURRENT}
 	var unchanged bool
+	if err := s.makeRoom(ctx, `SELECT COALESCE(sum(CASE WHEN copy_id=$2 AND revision=$3 THEN 0 ELSE 2*octet_length(document) END),0),0 FROM synced_copies WHERE owner_id=$1`, userID(ctx), req.CopyId, req.KnownRevision); err != nil {
+		return nil, err
+	}
 	err := s.db.QueryRowContext(ctx, `SELECT copy_id,revision,updated_at,copy_id=$2 AND revision=$3,CASE WHEN copy_id=$2 AND revision=$3 THEN NULL ELSE document END,key_id FROM synced_copies WHERE owner_id=$1`, userID(ctx), req.CopyId, req.KnownRevision).
 		Scan(&out.CopyId, &out.Revision, &out.UpdatedAt, &unchanged, &out.Document, &out.KeyId)
 	if errors.Is(err, sql.ErrNoRows) {
