@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useSyncExternalStore } from 'react';
 import type { Board, Column, Note, Project, Status, StoredProject, StoredTask, Subtask, Task } from '../domain/types';
 import type { ColumnsEdit, NewNote, NewTask, NoteEdit, TaskEdit } from './edits';
 import { createLocalStore, dataKey, StoreError } from './local';
@@ -7,6 +7,7 @@ import * as remote from './remote';
 import { emptyBoard } from './schema';
 import { createStepSaver, usePending, withPending } from './steps';
 import { transfer, TwoCopies } from './transfer';
+import { keepUnchanged } from './unchanged';
 import { sameColumns } from '../domain/columns';
 import { authState } from '../account/auth';
 import { dropProjectKeys, projectKey, saveProjectKey } from '../encryption/projectKeys';
@@ -184,18 +185,23 @@ export const steps = createStepSaver({
 });
 export const saveSteps = (task: Task, list: Subtask[]) => steps.save(task, list);
 
+function useUnchanged<T extends { id: string }>(items: T[]) {
+  const last = useRef(items);
+  return last.current = useMemo(() => keepUnchanged(last.current, items), [items]);
+}
+
 // Everything there is to show, with sub-task edits that are still being saved.
 export function useBoard() {
   const { data } = useLocal(), remoteState = online.useOnline(), pending = usePending(steps);
-  const projects = useMemo(() => {
+  const projects = useUnchanged(useMemo(() => {
     const own = data.projects.map(localProject), ids = new Set(own.map(p => p.id));
     return [...own, ...remoteState.projects.filter(p => !ids.has(p.id))];
-  }, [data.projects, remoteState.projects]);
-  const saved = useMemo(() => {
+  }, [data.projects, remoteState.projects]));
+  const saved = useUnchanged(useMemo(() => {
     const ids = new Set([...data.projects, ...data.tasks].map(item => item.id));
     // While an account is being moved, its tasks can be in both places.
     return [...data.tasks.map(localTask), ...remoteState.tasks.filter(t => !ids.has(t.projectId) && !ids.has(t.id))];
-  }, [data.projects, data.tasks, remoteState.tasks]);
+  }, [data.projects, data.tasks, remoteState.tasks]));
   const tasks = useMemo(() => withPending(saved, pending), [saved, pending]);
   return { projects, tasks, pending };
 }

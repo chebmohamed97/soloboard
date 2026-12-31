@@ -5,11 +5,15 @@ export const latestFirst = (notes: Note[]) => [...notes].sort((a, b) => b.update
 // The first line that says something, for the list.
 export const preview = ({ text }: Pick<Note, 'text'>) => (text.match(/\S.*/)?.[0] ?? '').slice(0, 200);
 
+// Made once and in UTC, like those of due dates.
+const dayAndMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dayMonthAndYear = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
 const dayBefore = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
 function edited(updatedAt: string, now: Date) {
   const at = new Date(updatedAt), day = at.toDateString();
   const time = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-  const date = at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: at.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+  const date = (at.getFullYear() === now.getFullYear() ? dayAndMonth : dayMonthAndYear).format(Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()));
   return { day: day === now.toDateString() ? 'Today' : day === dayBefore(now).toDateString() ? 'Yesterday' : '', time, date };
 }
 export function editedLabel(updatedAt: string, now = new Date()) {

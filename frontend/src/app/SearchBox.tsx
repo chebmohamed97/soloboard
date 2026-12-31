@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { NotebookPen, Plus, Search } from 'lucide-react';
 import { columnById, finishedIn } from '../domain/columns';
 import ProjectMark from '../projects/ProjectMark';
@@ -22,7 +22,7 @@ type Props = {
   onOpenProject: (id: string) => void;
 };
 
-export default function SearchBox({ projects, tasks, notes, addTo, onAdd, onOpen, onOpenNote, onOpenProject }: Props) {
+export default memo(function SearchBox({ projects, tasks, notes, addTo, onAdd, onOpen, onOpenNote, onOpenProject }: Props) {
   const [search, setSearch] = useState('');
   const [active, setActive] = useState(false);
   const [index, setIndex] = useState(0);
@@ -85,4 +85,4 @@ export default function SearchBox({ projects, tasks, notes, addTo, onAdd, onOpen
     }}/><kbd>{isMac ? '⌘ K' : 'Ctrl K'}</kbd></label>
     {open && <div className="search-results" id="search-results" role="listbox" aria-label="Results">{results.length ? results.map((result, i) => <button className={`search-result ${result.className}`} id={`search-${i}`} key={result.key} role="option" tabIndex={-1} aria-selected={i === selected} onMouseEnter={() => setIndex(i)} onClick={result.select}>{result.content}</button>) : <p>Nothing found</p>}</div>}
   </div>;
-}
+});
