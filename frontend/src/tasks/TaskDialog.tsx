@@ -40,7 +40,8 @@ type Props = {
   stepDraft: string;
   onStepDraft: (value: string) => void;
   onCommitSteps: (next: Subtask[]) => void;
-  stepsFailed: boolean;
+  // Why the sub-tasks could not be saved.
+  stepsProblem: string | false;
   onRetrySteps: () => void;
   projects: Project[];
   project?: Project;
@@ -58,7 +59,7 @@ type Props = {
   onClose: () => void;
 };
 
-export default function TaskDialog({ card, isNew, form, onForm, stepDraft, onStepDraft, onCommitSteps, stepsFailed, onRetrySteps, projects, project, onProject, createdBy, notice, readOnly, canDelete, dirty, busy, onSave, onReset, onDelete, onClose }: Props) {
+export default function TaskDialog({ card, isNew, form, onForm, stepDraft, onStepDraft, onCommitSteps, stepsProblem, onRetrySteps, projects, project, onProject, createdBy, notice, readOnly, canDelete, dirty, busy, onSave, onReset, onDelete, onClose }: Props) {
   // Nothing here offers a change that is not possible.
   const fixed = readOnly && !dirty;
   const quickDates = [{ label: 'Today', value: isoDay() }, { label: 'Tomorrow', value: isoDay(1) }, { label: 'In a week', value: isoDay(7) }];
@@ -88,7 +89,7 @@ export default function TaskDialog({ card, isNew, form, onForm, stepDraft, onSte
         </div>
       </fieldset>}
       <Checklist fixed={fixed} steps={form.subtasks} draft={stepDraft} onDraft={onStepDraft} onChange={subtasks => onForm({ subtasks })} onCommit={onCommitSteps}/>
-      {stepsFailed && <p className="field-error" role="alert">Sub-tasks could not be saved. <button onClick={onRetrySteps}>Retry</button></p>}
+      {stepsProblem && <p className="field-error" role="alert">{stepsProblem} <button onClick={onRetrySteps}>Retry</button></p>}
       </fieldset>
       {createdBy && <p className="created-by">Created by {createdBy}</p>}
     </div>

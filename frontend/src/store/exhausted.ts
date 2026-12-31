@@ -1,5 +1,6 @@
 import { proto3, type Message } from '@bufbuild/protobuf';
 import { Code, ConnectError } from '@connectrpc/connect';
+import { StoreError } from './local';
 
 // ResourceExhausted has several meanings. The server says which one in the
 // standard google.rpc.ErrorInfo detail, see exhausted() in backend/limits.go.
@@ -36,3 +37,7 @@ export function exhaustedReason(error: ConnectError): ExhaustedReason | null {
   const info = infoOf(error);
   return info ? info.reason as ExhaustedReason : 'TOO_LARGE';
 }
+
+// The content of a task did not fit in its project, see checkProjectSize() in backend/main.go.
+export const isProjectFull = (error: unknown) => error instanceof StoreError ? error.code === 'project-full' : error instanceof ConnectError && exhaustedReason(error) === 'TOO_LARGE';
+export const projectFull = (name = 'This project') => new StoreError('project-full', `${name} is full. Delete tasks you no longer need, or shorten long descriptions.`);

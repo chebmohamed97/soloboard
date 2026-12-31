@@ -75,6 +75,11 @@ func (s *server) ShareLocalProject(ctx context.Context, req *pb.ShareLocalProjec
 	if err = s.rememberUser(ctx); err != nil {
 		return nil, internal(err)
 	}
+	// A repeated request returns the project as it is now. A new one returns what it
+	// sent, which the gate for uploads allows for.
+	if err = s.makeRoom(ctx, sizeOf+` AND p.owner_id=$1 AND p.share_request_id=$2`, owner, req.RequestId); err != nil {
+		return nil, err
+	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, internal(err)
@@ -149,6 +154,9 @@ func projectWithTasks(ctx context.Context, q querier, owner, id string) (*pb.Pro
 // the call returns the same content.
 func (s *server) StopSharing(ctx context.Context, req *pb.ProjectRequest) (*pb.ProjectWithTasks, error) {
 	owner := userID(ctx)
+	if err := s.makeRoomForProject(ctx, owner, req.ProjectId); err != nil {
+		return nil, err
+	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, internal(err)

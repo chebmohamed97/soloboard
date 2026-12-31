@@ -91,6 +91,9 @@ func (s *server) UpdateColumns(ctx context.Context, req *pb.UpdateColumnsRequest
 		return nil, internal(err)
 	}
 	owner := userID(ctx)
+	if err = s.makeRoomForProject(ctx, owner, req.ProjectId); err != nil {
+		return nil, err
+	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, internal(err)

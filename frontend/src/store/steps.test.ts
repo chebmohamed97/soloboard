@@ -39,6 +39,7 @@ test('a failed edit stays on screen and can be sent again', async () => {
   s.fail(true);
   expect(await s.saver.save(base, [step('x', true)]).catch(e => e.message)).toBe('offline');
   expect(s.saver.snapshot().get('a')?.failed).toBe(true);
+  expect((s.saver.snapshot().get('a')?.error as Error).message).toBe('offline');
   const newer = { ...base, version: 2, subtasks: [step('x'), step('theirs')] };
   expect(withPending([newer], s.saver.snapshot())[0].subtasks).toEqual([step('x', true), step('theirs')]);
   s.fail(false);

@@ -3,7 +3,7 @@ import { columnById, columnInProject, firstOpen } from '../domain/columns';
 import { mergeTask } from '../domain/merge';
 import type { Confirmation } from '../ui/Modal';
 import UnsavedChanges, { useUnsavedWarning } from '../ui/UnsavedChanges';
-import { explain, failureText, isStorageFailure, StorageActions } from '../backup/StorageNotice';
+import { explain, explainSaving, failureText, isStorageFailure, StorageActions } from '../backup/StorageNotice';
 import { createTask, getTask, isConflict, isViewOnly, saveSteps, steps, TwoCopies, updateTask, useLocal, type useBoard } from '../store';
 import { limits } from '../store/schema';
 import TaskDialog, { subtaskLimit, withDraft } from './TaskDialog';
@@ -216,7 +216,7 @@ export function useTaskEditor({ board: { projects, tasks, pending }, isReadOnly,
   const element = <>
     {modal && <TaskDialog key={modal === 'new' ? 'new' : modal.id} card={modal === 'new' ? undefined : modal.id} isNew={modal === 'new'} form={form} onForm={change => setForm(current => ({ ...current, ...change }))}
       stepDraft={stepDraft} onStepDraft={setStepDraft} onCommitSteps={commitSteps}
-      stepsFailed={stepsFailed} onRetrySteps={() => { if (modal !== 'new') { setNotStored(false); steps.send(modal.id).catch(stepsNotSaved); } }}
+      stepsProblem={stepsFailed && explainSaving(pending.get(modal.id)?.error, 'Sub-tasks could not be saved.')} onRetrySteps={() => { if (modal !== 'new') { setNotStored(false); steps.send(modal.id).catch(stepsNotSaved); } }}
       projects={projects.filter(p => !isReadOnly(p) || p === project)} project={project} onProject={chooseProject} readOnly={isReadOnly(home) || damaged} canDelete={!isReadOnly(home)}
       createdBy={modal !== 'new' && isShared(home) ? modal.createdBy : undefined}
       notice={notStored && failure ? <>{failureText(failure)} Your edits are still here. <span className="modal-notice-actions"><StorageActions keep={modal === 'new' ? undefined : modal.id} onDeleteFinished={onDeleteFinished}/></span></> : notice || dirty && home?.viewOnly && viewOnlyNotice || destination && isShared(destination) && readersText(destination) || damaged && 'This task is damaged, so it cannot be read or edited. You can still delete it.'}
