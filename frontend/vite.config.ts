@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -32,6 +33,25 @@ const serviceWorker = (): Plugin => ({
   },
 });
 
+// Compresses the files once, for the Caddyfile to send. Fonts and images already
+// are. Runs after the service worker has listed the files, so it does not save these.
+const compressedFiles = (): Plugin => {
+  let dir = '';
+  return {
+    name: 'compressed-files',
+    apply: 'build',
+    writeBundle(options) { dir = options.dir!; },
+    closeBundle() {
+      if (!dir) return;
+      for (const file of readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter(file => /\.(js|css|html|json|svg)$/.test(file)).map(file => join(dir, file))) {
+        const content = readFileSync(file);
+        writeFileSync(`${file}.br`, brotliCompressSync(content));
+        writeFileSync(`${file}.gz`, gzipSync(content, { level: 9 }));
+      }
+    },
+  };
+};
+
 // The picture and address of a link preview have to be absolute, so they are only
 // there if the address of the site is set.
 const linkPreview = (): Plugin => {
@@ -48,7 +68,7 @@ const linkPreview = (): Plugin => {
 };
 
 export default defineConfig({
-  plugins: [react(), linkPreview(), serviceWorker()],
+  plugins: [react(), linkPreview(), serviceWorker(), compressedFiles()],
   // The site's security policy refuses fonts written into the CSS.
   build: { assetsInlineLimit: file => file.endsWith('.woff2') ? false : undefined },
   server: { proxy: grpcWebProxy },

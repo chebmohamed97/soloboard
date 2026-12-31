@@ -15,16 +15,23 @@
   }
   header @built Cache-Control "public, max-age=31536000, immutable"
 
+  # The build has compressed the files (vite.config.ts), so that sending them takes
+  # no more work. Browsers that accept neither format get them as they are.
+
   # Everything else is the app, whose pages all start from index.html. A missing
   # built file must stay a 404: a cache in front could keep the page in its place.
   @page not path /assets/*
   handle @page {
     header Cache-Control no-cache
     try_files {path} /index.html
-    file_server
+    file_server {
+      precompressed br gzip
+    }
   }
 
   handle {
-    file_server
+    file_server {
+      precompressed br gzip
+    }
   }
 }
