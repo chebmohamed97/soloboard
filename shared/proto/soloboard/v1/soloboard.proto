@@ -39,6 +39,9 @@ message Project {
   // key that own_key_id names. Both are empty if there is none.
   string own_key_id = 15;
   bytes own_sealed_key = 16;
+  // Only in ListProjects. Another value means that ListTasks may return something
+  // else, so a browser that has the tasks for this one need not list them again.
+  string tasks_digest = 17;
 }
 
 message Task {

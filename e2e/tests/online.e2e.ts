@@ -159,3 +159,32 @@ test('a session that ended shows as signed out, with local work unaffected', asy
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
   expect(await storedText(page)).toBe(before);
 });
+
+test('a refresh lists only the tasks of projects that changed', async ({ newDevice }) => {
+  const garden = await seedProject('alice', { name: 'Garden', tasks: [{ title: 'Rake' }] }), house = await seedProject('alice', { name: 'House', tasks: [{ title: 'Paint' }] });
+  const { page } = await newDevice();
+  let calls: string[] = [];
+  page.on('request', r => { const method = r.url().match(/SoloBoard\/(List(?:Projects|Tasks))$/)?.[1]; if (method) calls.push(method); });
+  await signInWithKeys(page, 'alice');
+  await nav(page, 'Garden').click();
+  await expect(card(page, 'Rake')).toBeVisible();
+  const refresh = async () => {
+    await page.waitForLoadState('networkidle');
+    calls = [];
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect.poll(() => calls.length).toBeGreaterThan(0);
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(500);
+    return calls;
+  };
+  await refresh();
+  expect(await refresh()).toEqual(['ListProjects']);
+  await expect(card(page, 'Rake')).toBeVisible();
+
+  await changeOnlineTask(house.id, (await onlineTasks(house.id))[0].id, { title: 'Paint the door' });
+  expect(await refresh()).toEqual(['ListProjects', 'ListTasks']);
+  await nav(page, 'House').click();
+  await expect(card(page, 'Paint the door')).toBeVisible();
+  await nav(page, 'Garden').click();
+  await expect(card(page, 'Rake')).toBeVisible();
+});

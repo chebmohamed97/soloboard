@@ -118,16 +118,18 @@ const sealProject = (name: string, columns: Column[], key: string) => sealConten
 // What the server gets to know about the columns.
 const bareColumns = (columns: Column[]) => columns.map(({ id, color, done }) => ({ id, color, done }));
 
-export const listProjects = async () => Promise.all((await rpc.listProjects(empty())).projects.map(p => projectFromWire(p)));
+// The digest changes with the tasks of the project. A server from before it was added sends ''.
+export const listWithDigests = async (timeoutMs?: number) => Promise.all((await rpc.listProjects(empty(), { timeoutMs })).projects.map(async p => ({ project: await projectFromWire(p), digest: p.tasksDigest })));
+export const listProjects = async () => (await listWithDigests()).map(p => p.project);
 export const renameProject = ({ id: projectId, columns, version }: Project, name: string) => write(async () => {
   const key = keyOf(projectId);
   return projectFromWire(await rpc.renameProject({ projectId, version, keyId: await projectKeyId(key), content: await sealProject(name, columns, key) }));
 });
 export const deleteProject = (projectId: string) => write(() => rpc.deleteProject({ projectId }));
 export const undoProject = (undoToken: string) => write(() => rpc.undoDeleteProject({ undoToken }));
-export async function listTasks(projectId: string) {
+export async function listTasks(projectId: string, timeoutMs?: number) {
   const key = keyOf(projectId);
-  return tasksFromWire((await rpc.listTasks({ projectId })).tasks, key);
+  return tasksFromWire((await rpc.listTasks({ projectId }, { timeoutMs })).tasks, key);
 }
 export const getTask = async (projectId: string, taskId: string) => (await listTasks(projectId)).find(t => t.id === taskId);
 export const createTask = (task: NewTask) => write(async () => {

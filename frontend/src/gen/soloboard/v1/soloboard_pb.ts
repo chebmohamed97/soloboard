@@ -177,6 +177,14 @@ export class Project extends Message<Project> {
    */
   ownSealedKey = new Uint8Array(0);
 
+  /**
+   * Only in ListProjects. Another value means that ListTasks may return something
+   * else, so a browser that has the tasks for this one need not list them again.
+   *
+   * @generated from field: string tasks_digest = 17;
+   */
+  tasksDigest = "";
+
   constructor(data?: PartialMessage<Project>) {
     super();
     proto3.util.initPartial(data, this);
@@ -198,6 +206,7 @@ export class Project extends Message<Project> {
     { no: 14, name: "role", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 15, name: "own_key_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 16, name: "own_sealed_key", kind: "scalar", T: 12 /* ScalarType.BYTES */ },
+    { no: 17, name: "tasks_digest", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Project {

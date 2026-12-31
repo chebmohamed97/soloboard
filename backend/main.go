@@ -236,7 +236,42 @@ func (s *server) ListProjects(ctx context.Context, _ *emptypb.Empty) (*pb.ListPr
 	if err != nil {
 		return nil, err
 	}
+	if err = s.addTasksDigests(ctx, projects); err != nil {
+		return nil, internal(err)
+	}
 	return &pb.ListProjectsResponse{Projects: projects}, nil
+}
+
+// addTasksDigests covers everything that ListTasks returns. PostgreSQL gives a row
+// another xmin with every change, whichever column it is in. The time is there for
+// a restored database, which can count its transactions from an earlier number
+// again. The version of the project stands for the order of its columns.
+func (s *server) addTasksDigests(ctx context.Context, projects []*pb.Project) error {
+	ids := make([]string, len(projects))
+	for i, p := range projects {
+		ids[i] = p.Id
+	}
+	// With a join, or without the ids, PostgreSQL expects far more projects than there
+	// are and reads the tasks of everybody.
+	rows, err := s.db.QueryContext(ctx, `SELECT p.id,concat_ws(' ',p.key_id,p.version,(SELECT sum(hashtextextended(concat_ws(' ',t.id,t.xmin,t.updated_at,u.name),0))
+		FROM tasks t LEFT JOIN users u ON u.id=COALESCE(t.created_by,t.owner_id) WHERE t.project_id=p.id AND t.owner_id=p.owner_id AND t.deleted_at IS NULL))
+		FROM projects p WHERE p.deleted_at IS NULL AND p.moved_at IS NULL AND p.id=ANY($2) AND `+memberOf("$1"), userID(ctx), ids)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	digests := make(map[string]string, len(ids))
+	for rows.Next() {
+		var id, digest string
+		if err = rows.Scan(&id, &digest); err != nil {
+			return err
+		}
+		digests[id] = digest
+	}
+	for _, p := range projects {
+		p.TasksDigest = digests[p.Id]
+	}
+	return rows.Err()
 }
 
 // checkProjectLimit refuses another project. The caller holds the account lock.
