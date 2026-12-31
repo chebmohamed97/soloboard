@@ -42,16 +42,20 @@ const keyOf = (projectId: string) => {
 };
 
 // Refreshing reads everything again, and most of it is the same as before.
-const opened = new Map<string, { content: Uint8Array; key: string; read: unknown }>();
+// Exported for its test.
+export const opened = new Map<string, { projectId: string; content: Uint8Array; key: string; read: unknown }>();
 export const forgetOpened = () => opened.clear();
+// What the server no longer lists is not kept either. If it comes back, it is opened again.
+const forgetWhere = (isGone: (name: string, projectId: string) => boolean) => opened.forEach(({ projectId }, name) => { if (isGone(name, projectId)) opened.delete(name); });
 const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((byte, i) => byte === b[i]);
 // Returns null for content that is damaged. It goes through the same checks as an imported file.
-async function open<T>(kind: ContentKind, id: string, content: Uint8Array, key: string, read: (document: string) => T): Promise<T | null> {
+async function open<T>(kind: ContentKind, id: string, projectId: string, content: Uint8Array, key: string, read: (document: string) => T): Promise<T | null> {
   const name = `${kind}:${id}`, known = opened.get(name);
   if (known && known.key === key && sameBytes(known.content, content)) return known.read as T;
   try {
     const result = read(await openContent(content, key, kind));
-    opened.set(name, { content, key, read: result });
+    // The content is a view of the whole answer. Only a copy lets go of the rest.
+    opened.set(name, { projectId, content: content.slice(), key, read: result });
     return result;
   } catch (error) {
     if (error instanceof DamagedError || error instanceof InvalidData) return null;
@@ -60,7 +64,7 @@ async function open<T>(kind: ContentKind, id: string, content: Uint8Array, key: 
 }
 
 async function taskFromWire(t: WireTask, key: string): Promise<Task> {
-  const content = await open<TaskContent>('task', t.id, t.content, key, readTaskDocument);
+  const content = await open<TaskContent>('task', t.id, t.projectId, t.content, key, readTaskDocument);
   return {
     id: t.id, projectId: t.projectId, ...(content ?? { title: 'Damaged task', description: '', subtasks: [], damaged: true }),
     status: t.columnId, order: t.position, version: t.version, createdAt: t.createdAt, updatedAt: t.updatedAt, createdBy: t.createdByName,
@@ -92,7 +96,7 @@ async function projectFromWire(p: WireProject, key = projectKey(authState().user
   const columns = columnsFromWire(p.columns);
   if (!key) return { ...project, name: 'Locked project', columns, locked: true };
   // The names of the columns can change without the document, when only their colors do.
-  const names = await open('project', p.id, p.content, key, document => document);
+  const names = await open('project', p.id, p.id, p.content, key, document => document);
   let content: Pick<Project, 'name' | 'columns'> = { name: 'Damaged project', columns };
   if (names !== null) try { content = readProjectDocument(names, columns); } catch (error) { if (!(error instanceof InvalidData)) throw error; }
   return { ...project, ...content };
@@ -118,7 +122,11 @@ const sealProject = (name: string, columns: Column[], key: string) => sealConten
 // What the server gets to know about the columns.
 const bareColumns = (columns: Column[]) => columns.map(({ id, color, done }) => ({ id, color, done }));
 
-export const listProjects = async () => Promise.all((await rpc.listProjects(empty())).projects.map(p => projectFromWire(p)));
+export async function listProjects() {
+  const { projects } = await rpc.listProjects(empty()), listed = new Set(projects.map(p => p.id));
+  forgetWhere((_, projectId) => !listed.has(projectId));
+  return Promise.all(projects.map(p => projectFromWire(p)));
+}
 export const renameProject = ({ id: projectId, columns, version }: Project, name: string) => write(async () => {
   const key = keyOf(projectId);
   return projectFromWire(await rpc.renameProject({ projectId, version, keyId: await projectKeyId(key), content: await sealProject(name, columns, key) }));
@@ -127,7 +135,9 @@ export const deleteProject = (projectId: string) => write(() => rpc.deleteProjec
 export const undoProject = (undoToken: string) => write(() => rpc.undoDeleteProject({ undoToken }));
 export async function listTasks(projectId: string) {
   const key = keyOf(projectId);
-  return tasksFromWire((await rpc.listTasks({ projectId })).tasks, key);
+  const { tasks } = await rpc.listTasks({ projectId }), listed = new Set(tasks.map(t => `task:${t.id}`));
+  forgetWhere((name, of) => of === projectId && name.startsWith('task:') && !listed.has(name));
+  return tasksFromWire(tasks, key);
 }
 export const getTask = async (projectId: string, taskId: string) => (await listTasks(projectId)).find(t => t.id === taskId);
 export const createTask = (task: NewTask) => write(async () => {
