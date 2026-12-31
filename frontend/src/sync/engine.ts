@@ -423,7 +423,6 @@ export function createSyncEngine(options: SyncOptions) {
     timers.clear(pushTimer);
     pushTimer = timers.set(() => {
       pushTimer = undefined;
-    soon = false;
       soon = false;
       const data = own();
       if (!data || !isDirty(data.sync)) return;
