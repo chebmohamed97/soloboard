@@ -36,7 +36,7 @@ async function fetchAll(timeoutMs?: number, attempt = 0): Promise<Pick<OnlineSta
   dropProjectKeys(userId, known.filter(id => !projects.some(p => p.id === id)));
   const tasks = (await Promise.all(listed.filter(p => !p.project.locked).map(p => taskLists.read(p.project.id, p.digest, timeoutMs)))).flat();
   // The columns of a project can change between the two requests.
-  if (attempt < 2 && tasks.some(t => !columnById(projects.find(p => p.id === t.projectId)!, t.status))) return fetchAll(timeoutMs, attempt + 1);
+  if (attempt < 2 && tasks.some(t => !columnById(projects.find(p => p.id === t.projectId)!, t.status))) { taskLists.forget(); return fetchAll(timeoutMs, attempt + 1); }
   return { projects, tasks };
 }
 
@@ -62,13 +62,15 @@ async function saveCopies() {
   }
   copying = false;
 }
-// Texts such as "Today" and the greeting depend on the hour, so they are drawn again when it changes.
-const hour = () => new Date().toString().slice(0, 18);
-let shownIn = '';
-const isShown = ({ projects, tasks }: Pick<OnlineState, 'projects' | 'tasks'>) => state.status === 'ready' && shownIn === hour()
+// Everything is listed again after this time, whatever the digests say. This also
+// draws again what depends on the time, such as "Today".
+const listAllAfter = 5 * 60_000;
+let listedAllAt = 0;
+const isShown = ({ projects, tasks }: Pick<OnlineState, 'projects' | 'tasks'>) => state.status === 'ready'
   && tasks.length === state.tasks.length && tasks.every((task, i) => task === state.tasks[i]) && JSON.stringify(projects) === JSON.stringify(state.projects);
-const show = (next: Pick<OnlineState, 'projects' | 'tasks'>) => {
-  if (!isShown(next)) { shownIn = hour(); set({ status: 'ready', ...next }); }
+const show = (next: Pick<OnlineState, 'projects' | 'tasks'>, all = true) => {
+  if (all) listedAllAt = Date.now();
+  if (all || !isShown(next)) set({ status: 'ready', ...next });
   void saveCopies();
 };
 
@@ -80,6 +82,7 @@ export async function load() {
   set({ status: 'loading' });
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
+      taskLists.forget();
       const next = await fetchAll();
       if (current === session) show(next);
       return;
@@ -96,6 +99,7 @@ export async function load() {
 // still being loaded can be from before it, and is dropped.
 export async function reload() {
   const current = ++session;
+  taskLists.forget();
   try {
     const next = await fetchAll();
     if (current === session) show(next);
@@ -117,10 +121,13 @@ export async function refresh() {
   if (state.status === 'off' || state.status === 'loading' || refreshing || document.hidden || paused || remote.writes.pending) return;
   refreshing = true;
   const current = session, epoch = remote.writes.epoch;
+  // The clock can also be set back.
+  const all = state.status !== 'ready' || Math.abs(Date.now() - listedAllAt) >= listAllAfter;
+  if (all) taskLists.forget();
   try {
     const next = await fetchAll(refreshTimeout);
     failures = 0;
-    if (current === session && epoch === remote.writes.epoch && !paused) show(next);
+    if (current === session && epoch === remote.writes.epoch && !paused) show(next, all);
   } catch {
     // One failed request is not worth hiding anything for.
     failures++;

@@ -188,3 +188,56 @@ test('a refresh lists only the tasks of projects that changed', async ({ newDevi
   await nav(page, 'Garden').click();
   await expect(card(page, 'Rake')).toBeVisible();
 });
+
+test('a change that a refresh could not see shows up a few minutes later', async ({ newDevice }) => {
+  const garden = await seedProject('alice', { name: 'Garden', tasks: [{ title: 'Rake' }] });
+  const { page } = await newDevice();
+  await page.clock.install();
+  await signInWithKeys(page, 'alice');
+  await nav(page, 'Garden').click();
+  await expect(card(page, 'Rake')).toBeVisible();
+
+  // From here on, the server says that nothing changed.
+  let same: { body: Buffer; headers: Record<string, string> } | undefined, lists = 0;
+  await page.route('**/SoloBoard/ListProjects', async route => {
+    if (!same) { const answer = await route.fetch(); same = { body: await answer.body(), headers: answer.headers() }; }
+    await route.fulfill(same);
+  });
+  page.on('request', r => { if (r.url().endsWith('/ListTasks')) lists++; });
+  const refresh = async () => { const answer = page.waitForResponse('**/SoloBoard/ListProjects'); await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await answer; };
+  await refresh();
+  await page.waitForLoadState('networkidle');
+  await changeOnlineTask(garden.id, (await onlineTasks(garden.id))[0].id, { title: 'Rake the leaves' });
+  lists = 0;
+  await refresh();
+  await page.waitForTimeout(500);
+  expect(lists).toBe(0);
+  await expect(card(page, 'Rake the leaves')).toHaveCount(0);
+
+  await page.clock.fastForward('05:00');
+  await expect(card(page, 'Rake the leaves')).toBeVisible();
+  expect(lists).toBe(1);
+});
+
+test('a refresh that is never answered does not stop the later ones', async ({ newDevice }) => {
+  const garden = await seedProject('alice', { name: 'Garden', tasks: [{ title: 'Rake' }] });
+  const { page } = await newDevice();
+  await page.clock.install();
+  await signInWithKeys(page, 'alice');
+  await nav(page, 'Garden').click();
+  await expect(card(page, 'Rake')).toBeVisible();
+  await changeOnlineTask(garden.id, (await onlineTasks(garden.id))[0].id, { title: 'Rake the leaves' });
+
+  let unanswered = 0;
+  await page.route('**/SoloBoard/ListTasks', () => { unanswered++; }, { times: 1 });
+  await page.clock.fastForward('00:21');
+  await expect.poll(() => unanswered).toBe(1);
+  // Within the limit, the app keeps waiting.
+  await page.clock.fastForward('01:30');
+  await page.waitForTimeout(500);
+  await expect(card(page, 'Rake')).toBeVisible();
+  await page.clock.fastForward('00:31');
+  await page.waitForTimeout(500);
+  await page.clock.fastForward('00:21');
+  await expect(card(page, 'Rake the leaves')).toBeVisible();
+});

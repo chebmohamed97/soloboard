@@ -239,17 +239,22 @@ func (s *server) ListProjects(ctx context.Context, _ *emptypb.Empty) (*pb.ListPr
 	if err != nil {
 		return nil, err
 	}
-	if err = s.addTasksDigests(ctx, projects); err != nil {
-		return nil, internal(err)
+	digests, err := s.tasksDigests(ctx, projects)
+	if err != nil {
+		// Without a digest, the browser lists the tasks.
+		log.Printf("tell which tasks changed: %v", err)
+	}
+	for _, p := range projects {
+		p.TasksDigest = digests[p.Id]
 	}
 	return &pb.ListProjectsResponse{Projects: projects}, nil
 }
 
-// addTasksDigests covers everything that ListTasks returns. PostgreSQL gives a row
+// tasksDigests covers everything that ListTasks returns. PostgreSQL gives a row
 // another xmin with every change, whichever column it is in. The time is there for
 // a restored database, which can count its transactions from an earlier number
 // again. The version of the project stands for the order of its columns.
-func (s *server) addTasksDigests(ctx context.Context, projects []*pb.Project) error {
+func (s *server) tasksDigests(ctx context.Context, projects []*pb.Project) (map[string]string, error) {
 	ids := make([]string, len(projects))
 	for i, p := range projects {
 		ids[i] = p.Id
@@ -260,21 +265,25 @@ func (s *server) addTasksDigests(ctx context.Context, projects []*pb.Project) er
 		FROM tasks t LEFT JOIN users u ON u.id=COALESCE(t.created_by,t.owner_id) WHERE t.project_id=p.id AND t.owner_id=p.owner_id AND t.deleted_at IS NULL))
 		FROM projects p WHERE p.deleted_at IS NULL AND p.moved_at IS NULL AND p.id=ANY($2) AND `+memberOf("$1"), userID(ctx), ids)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer rows.Close()
 	digests := make(map[string]string, len(ids))
 	for rows.Next() {
 		var id, digest string
 		if err = rows.Scan(&id, &digest); err != nil {
-			return err
+			return nil, err
+		}
+		// Two owners can have a project with the same id. ListTasks picks one of them.
+		if _, twice := digests[id]; twice {
+			digest = ""
 		}
 		digests[id] = digest
 	}
-	for _, p := range projects {
-		p.TasksDigest = digests[p.Id]
+	if err = rows.Err(); err != nil {
+		return nil, err
 	}
-	return rows.Err()
+	return digests, nil
 }
 
 // checkProjectLimit refuses another project. The caller holds the account lock.
