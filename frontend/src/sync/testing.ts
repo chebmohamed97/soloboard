@@ -62,6 +62,8 @@ export class FakeServer {
   // Calls to wait so far. An older server does not have that call.
   waits = 0;
   canWait = true;
+  // The tab whose request is being answered.
+  asking: Tab | null = null;
   private waiting = new Set<() => void>();
   accepted: Board[] = [];
   private copies = 0;
@@ -240,6 +242,7 @@ export class World {
       this.clock.set(() => {
         if (lost === 'request') return;
         if (error) { answer(() => reject(error)); return; }
+        this.server.asking = tab;
         try { handle(result => answer(() => resolve(result))); } catch (failure) { answer(() => reject(failure)); }
       }, there);
     });

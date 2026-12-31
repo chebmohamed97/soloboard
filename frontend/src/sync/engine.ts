@@ -8,14 +8,18 @@ import { changesSince, combine, combineSynced, inOrder, useOtherValue, type Clas
 import { DocumentError, readDocument, withUpload, writeDocument, type Uploads } from './document';
 import { TransportError, type RemoteCopy, type RemoteNews, type SyncTransport } from './transport';
 
-const pushDelay = 400;
-// From the end of one upload to the next, and the pause that ends a series of
-// changes, so that it does not send the whole copy each time.
-const pushEvery = 2_000;
-// Normally a wait tells about changes at once. This is for when waiting does not work.
+const pushDelay = 2_000;
 const pollEvery = 20_000;
-// So that waits that are answered at once cannot become a storm.
+// Waiting for changes comes on top of polling, which it never delays. It ends
+// after a few failures in a row, and begins at most once a second.
 const waitEvery = 1_000;
+const maxWaitFailures = 3;
+// An answer without news before this is not what the server does.
+const shortestWait = 5_000;
+// After a download, waiting rests as long as the download takes at this rate, but
+// not longer than until the next poll. So steady changes elsewhere bring a large
+// copy hardly more often than polling does.
+const waitBytesPerMs = 8;
 const pollPausedEvery = 5 * 60_000;
 const firstRetry = 5_000;
 const longestRetry = 5 * 60_000;
@@ -134,8 +138,6 @@ type Shared = {
   // When any tab last asked the server, and when that last worked.
   checkedAt: number;
   lastSyncedAt?: string;
-  // When any tab last began or ended an upload. Tabs of an older version leave it out.
-  sentAt?: number;
   problem: { code: SyncErrorCode; message: string } | null;
   // How often it failed in a row, and when to try again.
   failures: number;
@@ -322,14 +324,13 @@ export function createSyncEngine(options: SyncOptions) {
       if (!ready) return 'moved';
     }
     let saved: { revision: number };
-    share({ sentAt: time() });
     try { saved = await during(answer(transport.put({ copyId: sync.copyId, baseRevision: sync.revision, ...upload }))); }
     catch (error) {
       if (error instanceof TransportError && error.code === 'outdated') return 'outdated';
       if (error instanceof TransportError && error.code === 'wrongKey') return 'wrong-key';
       if (error instanceof TransportError && error.code === 'replaced') { await end(sync); return 'ended'; }
       throw error;
-    } finally { share({ sentAt: time() }); }
+    }
     // Whatever was changed since `sent` was read is still to be sent.
     await during(store.rewrite(latest => unmoved(latest, sync) ? { ...inOrder(latest), sync: matched({ ...latest.sync, waitingSince: undefined }, saved.revision, uploads, changesSince(sent, latest)) } : null));
     return 'sent';
@@ -345,7 +346,7 @@ export function createSyncEngine(options: SyncOptions) {
       if (check) {
         const copy = await during(answer(transport.get({ copyId: sync.copyId, knownRevision: sync.revision })));
         if (copy.state === 'none' || (copy.state === 'current' && copy.copyId !== sync.copyId)) return end(sync);
-        if (copy.state === 'current') await receive(copy, sync);
+        if (copy.state === 'current') { restUntil = time() + Math.min(copy.document.length / waitBytesPerMs, pollEvery); await receive(copy, sync); }
         // The key was changed, which leaves the revision as it is.
         else if (!options.knowsKey(copy.keyId)) throw new KeyNeededError();
         check = false;
@@ -364,7 +365,12 @@ export function createSyncEngine(options: SyncOptions) {
   };
 
   let retryTimer: unknown, pushTimer: unknown, pollTimer: unknown;
-  const succeeded = () => { share({ checkedAt: time(), lastSyncedAt: now().toISOString(), problem: null, failures: 0, retryAt: 0 }); watch(); };
+  const succeeded = () => {
+    // The server works again.
+    if (shared.problem) waitFailures = 0;
+    share({ checkedAt: time(), lastSyncedAt: now().toISOString(), problem: null, failures: 0, retryAt: 0 });
+    watch();
+  };
   const failed = (error: SyncError) => {
     if (error.code === 'stopped') return;
     const { code, message } = error;
@@ -410,72 +416,58 @@ export function createSyncEngine(options: SyncOptions) {
       const look = queuedCheck || shared.problem !== null;
       queued = queuedCheck = false;
       if (!started) return;
-      if (!await attempt(() => exchange(look), false)) startPush(pushEvery);
+      if (!await attempt(() => exchange(look), false)) schedulePush();
     }).catch(() => undefined);
   }
-  // Until changes may be sent.
-  const pushDue = () => {
-    const passed = time() - (shared.sentAt ?? 0);
-    // Not if the clock was set back.
-    return passed >= 0 && passed < pushEvery ? pushEvery - passed : 0;
-  };
-  const startPush = (ms: number) => {
-    timers.clear(pushTimer);
-    pushTimer = timers.set(() => {
-      pushTimer = undefined;
-      soon = false;
-      const data = own();
-      if (!data || !isDirty(data.sync)) return;
-      // An upload began or ended in the meantime.
-      if (transferring || pushDue() > 0) startPush(Math.max(pushDue(), pushDelay)); else background(false);
-    }, ms);
-  };
-  // The first change after a quiet moment is sent soon. Those that follow
-  // closely wait for a pause, so that a long series is not sent again and again.
-  let changedAt = -Infinity, soon = false;
   const schedulePush = () => {
-    const quiet = Math.abs(time() - changedAt) >= pushEvery;
-    changedAt = time();
-    if (soon) return;
-    soon = quiet && !shared.problem;
-    startPush(soon ? Math.max(pushDue(), pushDelay) : pushEvery);
+    timers.clear(pushTimer);
+    pushTimer = timers.set(() => { const data = own(); if (data && isDirty(data.sync)) background(false); }, pushDelay);
   };
 
-  // One visible tab per browser waits for changes of other devices.
-  let waiting: AbortController | null = null, waitFailures = 0;
-  const mayWait = () => started && signals.visible() && signals.online() && !shared.problem && !!own();
+  // One visible tab per browser waits for changes of other devices. All a wait can
+  // do is start a check, so without it everything goes on as with polling alone.
+  let waiting: AbortController | null = null, waitFailures = 0, restUntil = 0;
+  const mayWait = () => started && signals.visible() && signals.online() && !shared.problem && waitFailures < maxWaitFailures && !!own();
   const pause = (ms: number, signal: AbortSignal) => new Promise<void>(resolve => {
-    if (signal.aborted) { resolve(); return; }
+    if (signal.aborted || ms <= 0) { resolve(); return; }
     const timer = timers.set(resolve, ms);
     signal.addEventListener('abort', () => { timers.clear(timer); resolve(); }, { once: true });
   });
-  const waitOnce = async (signal: AbortSignal) => {
+  // Returns whether waiting works.
+  const waitOnce = async (signal: AbortSignal): Promise<boolean> => {
     const begun = time(), { copyId, revision } = own()!.sync;
     let news: RemoteNews;
-    try { news = await transport.wait({ copyId, knownRevision: revision }, signal); }
-    catch {
-      // An older or restarting server, too many waits, or no connection: polling
-      // goes on meanwhile. Not all browsers come back at the same moment.
-      if (!signal.aborted) await pause(Math.min(firstRetry * 2 ** waitFailures++, longestRetry) * (0.5 + random()), signal);
-      return;
-    }
-    waitFailures = 0;
+    try { news = await transport.wait({ copyId, knownRevision: revision }, signal); } catch { return false; }
     // What this browser is sending ends its own wait too.
     await last;
     const data = signal.aborted ? null : latestOwn();
-    if (!data) return;
+    if (!data) return true;
     const { sync } = data;
-    if (news.state === 'unchanged' ? !options.knowsKey(news.keyId) : news.state === 'none' || news.copyId !== sync.copyId || news.revision !== sync.revision) {
+    if (news.state === 'unchanged' && options.knowsKey(news.keyId)) return time() - begun >= shortestWait;
+    if (news.state !== 'current' || news.copyId !== sync.copyId || news.revision !== sync.revision) {
       background(true);
       await last;
-    } else if (news.state === 'unchanged' && !isDirty(sync) && !shared.problem) share({ checkedAt: time(), lastSyncedAt: now().toISOString() });
-    await pause(begun + waitEvery - time(), signal);
+    }
+    // Another tab may still be writing down what it sent.
+    await pause(waitEvery, signal);
+    const after = latestOwn()?.sync;
+    return after?.copyId !== copyId || after.revision !== revision;
   };
   const unwatch = () => { waiting?.abort(); waiting = null; };
   function watch() {
     if (waiting || !mayWait()) return;
     const mine = waiting = new AbortController(), { signal } = mine;
-    const loop = async () => { while (!signal.aborted && mayWait()) await waitOnce(signal); };
+    const loop = async () => {
+      while (!signal.aborted && mayWait()) {
+        const rest = restUntil - time();
+        // Longer only if the clock was set back.
+        if (rest > 0 && rest <= pollEvery) { await pause(rest, signal); continue; }
+        const works = await waitOnce(signal);
+        if (signal.aborted) return;
+        // Not all browsers come back at the same moment after the server restarts.
+        if (works) waitFailures = 0; else if (++waitFailures < maxWaitFailures) await pause(firstRetry * waitFailures * (0.5 + random()), signal);
+      }
+    };
     // Other visible tabs stand in line, and one of them takes over at once.
     void (locks ? locks.request('soloboard-sync-wait', { signal }, loop) : loop()).catch(() => undefined).then(() => { if (waiting === mine) waiting = null; });
   }
@@ -494,7 +486,9 @@ export function createSyncEngine(options: SyncOptions) {
     if (signal === 'offline') { unwatch(); publish(); return; }
     if (signal === 'hidden') { unwatch(); const data = own(); if (data && isDirty(data.sync)) background(false); return; }
     // A wait from before may hang on a connection that is gone.
-    if (signal === 'online') { unwatch(); waitFailures = 0; }
+    if (signal === 'online') unwatch();
+    // One more try, if waiting did not work.
+    if (signal !== 'focus') waitFailures = Math.min(waitFailures, maxWaitFailures - 1);
     // The connection is back, or may be: no reason to wait any longer.
     if (signal === 'online' || shared.problem?.code === 'offline') shared = { ...shared, failures: 0, retryAt: 0 };
     publish();
@@ -537,8 +531,6 @@ export function createSyncEngine(options: SyncOptions) {
     unwatch();
     leave.forEach(run => run());
     [retryTimer, pushTimer, pollTimer].forEach(timers.clear);
-    pushTimer = undefined;
-    soon = false;
     publish();
   };
 

@@ -337,7 +337,7 @@ The server cannot tell a replaced code from a closed tab, because it does not st
 Everybody can reach these calls without an account, so the backend limits them:
 
 - 5 calls a second per access code, in bursts of 20, and 4 waiting at once.
-- 5 waiting browsers per visitor address and 12,000 in total, together with those that wait for a synced copy. The tabs of a browser share one connection. Caddy passes on the address, as reported by the proxy in front.
+- 5 waiting browsers per visitor address and 12,000 in total, together with those that wait for a synced copy, which may take up 8,000. The tabs of a browser share one connection. Caddy passes on the address, as reported by the proxy in front.
 - 64 MiB of calls and answers in memory in total, and a quarter of that per visitor address.
 - A request to `/mcp` with an `Origin` header other than the site's own is refused, as the MCP standard requires. No CORS headers are sent.
 

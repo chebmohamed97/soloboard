@@ -109,12 +109,11 @@ func (w *copyWaiters) announce(account string) {
 
 // AwaitSyncedCopy holds no database connection while it waits.
 func (s *server) AwaitSyncedCopy(ctx context.Context, req *pb.GetSyncedCopyRequest) (*pb.SyncedCopy, error) {
-	// It stays in memory.
-	if proto.Size(req) > 1<<10 {
+	if proto.Size(req) > copyWaitBytes {
 		return nil, invalid("the request is too large")
 	}
 	owner := userID(ctx)
-	if err := s.agents.enter(owner); err != nil {
+	if err := s.agents.enter(owner, maxCopyWaits); err != nil {
 		return nil, err
 	}
 	defer s.agents.leave(owner)
@@ -124,6 +123,10 @@ func (s *server) AwaitSyncedCopy(ctx context.Context, req *pb.GetSyncedCopyReque
 	out, err := s.describeCopy(ctx, req)
 	if err != nil || out.State != pb.SyncedCopyState_SYNCED_COPY_STATE_UNCHANGED {
 		return out, err
+	}
+	// Its answer is small, and others need the room meanwhile.
+	if hold, _ := ctx.Value(answerHoldKey{}).(*answerHold); hold != nil {
+		hold.settle(copyWaitBytes)
 	}
 	wait := time.NewTimer(s.waiters.wait)
 	defer wait.Stop()

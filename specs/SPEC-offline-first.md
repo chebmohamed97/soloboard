@@ -195,11 +195,12 @@ Turning it off keeps the tasks here and stops exchanging changes. The synced cop
 
 ### When it runs
 
-- Changes are always saved in the browser first, then sent. The first change after two quiet seconds is sent after 0.4 seconds, together with those made in the meantime. Those that follow closely are sent two seconds after the last one, so that a long series does not send the whole copy each time. Between two uploads are at least two seconds.
-- The app checks for changes on opening, on returning to the tab, and on reconnecting.
-- While the app is visible, one tab per browser waits for changes: a call that the server answers as soon as another device has changed, replaced or deleted the copy or its key, and after 18 seconds at the latest. It is repeated for as long as the tab is visible, but begins at most once a second.
-- If waiting does not work, for example because the server is older or has too many waiting browsers, the app checks every 20 seconds instead, and tries to wait again after 2.5 to 7.5 seconds, then less often, up to every 2.5 to 7.5 minutes. The random part keeps all browsers from coming back at once after the server restarts.
-- An account can have 5 waiting browsers. They count towards the 12,000 in total of [SPEC-mcp.md](SPEC-mcp.md#limits).
+- Changes are always saved in the browser first, then sent two seconds after the last one.
+- The app checks for changes on opening, on returning to the tab, on reconnecting, and every 20 seconds while visible, as shared projects do today.
+- On top of that, one visible tab per browser waits for changes: a call that the server answers as soon as another device has changed, replaced or deleted the copy or its key, and after 18 seconds at the latest. An answer with news only makes the app check at once. Waiting never replaces or delays the checks every 20 seconds, so if it does not work, everything goes on as without it.
+- After three waits in a row that failed, or whose news turned out to be none, the browser stops waiting. It tries once more when the tab is shown again, on reconnecting, and when the server answers again after an outage. Between failures it pauses for a random time, so that not all browsers come back at once after the server restarts.
+- After a download, waiting rests for a time that grows with the size of the copy: one second for each 8 KB, up to 20 seconds. So the first change appears at once, but steady changes on another device do not bring a large copy much more often than the checks do.
+- An account can have 5 waiting browsers. They count towards the 12,000 in total of [SPEC-mcp.md](SPEC-mcp.md#limits), and may take up 8,000 of them, so that browsers which wait for agents always find a place.
 - Offline changes wait in the browser, survive a reload, and are sent on reconnecting.
 - Only one tab syncs at a time, using a Web Lock.
 
@@ -396,7 +397,7 @@ New calls, all requiring sign-in:
 - One account cannot read, change, or delete another's synced copy.
 - A browser with damaged tasks can go on with the latest version in the account, and nothing is replaced before the person confirms.
 - After importing a backup into such a browser and turning on sync, the account and the other devices have the content of the backup.
-- With sync on for two devices, a change on one appears on the other within about a second while both are open, and within about 20 seconds if waiting does not work.
+- With sync on for two devices, a change on one appears on the other within about three seconds while both are open, and within about 20 seconds if waiting does not work.
 - With sync off, no personal task is sent to the server.
 - Two devices that edit offline and then reconnect end up identical, and every row of the combining table is covered by a test.
 - Interrupting a sync at any point and retrying neither loses nor duplicates tasks.
