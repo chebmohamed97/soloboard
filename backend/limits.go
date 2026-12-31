@@ -17,12 +17,16 @@ const (
 	// Encrypted. Enough for the longest texts that the app allows.
 	maxTaskContent    = 320 << 10
 	maxProjectContent = 16 << 10
-	maxActiveProjects = 100
-	maxTotalProjects  = 1000
-	maxActiveTasks    = 1000 // per project
-	maxTotalTasks     = 10000
-	maxOpenInvites    = 20 // per project
-	maxDocumentBytes  = 4 << 20
+	// All tasks of a project. A browser has about 5 MB for everything, and has to
+	// hold the project again after sharing stops. Sharing one is limited by
+	// maxRequestBytes, which is about the same.
+	maxProjectTasksBytes = maxDocumentBytes
+	maxActiveProjects    = 100
+	maxTotalProjects     = 1000
+	maxActiveTasks       = 1000 // per project
+	maxTotalTasks        = 10000
+	maxOpenInvites       = 20 // per project
+	maxDocumentBytes     = 4 << 20
 	// Longer than undo takes.
 	deletedRetention  = time.Minute
 	emptyRowRetention = 90 * 24 * time.Hour
@@ -42,6 +46,14 @@ const (
 	parallelUploads   = 8
 	parallelDownloads = 8
 	parallelProjects  = 2
+	// Answers, see answerRoom. Those larger than usual have memory of their own, so
+	// that the others never wait for them. The largest project needs 314 MiB.
+	usualAnswerBytes      = maxTaskContent
+	maxUsualAnswer        = 16 << 20
+	maxAnswerBytes        = 128 << 20
+	maxAccountAnswerBytes = 24 << 20
+	maxLargeAnswerBytes   = 330 << 20
+	taskOverhead          = 1 << 10
 	// Refused uploads that are read to the end for the sake of the answer. More
 	// are answered at once, because Envoy holds each of them in its memory.
 	parallelDiscards = 16

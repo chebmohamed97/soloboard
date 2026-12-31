@@ -2,6 +2,7 @@ import { memo, useRef, useState, type ReactNode } from 'react';
 import { CalendarDays, Check, ChevronRight, ListTodo, Plus } from 'lucide-react';
 import { columnById, doneColumn, firstOpen, isFinished } from '../domain/columns';
 import { daysUntil, dueLabel, isoDay } from '../domain/dates';
+import { explainSaving } from '../backup/StorageNotice';
 import ProjectMark from '../projects/ProjectMark';
 import { useClock } from '../ui/useNow';
 import type { Column, Project, Subtask, Task } from '../domain/types';
@@ -58,7 +59,7 @@ export const TaskRow = memo(function TaskRow({ task, project, showProject = fals
 export function QuickAdd({ label, alwaysOpen = false, onAdd }: { label: string; alwaysOpen?: boolean; onAdd: (title: string) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState('');
   const input = useRef<HTMLInputElement>(null);
   // Titles still to be saved, in order, so that the next one can be typed meanwhile.
   const waiting = useRef<string[]>([]);
@@ -67,13 +68,13 @@ export function QuickAdd({ label, alwaysOpen = false, onAdd }: { label: string; 
   const draft = useRef('');
   const save = async () => {
     if (saving.current) return;
-    saving.current = true; setFailed(false);
+    saving.current = true; setProblem('');
     while (waiting.current.length) {
       const next = waiting.current.shift()!;
       try { await onAdd(next); }
-      catch {
+      catch (error) {
         draft.current = input.current?.value ?? '';
-        setTitle(next); setFailed(true); setOpen(true);
+        setTitle(next); setProblem(explainSaving(error, 'Could not be saved. Try again.')); setOpen(true);
         break;
       }
     }
@@ -81,7 +82,7 @@ export function QuickAdd({ label, alwaysOpen = false, onAdd }: { label: string; 
   };
   const add = () => {
     if (!title.trim()) return;
-    if (failed) waiting.current.unshift(title.trim()); else waiting.current.push(title.trim());
+    if (problem) waiting.current.unshift(title.trim()); else waiting.current.push(title.trim());
     setTitle(draft.current); draft.current = '';
     input.current?.focus();
     void save();
@@ -92,6 +93,6 @@ export function QuickAdd({ label, alwaysOpen = false, onAdd }: { label: string; 
     {alwaysOpen && <Plus size={18}/>}
     <input ref={input} autoFocus={!alwaysOpen} enterKeyHint="done" aria-label={label} placeholder="What needs doing?" maxLength={500} value={title} onChange={e => setTitle(e.target.value)} onBlur={() => { if (!title.trim() && !draft.current) close(); }} onKeyDown={e => { if (e.key === 'Escape') close(); }}/>
     {alwaysOpen ? <kbd>Enter</kbd> : <button type="submit" className="primary-btn" disabled={!title.trim()}>Add</button>}
-    {failed && <p role="alert">Could not be saved. Try again.</p>}
+    {problem && <p role="alert">{problem}</p>}
   </form>;
 }

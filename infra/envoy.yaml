@@ -20,7 +20,10 @@ static_resources:
                           route:
                             cluster: soloboard_grpc
                             timeout: 0s
-                            max_stream_duration: { max_stream_duration: 0s }
+                            # An answer that nobody reads takes up memory here and in the backend
+                            # (answerRoom in backend/answers.go). Tabs wait 25 seconds for an agent.
+                            max_stream_duration: { max_stream_duration: 300s }
+                            idle_timeout: 40s
                 http_filters:
                   - name: envoy.filters.http.grpc_web
                     typed_config:
@@ -43,7 +46,10 @@ static_resources:
         envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
           "@type": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
           explicit_http_config:
-            http2_protocol_options: {}
+            http2_protocol_options:
+              # How much of an answer is held here for a slow browser. The default is 256 MiB.
+              initial_stream_window_size: 262144
+              initial_connection_window_size: 67108864
       load_assignment:
         cluster_name: soloboard_grpc
         endpoints:

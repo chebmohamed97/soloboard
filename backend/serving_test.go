@@ -35,13 +35,13 @@ func serve(t *testing.T, service *server, authenticate authenticator) *grpc.Clie
 	return dial(t, newGRPCServer(service, authenticate), bufconn.Listen(1<<20))
 }
 
-func dial(t *testing.T, g *grpc.Server, listener *bufconn.Listener) *grpc.ClientConn {
+func dial(t *testing.T, g *grpc.Server, listener *bufconn.Listener, options ...grpc.DialOption) *grpc.ClientConn {
 	t.Helper()
 	go g.Serve(listener)
 	t.Cleanup(g.Stop)
-	conn, err := grpc.NewClient("passthrough:///test", grpc.WithTransportCredentials(insecure.NewCredentials()),
+	conn, err := grpc.NewClient("passthrough:///test", append(options, grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return listener.Dial() }),
-		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(1<<30)))
+		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(1<<30)))...)
 	if err != nil {
 		t.Fatal(err)
 	}
