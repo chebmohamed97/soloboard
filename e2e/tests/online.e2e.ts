@@ -189,9 +189,10 @@ test('a refresh lists only the tasks of projects that changed', async ({ newDevi
   await expect(card(page, 'Rake')).toBeVisible();
 });
 
+// Safari's engine does not let a test answer requests while a service worker runs.
 test('a change that a refresh could not see shows up a few minutes later', async ({ newDevice }) => {
   const garden = await seedProject('alice', { name: 'Garden', tasks: [{ title: 'Rake' }] });
-  const { page } = await newDevice();
+  const { page } = await newDevice({ serviceWorkers: 'block' });
   await page.clock.install();
   await signInWithKeys(page, 'alice');
   await nav(page, 'Garden').click();
@@ -199,12 +200,12 @@ test('a change that a refresh could not see shows up a few minutes later', async
 
   // From here on, the server says that nothing changed.
   let same: { body: Buffer; headers: Record<string, string> } | undefined, lists = 0;
-  await page.route('**/SoloBoard/ListProjects', async route => {
+  await page.route('**/soloboard.v1.SoloBoard/ListProjects', async route => {
     if (!same) { const answer = await route.fetch(); same = { body: await answer.body(), headers: answer.headers() }; }
     await route.fulfill(same);
   });
   page.on('request', r => { if (r.url().endsWith('/ListTasks')) lists++; });
-  const refresh = async () => { const answer = page.waitForResponse('**/SoloBoard/ListProjects'); await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await answer; };
+  const refresh = async () => { const answer = page.waitForResponse('**/soloboard.v1.SoloBoard/ListProjects'); await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await answer; };
   await refresh();
   await page.waitForLoadState('networkidle');
   await changeOnlineTask(garden.id, (await onlineTasks(garden.id))[0].id, { title: 'Rake the leaves' });
@@ -221,7 +222,7 @@ test('a change that a refresh could not see shows up a few minutes later', async
 
 test('a refresh that is never answered does not stop the later ones', async ({ newDevice }) => {
   const garden = await seedProject('alice', { name: 'Garden', tasks: [{ title: 'Rake' }] });
-  const { page } = await newDevice();
+  const { page } = await newDevice({ serviceWorkers: 'block' });
   await page.clock.install();
   await signInWithKeys(page, 'alice');
   await nav(page, 'Garden').click();
@@ -229,7 +230,7 @@ test('a refresh that is never answered does not stop the later ones', async ({ n
   await changeOnlineTask(garden.id, (await onlineTasks(garden.id))[0].id, { title: 'Rake the leaves' });
 
   let unanswered = 0;
-  await page.route('**/SoloBoard/ListTasks', () => { unanswered++; }, { times: 1 });
+  await page.route('**/soloboard.v1.SoloBoard/ListTasks', () => { unanswered++; }, { times: 1 });
   await page.clock.fastForward('00:21');
   await expect.poll(() => unanswered).toBe(1);
   // Within the limit, the app keeps waiting.
