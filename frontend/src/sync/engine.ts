@@ -9,6 +9,8 @@ import { DocumentError, readDocument, withUpload, writeDocument, type Uploads } 
 import { TransportError, type RemoteCopy, type RemoteNews, type SyncTransport } from './transport';
 
 const pushDelay = 2_000;
+// A change after this much quiet is probably a single one, and is sent sooner.
+const quiet = 5_000, singlePushDelay = 400;
 const pollEvery = 20_000;
 // Waiting for changes comes on top of polling, which it never delays. It ends
 // after a few failures in a row, and begins at most once a second.
@@ -419,9 +421,9 @@ export function createSyncEngine(options: SyncOptions) {
       if (!await attempt(() => exchange(look), false)) schedulePush();
     }).catch(() => undefined);
   }
-  const schedulePush = () => {
+  const schedulePush = (delay = pushDelay) => {
     timers.clear(pushTimer);
-    pushTimer = timers.set(() => { const data = own(); if (data && isDirty(data.sync)) background(false); }, pushDelay);
+    pushTimer = timers.set(() => { const data = own(); if (data && isDirty(data.sync)) background(false); }, delay);
   };
 
   // One visible tab per browser waits for changes of other devices. All a wait can
@@ -496,10 +498,13 @@ export function createSyncEngine(options: SyncOptions) {
     if (signal === 'online' || time() - shared.checkedAt > 2_000) background(true);
     watch();
   };
-  let seenRevision = -1;
+  let seenRevision = -1, changedAt = -Infinity;
   const onStore = () => {
     const data = own();
-    if (data && data.revision !== seenRevision && isDirty(data.sync)) schedulePush();
+    if (data && data.revision !== seenRevision && isDirty(data.sync)) {
+      schedulePush(time() - changedAt >= quiet ? singlePushDelay : pushDelay);
+      changedAt = time();
+    }
     seenRevision = data?.revision ?? -1;
     publish();
   };

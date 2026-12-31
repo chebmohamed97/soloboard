@@ -120,18 +120,51 @@ describe('turning sync on', () => {
 });
 
 describe('when it runs', () => {
-  test('sends two seconds after the last change', async () => {
+  test('sends a single change soon, and two seconds after the last one when more follow', async () => {
+    const world = new World(), [a] = await synced(world);
+    await world.clock.advance(10 * second);
+    await create(a, 'Second');
+    await world.clock.advance(500);
+    expect([world.server.puts, a.engine.status().waiting]).toEqual([2, false]);
+    // Within two seconds of each other, the first one just after the last upload.
+    await create(a, 'Third');
+    await world.clock.advance(1500);
+    await create(a, 'Fourth');
+    await world.clock.advance(1900);
+    expect([world.server.puts, a.engine.status().waiting]).toEqual([2, true]);
+    await world.clock.advance(400);
+    expect([world.server.puts, a.engine.status().waiting]).toEqual([3, false]);
+    expect(a.engine.status().waitingSince).toBeUndefined();
+    // More changes before the first one is sent.
+    await world.clock.advance(10 * second);
+    await create(a, 'Fifth');
+    await world.clock.advance(300);
+    await create(a, 'Sixth');
+    await world.clock.advance(1900);
+    expect(world.server.puts).toBe(3);
+    await world.clock.advance(400);
+    expect(world.server.puts).toBe(4);
+    expect(world.server.board().tasks.length).toBe(6);
+  });
+  for (const every of [300, 1_000, 1_900, 2_100, 3_000, 4_900]) test(`a change every ${every} ms, from two tabs, costs at most one upload more than waiting for two quiet seconds`, async () => {
+    const world = new World(), [a] = await synced(world), b = a.device.open();
+    b.engine.start();
+    await world.clock.advance(10 * second);
+    const { puts } = world.server;
+    for (let i = 0; i < 40; i++) { await create(i % 3 ? a : b, `t${i}`); await world.clock.advance(every); }
+    await world.clock.advance(3 * second);
+    // The check every 20 seconds sends what is there too.
+    expect(world.server.puts - puts).toBeLessThanOrEqual(1 + (every > 2_000 ? 40 : 1 + Math.floor(40 * every / (20 * second))));
+    expect(world.server.board().tasks.length).toBe(41);
+  });
+  test('a clock that was set back does not hold up changes', async () => {
     const world = new World(), [a] = await synced(world);
     await create(a, 'Second');
-    await world.clock.advance(1500);
+    await world.clock.advance(second);
+    (a.device as { skew: number }).skew = -60 * minute;
     await create(a, 'Third');
-    await world.clock.advance(1900);
-    expect(world.server.puts).toBe(1);
-    expect(a.engine.status().waiting).toBe(true);
-    await world.clock.advance(400);
-    expect(world.server.puts).toBe(2);
-    expect(a.engine.status().waiting).toBe(false);
-    expect(a.engine.status().waitingSince).toBeUndefined();
+    await world.clock.advance(3 * second);
+    expect(world.server.board().tasks.length).toBe(3);
   });
   for (const canWait of [true, false]) test(`checks every 20 seconds while visible, and on return, with a server that can${canWait ? '' : 'not'} wait`, async () => {
     const world = new World();
