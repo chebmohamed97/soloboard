@@ -362,8 +362,12 @@ const taskSelect = `SELECT t.id,t.project_id,t.content,t.column_id,t.position,t.
 
 const taskQuery = taskSelect + ` AND p.moved_at IS NULL`
 
-// boardOrder sorts the tasks of a project as its board shows them.
-const boardOrder = `(SELECT c.n FROM jsonb_array_elements(p.columns) WITH ORDINALITY c(value,n) WHERE c.value->>'id'=t.column_id),t.position,t.created_at,t.id`
+// boardOrder sorts the tasks of the project $2 of the owner $1 as its board shows
+// them. Without a reference to the task, the inner query runs only once.
+const boardOrder = `array_position((SELECT array_agg(c.value->>'id' ORDER BY c.n) FROM projects b,jsonb_array_elements(b.columns) WITH ORDINALITY c(value,n) WHERE b.owner_id=$1 AND b.id=$2),t.column_id),t.position,t.created_at,t.id`
+
+// homeOrder is the same for the tasks of several projects.
+const homeOrder = `(SELECT c.n FROM jsonb_array_elements(p.columns) WITH ORDINALITY c(value,n) WHERE c.value->>'id'=t.column_id),t.position,t.created_at,t.id`
 
 func scanTask(r row) (*pb.Task, error) {
 	t := &pb.Task{}
@@ -744,7 +748,7 @@ func (s *server) GetHome(ctx context.Context, _ *emptypb.Empty) (*pb.HomeRespons
 	if err = s.makeRoom(ctx, sizeOf+` AND p.moved_at IS NULL AND `+memberOf("$1"), userID(ctx)); err != nil {
 		return nil, err
 	}
-	tasks, err := readTasks(ctx, s.db, taskQuery+` AND NOT p.columns @> jsonb_build_array(jsonb_build_object('id',t.column_id,'done',true)) AND `+memberOf("$1")+` ORDER BY t.project_id,`+boardOrder, userID(ctx))
+	tasks, err := readTasks(ctx, s.db, taskQuery+` AND NOT p.columns @> jsonb_build_array(jsonb_build_object('id',t.column_id,'done',true)) AND `+memberOf("$1")+` ORDER BY t.project_id,`+homeOrder, userID(ctx))
 	if err != nil {
 		return nil, err
 	}

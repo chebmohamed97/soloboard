@@ -2,13 +2,16 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"math/rand/v2"
 	"slices"
 	"strings"
 	"testing"
 
 	pb "github.com/soloboard/soloboard/backend/gen/soloboard/v1"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
@@ -253,4 +256,34 @@ func TestDeleteWithVersion(t *testing.T) {
 	}
 	_, err = f.DeleteTask(ann, &pb.TaskRequest{TaskId: task.Id, Version: task.Version})
 	f.must(err)
+}
+
+// Reading a project and reading all of them sort with different queries.
+func TestBoardOrder(t *testing.T) {
+	f := newFixture(t)
+	ann := f.as("Ann")
+	// A project of somebody else can have the same id, with its columns in another order.
+	other := f.as("Other")
+	for run := range 40 {
+		id, count := newID(), rand.IntN(12)+1
+		for _, owner := range []string{userID(ann), userID(other)} {
+			columns := make([]map[string]any, count)
+			for i, n := range rand.Perm(count) {
+				columns[i] = map[string]any{"id": fmt.Sprintf("c%d", n), "color": "gray", "done": i == count-1}
+			}
+			stored, err := json.Marshal(columns)
+			f.must(err)
+			f.exec(`INSERT INTO projects(owner_id,id,color,content,key_id,columns) VALUES($1,$2,'#111111',$3,$4,$5)`, owner, id, sealedText("P"), testKey, string(stored))
+			// Few positions and times, so that many are equal. The last two columns do not exist. Every fifth project is empty.
+			f.exec(`INSERT INTO tasks(id,owner_id,project_id,content,column_id,position,created_at)
+				SELECT md5(random()::text||i),$1,$2,$3,'c'||floor(random()*$4)::int,floor(random()*4)::int,now()-floor(random()*3)*interval '1 minute' FROM generate_series(1,$5::int) i`, owner, id, sealedText("T"), count+2, run%5*25)
+		}
+		got, err := f.ListTasks(ann, &pb.ListTasksRequest{ProjectId: id})
+		f.must(err)
+		want, err := readTasks(ann, f.db, taskQuery+` AND t.owner_id=$1 AND t.project_id=$2 ORDER BY `+homeOrder, userID(ann), id)
+		f.must(err)
+		if len(want) != run%5*25 || !slices.EqualFunc(got.Tasks, want, func(a, b *pb.Task) bool { return proto.Equal(a, b) }) {
+			t.Fatalf("run %d: %d tasks in another order than the %d expected", run, len(got.Tasks), len(want))
+		}
+	}
 }
