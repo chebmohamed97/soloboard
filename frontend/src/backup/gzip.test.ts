@@ -50,6 +50,36 @@ describe('unpacking without a stream', () => {
     expect(unpackSmall(small, 999)).toBe(undefined);
     expect(await failure(gunzip(small, 999))).toMatch(/too large/);
   });
+  test('leaves what no browser writes to the stream', async () => {
+    const bytes = await gzip('Buy milk'), empty = [0, 0, 0, 255, 255];
+    const blocks = joined(bytes.slice(0, 10), new Uint8Array(empty), bytes.slice(10));
+    const named = joined(bytes.slice(0, 10), new Uint8Array([97, 0]), bytes.slice(10));
+    named[3] = 8;
+    for (const document of [blocks, named]) {
+      expect(unpackSmall(document, 1_000_000)).toBe(undefined);
+      expect(await gunzip(document)).toBe('Buy milk');
+    }
+  });
+  test('uses the stream when anything fails', async () => {
+    const bytes = await gzip('Buy milk'), damaged = bytes.slice(0, -1);
+    const { decode } = TextDecoder.prototype;
+    let failures = 0;
+    TextDecoder.prototype.decode = function () { failures++; TextDecoder.prototype.decode = decode; throw new Error('Unexpected'); };
+    try { expect(await gunzip(bytes)).toBe('Buy milk'); } finally { TextDecoder.prototype.decode = decode; }
+    expect(failures).toBe(1);
+    expect(await failure(gunzip(damaged))).toMatch(/damaged/);
+  });
+  test('lets the page go on while it unpacks many', async () => {
+    const bytes = await gzip(text(10_000));
+    let turns = 0, done = false;
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => { turns++; if (done) port1.close(); else port2.postMessage(null); };
+    port2.postMessage(null);
+    const all = await Promise.all(Array.from({ length: 2000 }, () => gunzip(bytes)));
+    done = true;
+    expect(new Set(all).size).toBe(1);
+    expect(turns > 3).toBe(true);
+  });
   test('never opens what the stream refuses', async () => {
     let opened = 0;
     const check = async (bytes: Uint8Array<ArrayBuffer>) => {
