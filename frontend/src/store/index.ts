@@ -2,6 +2,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 import type { Board, Column, Note, Project, Status, StoredProject, StoredTask, Subtask, Task } from '../domain/types';
 import type { ColumnsEdit, NewNote, NewTask, NoteEdit, TaskEdit } from './edits';
 import { createLocalStore, dataKey, StoreError } from './local';
+import { isProjectFull, projectFull } from './exhausted';
 import * as online from './online';
 import * as remote from './remote';
 import { emptyBoard } from './schema';
@@ -100,7 +101,11 @@ export async function getTask(projectId: string, id: string): Promise<Task | und
 const loadOnConflict = async <T>(request: Promise<T>) => {
   try { return await request; } catch (error) { if (remote.isConflict(error) || remote.isViewOnly(error)) await online.reload(); throw error; }
 };
-const saveOnline = async (request: Promise<Task>) => { const task = await request; online.putTask(task); return task; };
+const saveOnline = async (request: Promise<Task>) => {
+  const task = await request.catch(error => { throw isProjectFull(error) ? projectFull() : error; });
+  online.putTask(task);
+  return task;
+};
 export async function createTask(task: NewTask): Promise<Task> {
   if (isOnline(task.projectId)) return saveOnline(loadOnConflict(remote.createTask(task)));
   const isFirst = !local.snapshot().data.tasks.length;
@@ -159,7 +164,8 @@ export async function moveToProject({ id, projectId: from }: Pick<Task, 'id' | '
   } catch (error) {
     // Shows what is there now.
     if (error instanceof TwoCopies) await online.reload().catch(() => undefined);
-    throw error;
+    const name = online.snapshot().projects.find(p => p.id === projectId)?.name;
+    throw isProjectFull(error) ? projectFull(name && `“${name}”`) : error;
   }
 }
 

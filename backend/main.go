@@ -232,6 +232,9 @@ func (s *server) ListProjects(ctx context.Context, _ *emptypb.Empty) (*pb.ListPr
 	if err := s.rememberUser(ctx); err != nil {
 		return nil, internal(err)
 	}
+	if err := s.makeRoom(ctx, `SELECT 2*COALESCE(sum(octet_length(p.content)),0),count(*) FROM projects p WHERE p.deleted_at IS NULL AND p.moved_at IS NULL AND `+memberOf("$1"), userID(ctx)); err != nil {
+		return nil, err
+	}
 	projects, err := readProjects(ctx, s.db, projectQuery+` AND `+memberOf("$1")+projectOrder, userID(ctx))
 	if err != nil {
 		return nil, err
@@ -395,6 +398,9 @@ func (s *server) ListTasks(ctx context.Context, req *pb.ListTasksRequest) (*pb.L
 	if err != nil {
 		return nil, err
 	}
+	if err = s.makeRoomForProject(ctx, owner, req.ProjectId); err != nil {
+		return nil, err
+	}
 	tasks, err := readTasks(ctx, s.db, taskQuery+` AND t.owner_id=$1 AND t.project_id=$2 ORDER BY `+boardOrder, owner, req.ProjectId)
 	if err != nil {
 		return nil, err
@@ -405,6 +411,21 @@ func (s *server) ListTasks(ctx context.Context, req *pb.ListTasksRequest) (*pb.L
 // countedTasks are those that count towards the limit of the owner in $1. Tasks
 // that moved to the owner's browser do not.
 const countedTasks = ` FROM tasks t JOIN projects p ON p.owner_id=t.owner_id AND p.id=t.project_id WHERE t.owner_id=$1 AND p.moved_at IS NULL`
+
+// checkProjectSize refuses content that makes a project too large. The content of a
+// task may always get smaller, so that a project that is too large already can
+// still be tidied up. The caller has locked the project. taskID is empty for a new task.
+func checkProjectSize(ctx context.Context, tx *sql.Tx, owner, projectID, taskID string, size int) error {
+	var others, before int
+	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(sum(octet_length(content)) FILTER (WHERE id<>$3),0),COALESCE(sum(octet_length(content)) FILTER (WHERE id=$3),0)
+		FROM tasks WHERE owner_id=$1 AND project_id=$2 AND deleted_at IS NULL`, owner, projectID, taskID).Scan(&others, &before); err != nil {
+		return internal(err)
+	}
+	if size > before && others+size > maxProjectTasksBytes {
+		return exhausted(reasonTooLarge, "the tasks of this project take up too much space")
+	}
+	return nil
+}
 
 func (s *server) CreateTask(ctx context.Context, req *pb.CreateTaskRequest) (*pb.Task, error) {
 	if err := validTaskContent(req.Content); err != nil {
@@ -432,6 +453,9 @@ func (s *server) CreateTask(ctx context.Context, req *pb.CreateTaskRequest) (*pb
 	}
 	if active >= maxActiveTasks || total >= maxTotalTasks {
 		return nil, exhausted(reasonTaskLimit, "this project has reached the task limit")
+	}
+	if err = checkProjectSize(ctx, tx, owner, req.ProjectId, "", len(req.Content)); err != nil {
+		return nil, err
 	}
 	columns, err := columnsOf(ctx, tx, owner, req.ProjectId)
 	if err != nil {
@@ -490,6 +514,9 @@ func (s *server) UpdateTask(ctx context.Context, req *pb.UpdateTaskRequest) (*pb
 	if current.version != req.Version {
 		return nil, changedElsewhere()
 	}
+	if err = checkProjectSize(ctx, tx, current.owner, current.projectID, req.TaskId, len(req.Content)); err != nil {
+		return nil, err
+	}
 	position := -1
 	if req.ColumnId == "" {
 		req.ColumnId = current.column
@@ -515,6 +542,10 @@ func (s *server) UpdateTask(ctx context.Context, req *pb.UpdateTaskRequest) (*pb
 func (s *server) MoveTask(ctx context.Context, req *pb.MoveTaskRequest) (*pb.Task, error) {
 	if req.ColumnId == "" {
 		return nil, invalid("task column is required")
+	}
+	// Before the change, which must not be refused once it is saved.
+	if err := s.makeRoom(ctx, sizeOf+` AND EXISTS (SELECT 1 FROM tasks o WHERE o.id=$1 AND o.owner_id=p.owner_id AND o.project_id=p.id) AND `+memberOf("$2"), req.TaskId, userID(ctx)); err != nil {
+		return nil, err
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -564,7 +595,7 @@ func (s *server) PlaceTask(ctx context.Context, req *pb.PlaceTaskRequest) (*pb.L
 	if err = needColumn(ctx, tx, current.owner, current.projectID, req.ColumnId); err != nil {
 		return nil, err
 	}
-	tasks, err := readTasks(ctx, tx, taskQuery+` AND t.owner_id=$1 AND t.project_id=$2 AND t.column_id=$3 AND t.id<>$4 ORDER BY `+boardOrder, current.owner, current.projectID, req.ColumnId, req.TaskId)
+	tasks, err := readTasks(ctx, tx, strings.Replace(taskQuery, "t.content", "''::bytea", 1)+` AND t.owner_id=$1 AND t.project_id=$2 AND t.column_id=$3 AND t.id<>$4 ORDER BY `+boardOrder, current.owner, current.projectID, req.ColumnId, req.TaskId)
 	if err != nil {
 		return nil, internal(err)
 	}
@@ -615,6 +646,9 @@ func (s *server) DeleteFinishedTasks(ctx context.Context, req *pb.ProjectRequest
 	user := userID(ctx)
 	owner, err := s.projectOwner(ctx, user, req.ProjectId)
 	if err != nil {
+		return nil, err
+	}
+	if err = s.makeRoomForProject(ctx, owner, req.ProjectId); err != nil {
 		return nil, err
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -705,6 +739,9 @@ func (s *server) UndoDeleteTask(ctx context.Context, req *pb.UndoDeleteRequest) 
 func (s *server) GetHome(ctx context.Context, _ *emptypb.Empty) (*pb.HomeResponse, error) {
 	projects, err := s.ListProjects(ctx, &emptypb.Empty{})
 	if err != nil {
+		return nil, err
+	}
+	if err = s.makeRoom(ctx, sizeOf+` AND p.moved_at IS NULL AND `+memberOf("$1"), userID(ctx)); err != nil {
 		return nil, err
 	}
 	tasks, err := readTasks(ctx, s.db, taskQuery+` AND NOT p.columns @> jsonb_build_array(jsonb_build_object('id',t.column_id,'done',true)) AND `+memberOf("$1")+` ORDER BY t.project_id,`+boardOrder, userID(ctx))

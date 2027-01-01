@@ -42,7 +42,7 @@ export type LocalState = {
   used: number;
 };
 
-export type StoreErrorCode = 'full' | 'failed' | 'newer' | 'unreadable' | 'invalid' | 'conflict' | 'gone';
+export type StoreErrorCode = 'full' | 'failed' | 'newer' | 'unreadable' | 'invalid' | 'conflict' | 'gone' | 'project-full';
 export class StoreError extends Error {
   constructor(readonly code: StoreErrorCode, message: string) { super(message); }
 }

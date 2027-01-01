@@ -128,3 +128,58 @@ func TestQuotas(t *testing.T) {
 	_, err = s.board(ctx, "x")
 	want("project over the limit", err, codes.ResourceExhausted)
 }
+
+func TestProjectSize(t *testing.T) {
+	f := newFixture(t)
+	ann := f.as("Ann")
+	p, err := f.board(ann, "Garden")
+	f.must(err)
+	create := func(size int) (*pb.Task, error) {
+		return f.CreateTask(ann, &pb.CreateTaskRequest{ProjectId: p.Id, Content: document(size), KeyId: testKey})
+	}
+	update := func(task *pb.Task, size int) (*pb.Task, error) {
+		return f.UpdateTask(ann, &pb.UpdateTaskRequest{TaskId: task.Id, Content: document(size), KeyId: testKey, Version: task.Version})
+	}
+	left := maxProjectTasksBytes
+	for ; left > maxTaskContent; left -= maxTaskContent {
+		_, err = create(maxTaskContent)
+		f.must(err)
+	}
+	_, err = create(left + 1)
+	f.wantReason("a task that does not fit", err, reasonTooLarge)
+	last, err := create(left - 100)
+	f.must(err)
+	last, err = update(last, left)
+	f.must(err)
+	_, err = update(last, left+1)
+	f.wantReason("an edit that does not fit", err, reasonTooLarge)
+	if n := f.count(`SELECT sum(octet_length(content)) FROM tasks WHERE project_id=$1`, p.Id); n != maxProjectTasksBytes {
+		t.Fatalf("%d bytes in a full project", n)
+	}
+	other, err := f.board(ann, "Kitchen")
+	f.must(err)
+	_, err = f.CreateTask(ann, &pb.CreateTaskRequest{ProjectId: other.Id, Content: document(100), KeyId: testKey})
+	f.must(err)
+
+	// One from before there was a limit.
+	f.exec(`INSERT INTO tasks(id,owner_id,project_id,content,column_id) SELECT $1||g,$2,$1,convert_to('SBE1'||repeat('x',300000),'UTF8'),'todo' FROM generate_series(1,20) g`, p.Id, userID(ann))
+	all, err := f.ListTasks(ann, &pb.ListTasksRequest{ProjectId: p.Id})
+	f.must(err)
+	if len(all.Tasks) < 20 {
+		t.Errorf("%d tasks listed", len(all.Tasks))
+	}
+	last, err = update(last, left)
+	f.must(err)
+	last, err = update(last, left-1)
+	f.must(err)
+	_, err = update(last, left)
+	f.wantReason("a longer text in a project that is too large", err, reasonTooLarge)
+	_, err = f.MoveTask(ann, &pb.MoveTaskRequest{TaskId: last.Id, ColumnId: "done"})
+	f.must(err)
+	deleted, err := f.DeleteTask(ann, &pb.TaskRequest{TaskId: last.Id})
+	f.must(err)
+	_, err = f.UndoDeleteTask(ann, &pb.UndoDeleteRequest{UndoToken: deleted.UndoToken})
+	f.must(err)
+	_, err = f.StopSharing(ann, &pb.ProjectRequest{ProjectId: p.Id})
+	f.must(err)
+}

@@ -11,6 +11,8 @@ type Entry = {
   steps: Subtask[];
   sending: boolean;
   failed: boolean;
+  // Why, if it failed.
+  error?: unknown;
 };
 export type PendingSteps = ReadonlyMap<string, Entry>;
 
@@ -42,7 +44,7 @@ export function createStepSaver({ update, latest, isConflict }: Backend) {
   // Requests run one at a time so quick successive ticks are saved in order.
   let queue: Promise<unknown> = Promise.resolve();
   const send = (taskId: string): Promise<Task | undefined> => {
-    patch(taskId, { failed: false });
+    patch(taskId, { failed: false, error: undefined });
     const run = queue.then(async () => {
       for (let attempt = 0; ; attempt++) {
         const entry = pending.get(taskId);
@@ -54,9 +56,9 @@ export function createStepSaver({ update, latest, isConflict }: Backend) {
           if (pending.get(taskId)?.steps === steps) put(taskId, null); else patch(taskId, { base: saved, sending: false });
           return saved;
         } catch (error) {
-          if (!isConflict(error) || attempt >= 3) { patch(taskId, { sending: false, failed: true }); throw error; }
+          if (!isConflict(error) || attempt >= 3) { patch(taskId, { sending: false, failed: true, error }); throw error; }
           // Someone else saved first: re-apply my changes to their version.
-          const newer = await latest(base).catch(failure => { patch(taskId, { sending: false, failed: true }); throw failure; });
+          const newer = await latest(base).catch(failure => { patch(taskId, { sending: false, failed: true, error: failure }); throw failure; });
           if (!newer) { put(taskId, null); throw error; }
           patch(taskId, { base: newer, steps: mergeSteps(base.subtasks, pending.get(taskId)?.steps ?? steps, newer.subtasks), sending: false });
         }

@@ -7,6 +7,8 @@ import { StoreError, type LocalState } from '../store/local';
 export const isStorageFailure = (error: unknown) => error instanceof StoreError && (error.code === 'full' || error.code === 'failed');
 // A reason from the local store is written for the person. Anything else is technical.
 export const explain = (error: unknown, otherwise: string) => error instanceof StoreError ? error.message : otherwise;
+// For a place next to a StorageNotice, which already says that this browser could not store something.
+export const explainSaving = (error: unknown, otherwise: string) => isStorageFailure(error) ? otherwise : explain(error, otherwise);
 const finishedTasks = ({ data }: LocalState, keep?: string) => { const finished = finishedIn(data.projects); return data.tasks.filter(t => finished(t) && t.id !== keep).length; };
 
 // What to do about a full storage, in the page and inside dialogs alike.
