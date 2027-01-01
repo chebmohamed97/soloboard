@@ -397,7 +397,7 @@ New calls, all requiring sign-in:
 - One account cannot read, change, or delete another's synced copy.
 - A browser with damaged tasks can go on with the latest version in the account, and nothing is replaced before the person confirms.
 - After importing a backup into such a browser and turning on sync, the account and the other devices have the content of the backup.
-- With sync on for two devices, a change on one appears on the other within about three seconds while both are open, and within about 20 seconds if waiting does not work.
+- With sync on for two devices that are both open, a change after a quiet time appears on the other within about three seconds on a fast connection. Changes that follow soon after can take up to about 20 seconds with a large copy, and so can all changes if waiting does not work.
 - With sync off, no personal task is sent to the server.
 - Two devices that edit offline and then reconnect end up identical, and every row of the combining table is covered by a test.
 - Interrupting a sync at any point and retrying neither loses nor duplicates tasks.
