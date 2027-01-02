@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { memo, useRef, useState, type ReactNode } from 'react';
 import { CalendarDays, Check, ChevronRight, ListTodo, Plus } from 'lucide-react';
 import { columnById, doneColumn, firstOpen, isFinished } from '../domain/columns';
 import { daysUntil, dueLabel } from '../domain/dates';
@@ -38,17 +38,19 @@ export function DoneToggle({ task, project, busy, readOnly = false, onToggle }: 
 }
 
 // One task on one line, used wherever tasks are listed outside the board. The children are at its end.
-export function TaskRow({ task, project, showProject = false, showStatus = true, busy, readOnly, onOpen, onToggle, children }: { task: Task; project: Project; showProject?: boolean; showStatus?: boolean; busy: boolean; readOnly?: boolean; onOpen: () => void; onToggle: () => void; children?: ReactNode }) {
+// It renders again only when what it is given changes, so everything it shows has to come from there:
+// today is for the due date, and onOpen and onToggle have to stay the same (see useStable).
+export const TaskRow = memo(function TaskRow({ task, project, showProject = false, showStatus = true, busy, readOnly, onOpen, onToggle, children }: { task: Task; project: Project; showProject?: boolean; showStatus?: boolean; busy: boolean; readOnly?: boolean; today: string; onOpen: (task: Task) => void; onToggle: (task: Task) => void; children?: ReactNode }) {
   const finished = isFinished(project, task.status);
   return <li className={`task-row ${finished ? 'is-done' : ''}`} data-card={task.id}>
-    <DoneToggle task={task} project={project} busy={busy} readOnly={readOnly} onToggle={onToggle}/>
-    <button type="button" className="task-row-main" onClick={onOpen}>
+    <DoneToggle task={task} project={project} busy={busy} readOnly={readOnly} onToggle={() => onToggle(task)}/>
+    <button type="button" className="task-row-main" onClick={() => onOpen(task)}>
       <span className="task-row-copy"><span className="task-row-title">{task.title}</span>{task.description && <span className="task-row-description">{task.description}</span>}</span>
       <span className="task-row-meta"><StepProgress steps={task.subtasks}/><DueDate task={task} finished={finished}/>{showProject && <span className="task-row-project"><ProjectMark project={project}/><span>{project.name}</span></span>}{showStatus && <StatusPill column={columnById(project, task.status)}/>}</span>
     </button>
     {children}
   </li>;
-}
+});
 
 // Adds tasks by title alone. Stays open after Enter so several can be typed in a row.
 // With alwaysOpen, it is a large field instead of a button that turns into one.

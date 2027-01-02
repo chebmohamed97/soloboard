@@ -1,12 +1,56 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, memo, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, MoreHorizontal, Trash2 } from 'lucide-react';
 import { asShown, isFinished, splitPile } from '../domain/columns';
+import { isoDay } from '../domain/dates';
 import { pause } from '../store/online';
 import { DoneToggle, DueDate, initialsOf, isShared, QuickAdd, StepProgress } from '../tasks/tasks';
 import type { TaskActions } from '../tasks/useTaskActions';
 import type { Project, Status, Task } from '../domain/types';
 import OlderTasks from './OlderTasks';
 import { showMenu, useDismiss } from '../ui/useDismiss';
+import { useStable } from '../ui/useStable';
+
+type Handlers = {
+  startDrag: (id: string) => void; stopDrag: () => void; drop: (id: string, status: Status, index: number) => void;
+  hold: (id: string) => void; cancelHold: () => void; release: () => void;
+  open: (task: Task) => void; setMenu: (id: string | null) => void; toggleSteps: (id: string) => void;
+  toggleDone: (task: Task) => void; toggleStep: (task: Task, stepId: string, done: boolean) => void; askToDelete: (task: Task) => void;
+};
+// position and count are the place among the cards of the column, for the menu, and only given while it is open.
+type CardProps = { task: Task; project: Project; readOnly: boolean; canDrag: boolean; hidden: boolean; busy: boolean; menuOpen: boolean; position: number; count: number; stepsOpen: boolean; today: string; on: Handlers };
+
+// Renders again only when what it is given changes, so everything it shows has to come from there. today is for the due date.
+const TaskCard = memo(function TaskCard({ task, project, readOnly, canDrag, hidden, busy, menuOpen, position, count, stepsOpen, on }: CardProps) {
+  const creator = isShared(project) ? task.createdBy : '';
+  const finished = isFinished(project, task.status);
+  const act = (run: () => void) => () => { on.setMenu(null); run(); };
+  const steps = task.subtasks.length > 0 && <ul className="card-steps" onClick={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>{task.subtasks.map(step => <li key={step.id}><label className={step.done ? 'done' : ''}><input type="checkbox" checked={step.done} disabled={readOnly} onChange={e => on.toggleStep(task, step.id, e.target.checked)}/><span>{step.title}</span></label></li>)}</ul>;
+  // Hidden, not removed: a removed card gets no dragend, and would stay away after a cancelled drag.
+  return <div className={`task-card-shell ${menuOpen ? 'menu-open' : ''}`} hidden={hidden}>
+    <div className={`task-card ${finished ? 'is-done' : ''}`} data-task-id={task.id} data-card={task.id} draggable={canDrag}
+      onDragStart={e => { on.startDrag(task.id); e.dataTransfer.setData('taskId', task.id); e.dataTransfer.effectAllowed = 'move'; }}
+      onDragEnd={on.stopDrag}
+      onTouchStart={() => on.hold(task.id)}
+      onTouchMove={on.cancelHold} onTouchCancel={on.cancelHold}
+      onTouchEnd={on.release}
+      onContextMenu={e => e.preventDefault()}
+      onClick={() => on.open(task)}>
+      <div className="task-card-head"><DoneToggle task={task} project={project} busy={busy} readOnly={readOnly} onToggle={() => on.toggleDone(task)}/><button type="button" className="task-title">{task.title}</button></div>
+      {task.description && <span className="task-description">{task.description}</span>}
+      {!finished && steps}
+      {(creator || task.due || task.subtasks.length > 0) && <span className="task-meta"><DueDate task={task} finished={finished}/><StepProgress steps={task.subtasks} open={stepsOpen} onToggle={finished ? () => on.toggleSteps(task.id) : undefined}/>{creator && <span className="avatar" title={`Created by ${creator}`}>{initialsOf(creator)}</span>}</span>}
+      {finished && stepsOpen && steps}
+    </div>
+    {!readOnly && <button type="button" className="icon-btn menu-btn task-more" aria-label={`Task actions for ${task.title}`} title="Task actions" aria-expanded={menuOpen} onClick={() => on.setMenu(menuOpen ? null : task.id)}><MoreHorizontal size={16}/></button>}
+    {menuOpen && <div className="pop-menu task-menu" ref={showMenu}>
+      {project.columns.length > 1 && <strong>Move to</strong>}
+      {project.columns.filter(column => column.id !== task.status).map(column => <button key={column.id} className={`color-${column.color}`} onClick={act(() => on.drop(task.id, column.id, column.done ? 0 : Infinity))}><i className="status-dot"/><span>{column.name}</span></button>)}
+      {count > 1 && <>{project.columns.length > 1 && <hr/>}<button disabled={position === 0} onClick={act(() => on.drop(task.id, task.status, position - 1))}><ArrowUp size={14}/>Move up</button><button disabled={position === count - 1} onClick={act(() => on.drop(task.id, task.status, position + 1))}><ArrowDown size={14}/>Move down</button></>}
+      {(project.columns.length > 1 || count > 1) && <hr/>}
+      <button className="danger-text" onClick={act(() => on.askToDelete(task))}><Trash2 size={14}/>Delete</button>
+    </div>}
+  </div>;
+});
 
 // tasks are those of the project, in the stored order.
 export default function Board({ project, tasks, readOnly, actions, onOpen }: { project: Project; tasks: Task[]; readOnly: boolean; actions: TaskActions; onOpen: (task: Task) => void }) {
@@ -60,40 +104,20 @@ export default function Board({ project, tasks, readOnly, actions, onOpen }: { p
   });
   const cancelHold = () => { if (holdTimer.current !== null) window.clearTimeout(holdTimer.current); holdTimer.current = null; };
 
+  const on: Handlers = useStable({
+    startDrag: setDraggedId, stopDrag: () => { if (!saving.current) endDrag(); }, drop,
+    hold: id => { holdTimer.current = window.setTimeout(() => { suppressClick.current = true; setMenu(id); }, 500); }, cancelHold,
+    release: () => { cancelHold(); window.setTimeout(() => { suppressClick.current = false; }, 650); },
+    open: task => { if (suppressClick.current) return; setMenu(null); onOpen(task); },
+    setMenu, toggleSteps: id => setOpenSteps(ids => ids.includes(id) ? ids.filter(other => other !== id) : [...ids, id]),
+    toggleDone: actions.toggleDone, toggleStep: actions.toggleStep, askToDelete: actions.askToDelete,
+  } satisfies Handlers);
+  const canDrag = !readOnly && !window.matchMedia('(pointer: coarse)').matches, today = isoDay();
   const taskCard = (task: Task) => {
-    const siblings = asShown(project, task.status, tasks.filter(item => item.status === task.status));
-    const position = siblings.findIndex(item => item.id === task.id);
-    const creator = isShared(project) ? task.createdBy : '';
-    const finished = isFinished(project, task.status);
     const menuOpen = menu === task.id && !readOnly;
-    const act = (run: () => void) => () => { setMenu(null); run(); };
-    const stepsOpen = openSteps.includes(task.id);
-    const steps = task.subtasks.length > 0 && <ul className="card-steps" onClick={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>{task.subtasks.map(step => <li key={step.id}><label className={step.done ? 'done' : ''}><input type="checkbox" checked={step.done} disabled={readOnly} onChange={e => actions.toggleStep(task, step.id, e.target.checked)}/><span>{step.title}</span></label></li>)}</ul>;
-    // Hidden, not removed: a removed card gets no dragend, and would stay away after a cancelled drag.
-    return <div className={`task-card-shell ${menuOpen ? 'menu-open' : ''}`} hidden={dropTarget !== null && task.id === draggedId} key={task.id}>
-      <div className={`task-card ${finished ? 'is-done' : ''}`} data-task-id={task.id} data-card={task.id} draggable={!readOnly && !window.matchMedia('(pointer: coarse)').matches}
-        onDragStart={e => { setDraggedId(task.id); e.dataTransfer.setData('taskId', task.id); e.dataTransfer.effectAllowed = 'move'; }}
-        onDragEnd={() => { if (!saving.current) endDrag(); }}
-        onTouchStart={() => { holdTimer.current = window.setTimeout(() => { suppressClick.current = true; setMenu(task.id); }, 500); }}
-        onTouchMove={cancelHold} onTouchCancel={cancelHold}
-        onTouchEnd={() => { cancelHold(); window.setTimeout(() => { suppressClick.current = false; }, 650); }}
-        onContextMenu={e => e.preventDefault()}
-        onClick={() => { if (suppressClick.current) return; setMenu(null); onOpen(task); }}>
-        <div className="task-card-head"><DoneToggle task={task} project={project} busy={actions.toggling.includes(task.id)} readOnly={readOnly} onToggle={() => void actions.toggleDone(task)}/><button type="button" className="task-title">{task.title}</button></div>
-        {task.description && <span className="task-description">{task.description}</span>}
-        {!finished && steps}
-        {(creator || task.due || task.subtasks.length > 0) && <span className="task-meta"><DueDate task={task} finished={finished}/><StepProgress steps={task.subtasks} open={stepsOpen} onToggle={finished ? () => setOpenSteps(ids => stepsOpen ? ids.filter(id => id !== task.id) : [...ids, task.id]) : undefined}/>{creator && <span className="avatar" title={`Created by ${creator}`}>{initialsOf(creator)}</span>}</span>}
-        {finished && stepsOpen && steps}
-      </div>
-      {!readOnly && <button type="button" className="icon-btn menu-btn task-more" aria-label={`Task actions for ${task.title}`} title="Task actions" aria-expanded={menuOpen} onClick={() => setMenu(menuOpen ? null : task.id)}><MoreHorizontal size={16}/></button>}
-      {menuOpen && <div className="pop-menu task-menu" ref={showMenu}>
-        {project.columns.length > 1 && <strong>Move to</strong>}
-        {project.columns.filter(column => column.id !== task.status).map(column => <button key={column.id} className={`color-${column.color}`} onClick={act(() => drop(task.id, column.id, column.done ? 0 : Infinity))}><i className="status-dot"/><span>{column.name}</span></button>)}
-        {siblings.length > 1 && <>{project.columns.length > 1 && <hr/>}<button disabled={position === 0} onClick={act(() => drop(task.id, task.status, position - 1))}><ArrowUp size={14}/>Move up</button><button disabled={position === siblings.length - 1} onClick={act(() => drop(task.id, task.status, position + 1))}><ArrowDown size={14}/>Move down</button></>}
-        {(project.columns.length > 1 || siblings.length > 1) && <hr/>}
-        <button className="danger-text" onClick={act(() => actions.askToDelete(task))}><Trash2 size={14}/>Delete</button>
-      </div>}
-    </div>;
+    const siblings = menuOpen ? asShown(project, task.status, tasks.filter(item => item.status === task.status)) : [];
+    return <TaskCard key={task.id} task={task} project={project} readOnly={readOnly} canDrag={canDrag} hidden={dropTarget !== null && task.id === draggedId} busy={actions.toggling.includes(task.id)}
+      menuOpen={menuOpen} position={siblings.findIndex(item => item.id === task.id)} count={siblings.length} stepsOpen={openSteps.includes(task.id)} today={today} on={on}/>;
   };
 
   // Without preventDefault, a file dropped here by accident would replace the app.

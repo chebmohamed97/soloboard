@@ -4,6 +4,7 @@ import { signIn, signInLabel, useAuth } from '../account/auth';
 import Board from '../projects/Board';
 import OlderTasks from '../projects/OlderTasks';
 import { asShown, firstOpen, splitPile } from '../domain/columns';
+import { isoDay } from '../domain/dates';
 import { OnlineNotice } from './HomePage';
 import type { View } from './router';
 import { CardsSkeleton } from '../ui/Skeleton';
@@ -45,7 +46,7 @@ export default function ProjectPage({ project, moveTargets, tasks, view, readOnl
       : view === 'board' ? <Board key={project.id} project={project} tasks={list} readOnly={readOnly} actions={actions} onOpen={onOpen}/> : project.columns.map(col => {
       const colTasks = asShown(project, col.id, list.filter(t => t.status === col.id)), isFirst = !isWorkspace && col === firstOpen(project);
       const { top, older } = splitPile(project, col.id, colTasks);
-      const rows = (tasks: Task[]) => tasks.map(t => <TaskRow key={t.id} task={t} project={project} showStatus={false} busy={actions.toggling.includes(t.id)} readOnly={readOnly} onOpen={() => onOpen(t)} onToggle={() => void actions.toggleDone(t)}>{moveMenu(t)}</TaskRow>);
+      const rows = (tasks: Task[]) => tasks.map(t => <TaskRow key={t.id} task={t} project={project} showStatus={false} busy={actions.toggling.includes(t.id)} readOnly={readOnly} today={isoDay()} onOpen={onOpen} onToggle={actions.toggleDone}>{moveMenu(t)}</TaskRow>);
       if (!colTasks.length && !isFirst) return null;
       return <div className={`section color-${col.color}`} key={col.id}><div className="section-head"><h2><i className="status-dot"/>{col.name}</h2><span className="count">{colTasks.length}</span></div>{colTasks.length > 0 && <ul className="task-rows">{rows(top)}{older.length > 0 && <OlderTasks key={project.id} count={older.length} asRow>{rows(older)}</OlderTasks>}</ul>}{isFirst && !readOnly && <QuickAdd key={project.id} label={`Add task to ${col.name}`} onAdd={title => actions.quickAdd(project.id, col.id, title)}/>}</div>;
     })}

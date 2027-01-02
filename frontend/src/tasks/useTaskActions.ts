@@ -4,6 +4,7 @@ import { createTask, deleteTask, isConflict, isViewOnly, moveToProject, placeTas
 import { byOrder } from '../store/edits';
 import type { Confirmation } from '../ui/Modal';
 import type { Project, Status, Task } from '../domain/types';
+import { useStable } from '../ui/useStable';
 import { isShared } from './tasks';
 
 export type Report = {
@@ -102,6 +103,6 @@ export function useTaskActions(projects: Project[], tasks: Task[], report: Repor
     else void move(task.id, to);
   };
 
-  return { toggling, askToDelete, moveTo, place, toggleDone, toggleStep, quickAdd };
+  return { toggling, ...useStable({ askToDelete, moveTo, place, toggleDone, toggleStep, quickAdd }) };
 }
 export type TaskActions = ReturnType<typeof useTaskActions>;

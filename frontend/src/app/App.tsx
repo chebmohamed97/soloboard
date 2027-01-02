@@ -36,6 +36,7 @@ import { deleteProject, keepStorage, leaveProject, local, useBoard, useLocal, us
 import { refresh, reload, snapshot as onlineSnapshot } from '../store/online';
 import { movedTo } from '../sharing/shareLocal';
 import { isShared } from '../tasks/tasks';
+import { useStable } from '../ui/useStable';
 import { initialTheme, saveTheme, switchTheme } from './theme';
 import type { Project } from '../domain/types';
 import { useOnlineProjects } from '../projects/useOnlineProjects';
@@ -211,6 +212,7 @@ export default function App() {
       goTo(sample.id);
     } catch (cause) { report.error(cause, 'The sample project could not be added. Try again.'); }
   };
+  const { openEdit } = useStable({ openEdit: editor.openEdit });
   // N opens a new task on every page.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -231,7 +233,7 @@ export default function App() {
   if (mode === 'unreadable') return <><Recovery onDone={showToast}/>{editor.element}{notes.element}{confirmation && <ConfirmDialog {...confirmation} onClose={() => setConfirmation(null)}/>}{toastElement}</>;
 
   const shared = projects.find(p => p.id === shareProject && p.location === 'online');
-  const lists = { projects, tasks: usableTasks, actions, isReadOnly, isUnavailable, onOpen: editor.openEdit, onNavigate: (next: string) => goTo(next) };
+  const lists = { projects, tasks: usableTasks, actions, isReadOnly, isUnavailable, onOpen: openEdit, onNavigate: (next: string) => goTo(next) };
   return <div className="app-shell">
     {mobileNav && <button className="scrim" aria-label="Close navigation" onClick={() => setMobileNav(false)}/>}
     <Sidebar page={page} projects={projects} tasks={usableTasks} loading={loadingOnline} open={mobileNav} onClose={() => setMobileNav(false)} onNavigate={next => goTo(next)} isReadOnly={isReadOnly} isUnavailable={isUnavailable}
@@ -260,7 +262,7 @@ export default function App() {
         : page === 'install' ? <InstallPage syncSetup={syncSetup}/>
         : page === 'about' ? <AboutPage onNavigate={next => goTo(next)}/>
         : page === 'privacy' ? <PrivacyPage/>
-        : project ? <ProjectPage project={project} moveTargets={projects.filter(p => p.id !== workspaceId && !isReadOnly(p))} tasks={tasks} view={view} readOnly={isReadOnly(project)} unavailable={isUnavailable(project)} actions={actions} onView={next => navigate({ view: next }, true)} onOpen={editor.openEdit} onMembers={() => share(project)} onEditColumns={() => setColumnsOf(project.id)} isLinkIncomplete={incompleteLink === project.id} onEnterKey={() => newKey.start('', 'sharing')}/>
+        : project ? <ProjectPage project={project} moveTargets={projects.filter(p => p.id !== workspaceId && !isReadOnly(p))} tasks={tasks} view={view} readOnly={isReadOnly(project)} unavailable={isUnavailable(project)} actions={actions} onView={next => navigate({ view: next }, true)} onOpen={openEdit} onMembers={() => share(project)} onEditColumns={() => setColumnsOf(project.id)} isLinkIncomplete={incompleteLink === project.id} onEnterKey={() => newKey.start('', 'sharing')}/>
         : <MissingProject loading={loadingOnline}/>}</div>
     </main>
     {notes.element}

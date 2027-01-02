@@ -2,7 +2,7 @@ import { Check, ChevronRight, CloudOff, Inbox, Lock, Plus, Users } from 'lucide-
 import type { ReactNode } from 'react';
 import { retrySignIn, useAuth } from '../account/auth';
 import { doneColumn, finishedIn, isFinished } from '../domain/columns';
-import { daysUntil } from '../domain/dates';
+import { daysUntil, isoDay } from '../domain/dates';
 import ProjectMark from '../projects/ProjectMark';
 import { CardsSkeleton } from '../ui/Skeleton';
 import { useLocal, useOnline, workspaceId } from '../store';
@@ -70,7 +70,7 @@ export default function HomePage({ projects, tasks, actions, isReadOnly, isUnava
   const workspace = projects.find(p => p.id === workspaceId);
   const canEdit = mode !== 'newer';
   const isFirstVisit = !loading && !data.sync && canEdit && !tasks.length && !userProjects.length;
-  const row = (t: Task): ReactNode => { const project = projects.find(p => p.id === t.projectId)!; return <TaskRow key={t.id} task={t} project={project} showProject busy={actions.toggling.includes(t.id)} readOnly={isReadOnly(project)} onOpen={() => onOpen(t)} onToggle={() => void actions.toggleDone(t)}/>; };
+  const row = (t: Task): ReactNode => { const project = projects.find(p => p.id === t.projectId)!; return <TaskRow key={t.id} task={t} project={project} showProject busy={actions.toggling.includes(t.id)} readOnly={isReadOnly(project)} today={isoDay()} onOpen={onOpen} onToggle={actions.toggleDone}/>; };
   if (isFirstVisit) return <section className="page page-narrow"><OnlineNotice/><FirstVisit onNewTask={onNewTask} onSample={onSample} onImport={onImport} onSync={onSync}/></section>;
   return <section className="page page-narrow">
     <header className="page-head"><div><h1>{greeting()}{auth.firstName && `, ${auth.firstName}`}</h1><p>{daySummary ? `You have ${daySummary}.` : 'Nothing is due today.'}</p></div></header>
@@ -85,6 +85,6 @@ export function MyTasksPage({ projects, tasks, actions, isReadOnly, onOpen, onNa
   return <section className="page page-narrow">
     <header className="page-head"><div><h1>My tasks</h1><p>Everything still open, across your projects.</p></div></header>
     <OnlineNotice/>
-    {groups.length === 0 ? <div className="empty"><div className="empty-icon"><Check size={24}/></div><h2>All caught up</h2><p>You have no open tasks.</p></div> : groups.map(({ project: p, tasks: list }) => <div className="section" key={p.id}><div className="section-head"><h2><button className="section-link" onClick={() => onNavigate(p.id)}><ProjectMark project={p}/>{p.name}<ChevronRight size={14}/></button></h2><span className="count">{list.length}</span></div><ul className="task-rows">{list.map(t => <TaskRow key={t.id} task={t} project={p} busy={actions.toggling.includes(t.id)} readOnly={isReadOnly(p)} onOpen={() => onOpen(t)} onToggle={() => void actions.toggleDone(t)}/>)}</ul></div>)}
+    {groups.length === 0 ? <div className="empty"><div className="empty-icon"><Check size={24}/></div><h2>All caught up</h2><p>You have no open tasks.</p></div> : groups.map(({ project: p, tasks: list }) => <div className="section" key={p.id}><div className="section-head"><h2><button className="section-link" onClick={() => onNavigate(p.id)}><ProjectMark project={p}/>{p.name}<ChevronRight size={14}/></button></h2><span className="count">{list.length}</span></div><ul className="task-rows">{list.map(t => <TaskRow key={t.id} task={t} project={p} busy={actions.toggling.includes(t.id)} readOnly={isReadOnly(p)} today={isoDay()} onOpen={onOpen} onToggle={actions.toggleDone}/>)}</ul></div>)}
   </section>;
 }
