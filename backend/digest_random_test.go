@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	pb "github.com/soloboard/soloboard/backend/gen/soloboard/v1"
 	"google.golang.org/protobuf/proto"
@@ -418,6 +419,8 @@ func TestDigestDuringWrites(t *testing.T) {
 						t.Error(err)
 						return
 					}
+					// Without pauses, a write falls between nearly all readings, and there is nothing to compare.
+					time.Sleep(time.Duration(rand.IntN(50)) * time.Millisecond)
 				}
 			}
 		})
