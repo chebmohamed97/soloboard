@@ -8,6 +8,7 @@ import type { Project, Task } from '../domain/types';
 import { ConnectError } from '@connectrpc/connect';
 import { isWrongKey } from './exhausted';
 import * as remote from './remote';
+import { createTaskLists } from './taskLists';
 
 // The projects on the server, as far as this browser knows them.
 
@@ -26,14 +27,16 @@ export const subscribe = (listener: () => void) => { listeners.add(listener); re
 export const useOnline = () => useSyncExternalStore(subscribe, snapshot);
 export const has = (projectId: string) => state.projects.some(p => p.id === projectId);
 
-async function fetchAll(attempt = 0): Promise<Pick<OnlineState, 'projects' | 'tasks'>> {
+const taskLists = createTaskLists(remote.listTasks);
+
+async function fetchAll(timeoutMs?: number, attempt = 0): Promise<Pick<OnlineState, 'projects' | 'tasks'>> {
   // A key that is stored while the list is on its way can belong to a newer project.
   const { userId } = authState(), known = projectsWithKey(userId).filter(id => !isMoving(id));
-  const projects = await remote.listProjects();
+  const listed = await remote.listWithDigests(timeoutMs), projects = listed.map(p => p.project);
   dropProjectKeys(userId, known.filter(id => !projects.some(p => p.id === id)));
-  const tasks = (await Promise.all(projects.filter(p => !p.locked).map(p => remote.listTasks(p.id)))).flat();
+  const tasks = (await Promise.all(listed.filter(p => !p.project.locked).map(p => taskLists.read(p.project.id, p.digest, timeoutMs)))).flat();
   // The columns of a project can change between the two requests.
-  if (attempt < 2 && tasks.some(t => !columnById(projects.find(p => p.id === t.projectId)!, t.status))) return fetchAll(attempt + 1);
+  if (attempt < 2 && tasks.some(t => !columnById(projects.find(p => p.id === t.projectId)!, t.status))) { taskLists.forget(); return fetchAll(timeoutMs, attempt + 1); }
   return { projects, tasks };
 }
 
@@ -59,7 +62,17 @@ async function saveCopies() {
   }
   copying = false;
 }
-const show = (next: Pick<OnlineState, 'projects' | 'tasks'>) => { set({ status: 'ready', ...next }); void saveCopies(); };
+// Everything is listed again after this time, whatever the digests say. This also
+// draws again what depends on the time, such as "Today".
+const listAllAfter = 5 * 60_000;
+let listedAllAt = 0;
+const isShown = ({ projects, tasks }: Pick<OnlineState, 'projects' | 'tasks'>) => state.status === 'ready'
+  && tasks.length === state.tasks.length && tasks.every((task, i) => task === state.tasks[i]) && JSON.stringify(projects) === JSON.stringify(state.projects);
+const show = (next: Pick<OnlineState, 'projects' | 'tasks'>, all = true) => {
+  if (all) listedAllAt = Date.now();
+  if (all || !isShown(next)) set({ status: 'ready', ...next });
+  void saveCopies();
+};
 
 // Goes up when someone signs in or out, so that answers for the previous person are dropped.
 let session = 0;
@@ -69,6 +82,7 @@ export async function load() {
   set({ status: 'loading' });
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
+      taskLists.forget();
       const next = await fetchAll();
       if (current === session) show(next);
       return;
@@ -85,6 +99,7 @@ export async function load() {
 // still being loaded can be from before it, and is dropped.
 export async function reload() {
   const current = ++session;
+  taskLists.forget();
   try {
     const next = await fetchAll();
     if (current === session) show(next);
@@ -94,6 +109,9 @@ export async function reload() {
   }
 }
 
+// For each request of a refresh. Without a limit, one that is never answered would
+// stop all later ones. A slow phone needs about a minute to list thousands of tasks.
+const refreshTimeout = 120_000;
 let refreshing = false, paused = false, failures = 0;
 // While a card is being dragged, the list must not change under it.
 export const pause = (value: boolean) => { paused = value; };
@@ -103,10 +121,13 @@ export async function refresh() {
   if (state.status === 'off' || state.status === 'loading' || refreshing || document.hidden || paused || remote.writes.pending) return;
   refreshing = true;
   const current = session, epoch = remote.writes.epoch;
+  // The clock can also be set back.
+  const all = state.status !== 'ready' || Math.abs(Date.now() - listedAllAt) >= listAllAfter;
+  if (all) taskLists.forget();
   try {
-    const next = await fetchAll();
+    const next = await fetchAll(refreshTimeout);
     failures = 0;
-    if (current === session && epoch === remote.writes.epoch && !paused) show(next);
+    if (current === session && epoch === remote.writes.epoch && !paused) show(next, all);
   } catch {
     // One failed request is not worth hiding anything for.
     failures++;
@@ -133,6 +154,7 @@ subscribeAuth(() => {
   outdatedKey = '';
   session++;
   remote.forgetOpened();
+  taskLists.forget();
   set(nothing);
 });
 // Another tab has unlocked a project, or this browser was cleared there.

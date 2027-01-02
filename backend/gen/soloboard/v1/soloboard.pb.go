@@ -159,8 +159,11 @@ type Project struct {
 	Role string `protobuf:"bytes,14,opt,name=role,proto3" json:"role,omitempty"`
 	// The user's own copy of the key of the project, encrypted with the encryption
 	// key that own_key_id names. Both are empty if there is none.
-	OwnKeyId      string `protobuf:"bytes,15,opt,name=own_key_id,json=ownKeyId,proto3" json:"own_key_id,omitempty"`
-	OwnSealedKey  []byte `protobuf:"bytes,16,opt,name=own_sealed_key,json=ownSealedKey,proto3" json:"own_sealed_key,omitempty"`
+	OwnKeyId     string `protobuf:"bytes,15,opt,name=own_key_id,json=ownKeyId,proto3" json:"own_key_id,omitempty"`
+	OwnSealedKey []byte `protobuf:"bytes,16,opt,name=own_sealed_key,json=ownSealedKey,proto3" json:"own_sealed_key,omitempty"`
+	// Only in ListProjects. Another value means that ListTasks may return something
+	// else, so a browser that has the tasks for this one need not list them again.
+	TasksDigest   string `protobuf:"bytes,17,opt,name=tasks_digest,json=tasksDigest,proto3" json:"tasks_digest,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -284,6 +287,13 @@ func (x *Project) GetOwnSealedKey() []byte {
 		return x.OwnSealedKey
 	}
 	return nil
+}
+
+func (x *Project) GetTasksDigest() string {
+	if x != nil {
+		return x.TasksDigest
+	}
+	return ""
 }
 
 type Task struct {
@@ -2739,7 +2749,7 @@ const file_soloboard_v1_soloboard_proto_rawDesc = "" +
 	"\x06Column\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05color\x18\x03 \x01(\tR\x05color\x12\x12\n" +
-	"\x04done\x18\x04 \x01(\bR\x04doneJ\x04\b\x02\x10\x03\"\x8b\x03\n" +
+	"\x04done\x18\x04 \x01(\bR\x04doneJ\x04\b\x02\x10\x03\"\xae\x03\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05color\x18\x03 \x01(\tR\x05color\x12\x1d\n" +
@@ -2757,7 +2767,8 @@ const file_soloboard_v1_soloboard_proto_rawDesc = "" +
 	"\x04role\x18\x0e \x01(\tR\x04role\x12\x1c\n" +
 	"\n" +
 	"own_key_id\x18\x0f \x01(\tR\bownKeyId\x12$\n" +
-	"\x0eown_sealed_key\x18\x10 \x01(\fR\fownSealedKeyJ\x04\b\x02\x10\x03J\x04\b\f\x10\rJ\x04\b\r\x10\x0e\"\x94\x02\n" +
+	"\x0eown_sealed_key\x18\x10 \x01(\fR\fownSealedKey\x12!\n" +
+	"\ftasks_digest\x18\x11 \x01(\tR\vtasksDigestJ\x04\b\x02\x10\x03J\x04\b\f\x10\rJ\x04\b\r\x10\x0e\"\x94\x02\n" +
 	"\x04Task\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +

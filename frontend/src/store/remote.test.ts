@@ -9,7 +9,7 @@ const page = ((globalThis as { window?: unknown }).window ??= {}) as Record<stri
 page.addEventListener ??= () => {};
 page.location ??= { origin: 'https://board.test' };
 const { saveProjectKey } = await import('../encryption/projectKeys');
-const { createTask, forgetOpened, listProjects, listTasks, opened, rpc } = await import('./remote');
+const { createTask, forgetOpened, listProjects, listTasks, listWithDigests, opened, rpc } = await import('./remote');
 
 const key = createProjectKey();
 const wireTask = async (id: string, title = id, projectId = 'team') => new Task({ id, projectId, columnId: 'todo', version: 1, content: await sealContent(taskDocument({ title, description: '', subtasks: [] }), key, 'task') });
@@ -72,4 +72,20 @@ test('lets go of projects that are no longer listed, with their tasks', async ()
   await answerProjects(['other']);
   await listProjects();
   expect(names()).toEqual(['project:other', 'task:x']);
+});
+
+test('a refresh with digests and a time limit lets go of what is gone too', async () => {
+  forgetOpened();
+  const limits: unknown[] = [], content = await sealContent(projectDocument('Team', defaultColumns()), key, 'project'), keyId = await projectKeyId(key);
+  const answer = (ids: string[]) => Object.assign(rpc, {
+    listProjects: async (_: unknown, options: { timeoutMs?: number }) => { limits.push(options.timeoutMs); return new ListProjectsResponse({ projects: ids.map(id => ({ id, keyId, content, columns: defaultColumns(), tasksDigest: `digest of ${id}` })) }); },
+    listTasks: async ({ projectId }: { projectId: string }, options: { timeoutMs?: number }) => { limits.push(options.timeoutMs); return new ListTasksResponse({ tasks: [await wireTask(`task of ${projectId}`, 'Task', projectId)] }); },
+  });
+  answer(['team', 'other']);
+  expect((await listWithDigests(5)).map(p => [p.project.id, p.digest])).toEqual([['team', 'digest of team'], ['other', 'digest of other']]);
+  await listTasks('team', 5); await listTasks('other', 5);
+  answer(['other']);
+  await listWithDigests(5);
+  expect(names()).toEqual(['project:other', 'task:task of other']);
+  expect(limits).toEqual([5, 5, 5, 5]);
 });
