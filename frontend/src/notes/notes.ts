@@ -1,3 +1,4 @@
+import { dayLabel } from '../domain/dates';
 import type { Note } from '../domain/types';
 
 export const latestFirst = (notes: Note[]) => [...notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.title.localeCompare(b.title) || (a.id < b.id ? -1 : 1));
@@ -9,8 +10,7 @@ const dayBefore = (date: Date) => new Date(date.getFullYear(), date.getMonth(), 
 function edited(updatedAt: string, now: Date) {
   const at = new Date(updatedAt), day = at.toDateString();
   const time = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-  const date = at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: at.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
-  return { day: day === now.toDateString() ? 'Today' : day === dayBefore(now).toDateString() ? 'Yesterday' : '', time, date };
+  return { day: day === now.toDateString() ? 'Today' : day === dayBefore(now).toDateString() ? 'Yesterday' : '', time, date: dayLabel(at, 'en-GB', now) };
 }
 export function editedLabel(updatedAt: string, now = new Date()) {
   const { day, time, date } = edited(updatedAt, now);
