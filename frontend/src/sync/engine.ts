@@ -6,10 +6,22 @@ import { workspaceId } from '../store/schema';
 import type { Board } from '../domain/types';
 import { changesSince, combine, combineSynced, inOrder, useOtherValue, type Clash } from './combine';
 import { DocumentError, readDocument, withUpload, writeDocument, type Uploads } from './document';
-import { TransportError, type RemoteCopy, type SyncTransport } from './transport';
+import { TransportError, type RemoteCopy, type RemoteNews, type SyncTransport } from './transport';
 
 const pushDelay = 2_000;
+// A change after this much quiet is probably a single one, and is sent sooner.
+const quiet = 5_000, singlePushDelay = 400;
 const pollEvery = 20_000;
+// Waiting for changes comes on top of polling, which it never delays. It ends
+// after a few failures in a row, and begins at most once a second.
+const waitEvery = 1_000;
+const maxWaitFailures = 3;
+// An answer without news before this is not what the server does.
+const shortestWait = 5_000;
+// After a download, waiting rests as long as the download takes at this rate, but
+// not longer than until the next poll. So steady changes elsewhere bring a large
+// copy hardly more often than polling does.
+const waitBytesPerMs = 8;
 const pollPausedEvery = 5 * 60_000;
 const firstRetry = 5_000;
 const longestRetry = 5 * 60_000;
@@ -67,7 +79,7 @@ export type SyncEnvironment = {
   timers: { set: (run: () => void, ms: number) => unknown; clear: (timer: unknown) => void };
   now: () => Date;
   // Shared by all tabs. Without locks every tab syncs for itself, which is only wasteful.
-  locks?: { request: (name: string, options: { ifAvailable?: boolean; steal?: boolean }, run: (lock: unknown) => Promise<void>) => Promise<unknown> };
+  locks?: { request: (name: string, options: { ifAvailable?: boolean; steal?: boolean; signal?: AbortSignal }, run: (lock: unknown) => Promise<void>) => Promise<unknown> };
   channel?: { post: (message: unknown) => void; listen: (listener: (message: unknown) => void) => () => void };
 };
 // What the person has not dismissed yet.
@@ -336,7 +348,7 @@ export function createSyncEngine(options: SyncOptions) {
       if (check) {
         const copy = await during(answer(transport.get({ copyId: sync.copyId, knownRevision: sync.revision })));
         if (copy.state === 'none' || (copy.state === 'current' && copy.copyId !== sync.copyId)) return end(sync);
-        if (copy.state === 'current') await receive(copy, sync);
+        if (copy.state === 'current') { restUntil = time() + Math.min(copy.document.length / waitBytesPerMs, pollEvery); await receive(copy, sync); }
         // The key was changed, which leaves the revision as it is.
         else if (!options.knowsKey(copy.keyId)) throw new KeyNeededError();
         check = false;
@@ -355,7 +367,12 @@ export function createSyncEngine(options: SyncOptions) {
   };
 
   let retryTimer: unknown, pushTimer: unknown, pollTimer: unknown;
-  const succeeded = () => share({ checkedAt: time(), lastSyncedAt: now().toISOString(), problem: null, failures: 0, retryAt: 0 });
+  const succeeded = () => {
+    // The server works again.
+    if (shared.problem) waitFailures = 0;
+    share({ checkedAt: time(), lastSyncedAt: now().toISOString(), problem: null, failures: 0, retryAt: 0 });
+    watch();
+  };
   const failed = (error: SyncError) => {
     if (error.code === 'stopped') return;
     const { code, message } = error;
@@ -404,32 +421,90 @@ export function createSyncEngine(options: SyncOptions) {
       if (!await attempt(() => exchange(look), false)) schedulePush();
     }).catch(() => undefined);
   }
-  const schedulePush = () => {
+  const schedulePush = (delay = pushDelay) => {
     timers.clear(pushTimer);
-    pushTimer = timers.set(() => { const data = own(); if (data && isDirty(data.sync)) background(false); }, pushDelay);
+    pushTimer = timers.set(() => { const data = own(); if (data && isDirty(data.sync)) background(false); }, delay);
   };
+
+  // One visible tab per browser waits for changes of other devices. All a wait can
+  // do is start a check, so without it everything goes on as with polling alone.
+  let waiting: AbortController | null = null, waitFailures = 0, restUntil = 0;
+  const mayWait = () => started && signals.visible() && signals.online() && !shared.problem && waitFailures < maxWaitFailures && !!own();
+  const pause = (ms: number, signal: AbortSignal) => new Promise<void>(resolve => {
+    if (signal.aborted || ms <= 0) { resolve(); return; }
+    const timer = timers.set(resolve, ms);
+    signal.addEventListener('abort', () => { timers.clear(timer); resolve(); }, { once: true });
+  });
+  // Returns whether waiting works.
+  const waitOnce = async (signal: AbortSignal): Promise<boolean> => {
+    const begun = time(), { copyId, revision } = own()!.sync;
+    let news: RemoteNews;
+    try { news = await transport.wait({ copyId, knownRevision: revision }, signal); } catch { return false; }
+    // What this browser is sending ends its own wait too.
+    await last;
+    const data = signal.aborted ? null : latestOwn();
+    if (!data) return true;
+    const { sync } = data;
+    if (news.state === 'unchanged' && options.knowsKey(news.keyId)) return time() - begun >= shortestWait;
+    if (news.state !== 'current' || news.copyId !== sync.copyId || news.revision !== sync.revision) {
+      background(true);
+      await last;
+    }
+    // Another tab may still be writing down what it sent.
+    await pause(waitEvery, signal);
+    const after = latestOwn()?.sync;
+    return after?.copyId !== copyId || after.revision !== revision;
+  };
+  const unwatch = () => { waiting?.abort(); waiting = null; };
+  function watch() {
+    if (waiting || !mayWait()) return;
+    const mine = waiting = new AbortController(), { signal } = mine;
+    const loop = async () => {
+      while (!signal.aborted && mayWait()) {
+        const rest = restUntil - time();
+        // Longer only if the clock was set back.
+        if (rest > 0 && rest <= pollEvery) { await pause(rest, signal); continue; }
+        const works = await waitOnce(signal);
+        if (signal.aborted) return;
+        // Not all browsers come back at the same moment after the server restarts.
+        if (works) waitFailures = 0; else if (++waitFailures < maxWaitFailures) await pause(firstRetry * waitFailures * (0.5 + random()), signal);
+      }
+    };
+    // Other visible tabs stand in line, and one of them takes over at once.
+    void (locks ? locks.request('soloboard-sync-wait', { signal }, loop) : loop()).catch(() => undefined).then(() => { if (waiting === mine) waiting = null; });
+  }
+
   const schedulePoll = () => {
     timers.clear(pollTimer);
     const due = () => shared.checkedAt + (shared.problem && isPause(shared.problem.code) ? pollPausedEvery : pollEvery) - time();
     pollTimer = timers.set(() => {
       if (signals.visible() && due() <= 0) background(true);
+      watch();
       schedulePoll();
     }, Math.min(Math.max(due(), 1_000), pollEvery));
   };
 
   const onSignal = (signal: SyncSignal) => {
-    if (signal === 'offline') { publish(); return; }
-    if (signal === 'hidden') { const data = own(); if (data && isDirty(data.sync)) background(false); return; }
+    if (signal === 'offline') { unwatch(); publish(); return; }
+    if (signal === 'hidden') { unwatch(); const data = own(); if (data && isDirty(data.sync)) background(false); return; }
+    // A wait from before may hang on a connection that is gone.
+    if (signal === 'online') unwatch();
+    // One more try, if waiting did not work.
+    if (signal !== 'focus') waitFailures = Math.min(waitFailures, maxWaitFailures - 1);
     // The connection is back, or may be: no reason to wait any longer.
     if (signal === 'online' || shared.problem?.code === 'offline') shared = { ...shared, failures: 0, retryAt: 0 };
     publish();
     // Focus and visibility arrive together, and moving between windows is no reason to ask each time.
     if (signal === 'online' || time() - shared.checkedAt > 2_000) background(true);
+    watch();
   };
-  let seenRevision = -1;
+  let seenRevision = -1, changedAt = -Infinity;
   const onStore = () => {
     const data = own();
-    if (data && data.revision !== seenRevision && isDirty(data.sync)) schedulePush();
+    if (data && data.revision !== seenRevision && isDirty(data.sync)) {
+      schedulePush(time() - changedAt >= quiet ? singlePushDelay : pushDelay);
+      changedAt = time();
+    }
     seenRevision = data?.revision ?? -1;
     publish();
   };
@@ -437,7 +512,7 @@ export function createSyncEngine(options: SyncOptions) {
     const message = value as Message;
     if (message?.account !== account) return;
     if (message.type === 'hello') { if (shared.checkedAt) post({ type: 'status', account, shared }); }
-    else if (message.type === 'status') { blockedSince = null; shared = message.shared; publish(); }
+    else if (message.type === 'status') { blockedSince = null; shared = message.shared; publish(); watch(); }
   };
 
   let leave: (() => void)[] = [];
@@ -458,6 +533,7 @@ export function createSyncEngine(options: SyncOptions) {
     started = false;
     session++;
     transferring = false;
+    unwatch();
     leave.forEach(run => run());
     [retryTimer, pushTimer, pollTimer].forEach(timers.clear);
     publish();

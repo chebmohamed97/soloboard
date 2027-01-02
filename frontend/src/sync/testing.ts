@@ -5,7 +5,7 @@ import type { Board } from '../domain/types';
 import { inOrder } from './combine';
 import { readDocument } from './document';
 import { createSyncEngine, type SyncEngine, type SyncOptions, type SyncSignal } from './engine';
-import { TransportError, type RemoteCopy, type SyncTransport, type Upload } from './transport';
+import { TransportError, type RemoteCopy, type RemoteNews, type SyncTransport, type Upload } from './transport';
 
 // A world for testing sync: devices with tabs, a server, and a clock that only
 // moves when told to.
@@ -59,6 +59,12 @@ export class FakeServer {
   keyId = 'key-1';
   gets = 0;
   puts = 0;
+  // Calls to wait so far. An older server does not have that call.
+  waits = 0;
+  canWait = true;
+  // The tab whose request is being answered.
+  asking: Tab | null = null;
+  private waiting = new Set<() => void>();
   accepted: Board[] = [];
   private copies = 0;
   constructor(readonly clock: Clock) {}
@@ -78,22 +84,49 @@ export class FakeServer {
     const { board } = readDocument(decode(document));
     this.accepted.push(board);
     this.copy = { copyId: copyId || `copy-${++this.copies}`, revision: baseRevision + 1, updatedAt: new Date(this.clock.time).toISOString(), document, keyId };
+    this.announce();
     return { copyId: this.copy.copyId, revision: this.copy.revision, updatedAt: this.copy.updatedAt };
   }
-  delete() { this.copy = null; }
+  delete() { this.copy = null; this.announce(); }
+  wait(request: { copyId: string; knownRevision: number }, answer: (news: RemoteNews) => void) {
+    this.waits++;
+    if (!this.canWait) throw new TransportError('offline');
+    const look = (): RemoteNews => {
+      const { copy } = this;
+      if (!copy) return { state: 'none' };
+      return copy.copyId === request.copyId && copy.revision === request.knownRevision ? { state: 'unchanged', keyId: copy.keyId } : { state: 'current', copyId: copy.copyId, revision: copy.revision };
+    };
+    if (look().state !== 'unchanged') { answer(look()); return; }
+    const end = () => { this.clock.clear(timer); this.waiting.delete(end); answer(look()); };
+    const timer = this.clock.set(end, 18_000);
+    this.waiting.add(end);
+  }
+  announce() { [...this.waiting].forEach(end => end()); }
 }
 
 // Like the Web Locks API for one name, for all tabs of a device.
 export class FakeWebLock {
   holder: { tab: Tab | null; release: (error?: Error) => void } | null = null;
-  request(tab: Tab | null, options: { ifAvailable?: boolean; steal?: boolean }, run: (lock: unknown) => Promise<void>): Promise<unknown> {
+  private line: { tab: Tab | null; enter: () => void }[] = [];
+  request(tab: Tab | null, options: { ifAvailable?: boolean; steal?: boolean; signal?: AbortSignal }, run: (lock: unknown) => Promise<void>): Promise<unknown> {
+    if (this.holder && !options.steal && !options.ifAvailable) return new Promise((resolve, reject) => {
+      const place = { tab, enter: () => { this.request(tab, {}, run).then(resolve, reject); } };
+      this.line.push(place);
+      options.signal?.addEventListener('abort', () => { if (this.line.includes(place)) { this.line = this.line.filter(p => p !== place); reject(options.signal!.reason); } });
+    });
     if (this.holder && !options.steal) return run(null);
     this.holder?.release(new DOMException('stolen', 'AbortError'));
     return new Promise<void>((resolve, reject) => {
-      const mine = { tab, release: (error?: Error) => { if (this.holder === mine) this.holder = null; if (error) reject(error); else resolve(); } };
+      const mine = { tab, release: (error?: Error) => { if (this.holder === mine) this.next(); if (error) reject(error); else resolve(); } };
       this.holder = mine;
       run({}).then(() => mine.release(), error => mine.release(error));
     });
+  }
+  private next() { this.holder = null; this.line.shift()?.enter(); }
+  // For a tab that is closed.
+  drop(tab: Tab) {
+    this.line = this.line.filter(p => p.tab !== tab);
+    if (this.holder?.tab === tab) this.next();
   }
 }
 
@@ -101,6 +134,7 @@ export class Device {
   storage = new FakeStorage();
   storeLocks = fakeLocks();
   lock = new FakeWebLock();
+  waitLock = new FakeWebLock();
   tabs: Tab[] = [];
   online = true;
   keyId = 'key-1';
@@ -146,7 +180,7 @@ export class Tab {
       unpack: ({ document, keyId }) => this.later(() => { if (!device.knowsKey(keyId)) throw new KeyNeededError(); return decode(document); }),
       knowsKey: device.knowsKey,
       signals: { online: () => device.online, visible: () => this.visible, subscribe: listener => { this.signals.add(listener); return () => { this.signals.delete(listener); }; } },
-      locks: { request: (_name, how, run) => device.lock.request(this, how, run) },
+      locks: { request: (name, how, run) => (name === 'soloboard-sync-wait' ? device.waitLock : device.lock).request(this, how, run) },
       channel: {
         post: message => { const copy = structuredClone(message); for (const tab of device.tabs) if (tab !== this) clock.set(() => { if (tab.alive) tab.messages.forEach(listener => listener(copy)); }, 1); },
         listen: listener => { this.messages.add(listener); return () => { this.messages.delete(listener); }; },
@@ -171,7 +205,8 @@ export class Tab {
     this.signals.clear();
     this.messages.clear();
     this.device.tabs = this.device.tabs.filter(tab => tab !== this);
-    if (this.device.lock.holder?.tab === this) this.device.lock.holder = null;
+    this.device.lock.drop(this);
+    this.device.waitLock.drop(this);
   }
 }
 
@@ -184,13 +219,15 @@ export type Fate = {
   error?: TransportError;
 };
 
+type Request = 'get' | 'wait' | 'put' | 'delete';
+
 export class World {
   clock = new Clock();
   server = new FakeServer(this.clock);
   devices: Device[] = [];
   random: () => number;
   // Decides what happens to requests. By default they all work and take 100 ms.
-  fate: (kind: 'get' | 'put' | 'delete', tab: Tab) => Fate = () => ({ there: 50, back: 50 });
+  fate: (kind: Request, tab: Tab) => Fate = () => ({ there: 50, back: 50 });
   packTime = () => 0;
   private ids = 0;
   createId = () => `id-${++this.ids}`;
@@ -198,17 +235,25 @@ export class World {
   device(skew = 0) { const device = new Device(this, skew); this.devices.push(device); return device; }
 
   connect(tab: Tab): SyncTransport {
-    const send = <T>(kind: 'get' | 'put' | 'delete', handle: () => T) => new Promise<T>((resolve, reject) => {
+    const call = <T>(kind: Request, handle: (answer: (result: T) => void) => void) => new Promise<T>((resolve, reject) => {
       const { there, back, lost, error } = this.fate(kind, tab);
       const answer = (deliver: () => void) => this.clock.set(() => { if (tab.alive && lost !== 'answer') deliver(); }, back);
       if (!tab.device.online) { this.clock.set(() => { if (tab.alive) reject(new TransportError('offline')); }, 1); return; }
       this.clock.set(() => {
         if (lost === 'request') return;
         if (error) { answer(() => reject(error)); return; }
-        try { const result = handle(); answer(() => resolve(result)); } catch (failure) { answer(() => reject(failure)); }
+        this.server.asking = tab;
+        try { handle(result => answer(() => resolve(result))); } catch (failure) { answer(() => reject(failure)); }
       }, there);
     });
-    return { get: request => send('get', () => this.server.get(request)), put: upload => send('put', () => this.server.put(upload)), delete: () => send('delete', () => this.server.delete()) };
+    const send = <T>(kind: Request, handle: () => T) => call<T>(kind, answer => answer(handle()));
+    // Gives up after 25 seconds, like syncRemote.ts.
+    const wait: SyncTransport['wait'] = (request, signal) => new Promise((resolve, reject) => {
+      const timer = this.clock.set(() => { if (tab.alive) reject(new TransportError('offline')); }, 25_000);
+      signal.addEventListener('abort', () => reject(new TransportError('offline')));
+      call<RemoteNews>('wait', answer => this.server.wait(request, answer)).then(resolve, reject).finally(() => this.clock.clear(timer));
+    });
+    return { wait, get: request => send('get', () => this.server.get(request)), put: upload => send('put', () => this.server.put(upload)), delete: () => send('delete', () => this.server.delete()) };
   }
 }
 

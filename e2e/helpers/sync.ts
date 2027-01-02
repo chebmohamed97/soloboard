@@ -18,7 +18,7 @@ export const expectSynced = (page: Page, timeout = 25_000) => expect(saveState(p
 
 /**
  * Waits for something that happened elsewhere, while returning to the window again and again.
- * The app then looks for news at once. Without this it does so every 20 seconds, which two tests wait for on purpose.
+ * The app then looks for news at once. Without this it can take 20 seconds, if waiting for changes does not work.
  */
 export async function refreshing(page: Page, check: () => Promise<unknown>) {
   const look = () => void page.evaluate(() => window.dispatchEvent(new Event('focus'))).catch(() => undefined);

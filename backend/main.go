@@ -33,6 +33,7 @@ type server struct {
 	pb.UnimplementedSoloBoardServer
 	db       *sql.DB
 	agents   *agentRelay
+	waiters  copyWaiters
 	accounts signInService
 }
 
@@ -113,7 +114,7 @@ func main() {
 	}
 	go func() { log.Fatal(newMCPServer(agents).Serve(mcpListener)) }()
 	log.Printf("SoloBoard MCP listening on %s", mcpAddress)
-	service := &server{db: db, agents: agents, accounts: newKeycloak(issuer, env("KEYCLOAK_BACKEND_SECRET", ""))}
+	service := &server{db: db, agents: agents, waiters: copyWaiters{wait: copyWait}, accounts: newKeycloak(issuer, env("KEYCLOAK_BACKEND_SECRET", ""))}
 	go service.keepPurging()
 	grpcServer := newGRPCServer(service, refuseSignedOut(db, tokenAuthenticator(verifier, env("OIDC_EXPECTED_ISSUER", issuer))))
 	log.Printf("SoloBoard gRPC listening on %s", address)

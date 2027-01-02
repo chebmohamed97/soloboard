@@ -2963,7 +2963,7 @@ const file_soloboard_v1_soloboard_proto_rawDesc = "" +
 	"\x1dSYNCED_COPY_STATE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16SYNCED_COPY_STATE_NONE\x10\x01\x12\x1f\n" +
 	"\x1bSYNCED_COPY_STATE_UNCHANGED\x10\x02\x12\x1d\n" +
-	"\x19SYNCED_COPY_STATE_CURRENT\x10\x032\x98\x15\n" +
+	"\x19SYNCED_COPY_STATE_CURRENT\x10\x032\xe9\x15\n" +
 	"\tSoloBoard\x12N\n" +
 	"\x0eAwaitAgentCall\x12\x16.google.protobuf.Empty\x1a$.soloboard.v1.AwaitAgentCallResponse\x12O\n" +
 	"\x0fAnswerAgentCall\x12$.soloboard.v1.AnswerAgentCallRequest\x1a\x16.google.protobuf.Empty\x12A\n" +
@@ -2971,7 +2971,8 @@ const file_soloboard_v1_soloboard_proto_rawDesc = "" +
 	"\x10SetEncryptionKey\x12\".soloboard.v1.EncryptionKeyRequest\x1a\x18.soloboard.v1.Encryption\x12O\n" +
 	"\x0fReplaceDocument\x12$.soloboard.v1.ReplaceDocumentRequest\x1a\x16.google.protobuf.Empty\x12Q\n" +
 	"\x0fResetEncryption\x12$.soloboard.v1.ResetEncryptionRequest\x1a\x18.soloboard.v1.Encryption\x12M\n" +
-	"\rGetSyncedCopy\x12\".soloboard.v1.GetSyncedCopyRequest\x1a\x18.soloboard.v1.SyncedCopy\x12X\n" +
+	"\rGetSyncedCopy\x12\".soloboard.v1.GetSyncedCopyRequest\x1a\x18.soloboard.v1.SyncedCopy\x12O\n" +
+	"\x0fAwaitSyncedCopy\x12\".soloboard.v1.GetSyncedCopyRequest\x1a\x18.soloboard.v1.SyncedCopy\x12X\n" +
 	"\rPutSyncedCopy\x12\".soloboard.v1.PutSyncedCopyRequest\x1a#.soloboard.v1.PutSyncedCopyResponse\x12B\n" +
 	"\x10DeleteSyncedCopy\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\x12?\n" +
 	"\rDeleteAccount\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\x12[\n" +
@@ -3090,71 +3091,73 @@ var file_soloboard_v1_soloboard_proto_depIdxs = []int32{
 	39, // 20: soloboard.v1.SoloBoard.ReplaceDocument:input_type -> soloboard.v1.ReplaceDocumentRequest
 	40, // 21: soloboard.v1.SoloBoard.ResetEncryption:input_type -> soloboard.v1.ResetEncryptionRequest
 	30, // 22: soloboard.v1.SoloBoard.GetSyncedCopy:input_type -> soloboard.v1.GetSyncedCopyRequest
-	32, // 23: soloboard.v1.SoloBoard.PutSyncedCopy:input_type -> soloboard.v1.PutSyncedCopyRequest
-	45, // 24: soloboard.v1.SoloBoard.DeleteSyncedCopy:input_type -> google.protobuf.Empty
-	45, // 25: soloboard.v1.SoloBoard.DeleteAccount:input_type -> google.protobuf.Empty
-	35, // 26: soloboard.v1.SoloBoard.ShareLocalProject:input_type -> soloboard.v1.ShareLocalProjectRequest
-	5,  // 27: soloboard.v1.SoloBoard.StopSharing:input_type -> soloboard.v1.ProjectRequest
-	5,  // 28: soloboard.v1.SoloBoard.ForgetStoppedProject:input_type -> soloboard.v1.ProjectRequest
-	20, // 29: soloboard.v1.SoloBoard.CreateInvite:input_type -> soloboard.v1.CreateInviteRequest
-	5,  // 30: soloboard.v1.SoloBoard.ListInvites:input_type -> soloboard.v1.ProjectRequest
-	24, // 31: soloboard.v1.SoloBoard.CancelInvite:input_type -> soloboard.v1.CancelInviteRequest
-	25, // 32: soloboard.v1.SoloBoard.AcceptInvite:input_type -> soloboard.v1.AcceptInviteRequest
-	5,  // 33: soloboard.v1.SoloBoard.ListMembers:input_type -> soloboard.v1.ProjectRequest
-	28, // 34: soloboard.v1.SoloBoard.RemoveMember:input_type -> soloboard.v1.RemoveMemberRequest
-	29, // 35: soloboard.v1.SoloBoard.SetMemberRole:input_type -> soloboard.v1.SetMemberRoleRequest
-	45, // 36: soloboard.v1.SoloBoard.ListProjects:input_type -> google.protobuf.Empty
-	6,  // 37: soloboard.v1.SoloBoard.RenameProject:input_type -> soloboard.v1.RenameProjectRequest
-	9,  // 38: soloboard.v1.SoloBoard.UpdateColumns:input_type -> soloboard.v1.UpdateColumnsRequest
-	10, // 39: soloboard.v1.SoloBoard.SaveProjectKey:input_type -> soloboard.v1.SaveProjectKeyRequest
-	5,  // 40: soloboard.v1.SoloBoard.DeleteProject:input_type -> soloboard.v1.ProjectRequest
-	8,  // 41: soloboard.v1.SoloBoard.UndoDeleteProject:input_type -> soloboard.v1.UndoDeleteRequest
-	45, // 42: soloboard.v1.SoloBoard.GetHome:input_type -> google.protobuf.Empty
-	11, // 43: soloboard.v1.SoloBoard.ListTasks:input_type -> soloboard.v1.ListTasksRequest
-	13, // 44: soloboard.v1.SoloBoard.CreateTask:input_type -> soloboard.v1.CreateTaskRequest
-	14, // 45: soloboard.v1.SoloBoard.UpdateTask:input_type -> soloboard.v1.UpdateTaskRequest
-	17, // 46: soloboard.v1.SoloBoard.MoveTask:input_type -> soloboard.v1.MoveTaskRequest
-	18, // 47: soloboard.v1.SoloBoard.PlaceTask:input_type -> soloboard.v1.PlaceTaskRequest
-	15, // 48: soloboard.v1.SoloBoard.DeleteTask:input_type -> soloboard.v1.TaskRequest
-	5,  // 49: soloboard.v1.SoloBoard.DeleteFinishedTasks:input_type -> soloboard.v1.ProjectRequest
-	8,  // 50: soloboard.v1.SoloBoard.UndoDeleteTask:input_type -> soloboard.v1.UndoDeleteRequest
-	42, // 51: soloboard.v1.SoloBoard.AwaitAgentCall:output_type -> soloboard.v1.AwaitAgentCallResponse
-	45, // 52: soloboard.v1.SoloBoard.AnswerAgentCall:output_type -> google.protobuf.Empty
-	37, // 53: soloboard.v1.SoloBoard.GetEncryption:output_type -> soloboard.v1.Encryption
-	37, // 54: soloboard.v1.SoloBoard.SetEncryptionKey:output_type -> soloboard.v1.Encryption
-	45, // 55: soloboard.v1.SoloBoard.ReplaceDocument:output_type -> google.protobuf.Empty
-	37, // 56: soloboard.v1.SoloBoard.ResetEncryption:output_type -> soloboard.v1.Encryption
-	31, // 57: soloboard.v1.SoloBoard.GetSyncedCopy:output_type -> soloboard.v1.SyncedCopy
-	33, // 58: soloboard.v1.SoloBoard.PutSyncedCopy:output_type -> soloboard.v1.PutSyncedCopyResponse
-	45, // 59: soloboard.v1.SoloBoard.DeleteSyncedCopy:output_type -> google.protobuf.Empty
-	45, // 60: soloboard.v1.SoloBoard.DeleteAccount:output_type -> google.protobuf.Empty
-	36, // 61: soloboard.v1.SoloBoard.ShareLocalProject:output_type -> soloboard.v1.ProjectWithTasks
-	36, // 62: soloboard.v1.SoloBoard.StopSharing:output_type -> soloboard.v1.ProjectWithTasks
-	45, // 63: soloboard.v1.SoloBoard.ForgetStoppedProject:output_type -> google.protobuf.Empty
-	21, // 64: soloboard.v1.SoloBoard.CreateInvite:output_type -> soloboard.v1.Invite
-	23, // 65: soloboard.v1.SoloBoard.ListInvites:output_type -> soloboard.v1.ListInvitesResponse
-	45, // 66: soloboard.v1.SoloBoard.CancelInvite:output_type -> google.protobuf.Empty
-	2,  // 67: soloboard.v1.SoloBoard.AcceptInvite:output_type -> soloboard.v1.Project
-	27, // 68: soloboard.v1.SoloBoard.ListMembers:output_type -> soloboard.v1.ListMembersResponse
-	45, // 69: soloboard.v1.SoloBoard.RemoveMember:output_type -> google.protobuf.Empty
-	45, // 70: soloboard.v1.SoloBoard.SetMemberRole:output_type -> google.protobuf.Empty
-	4,  // 71: soloboard.v1.SoloBoard.ListProjects:output_type -> soloboard.v1.ListProjectsResponse
-	2,  // 72: soloboard.v1.SoloBoard.RenameProject:output_type -> soloboard.v1.Project
-	36, // 73: soloboard.v1.SoloBoard.UpdateColumns:output_type -> soloboard.v1.ProjectWithTasks
-	45, // 74: soloboard.v1.SoloBoard.SaveProjectKey:output_type -> google.protobuf.Empty
-	7,  // 75: soloboard.v1.SoloBoard.DeleteProject:output_type -> soloboard.v1.DeleteProjectResponse
-	45, // 76: soloboard.v1.SoloBoard.UndoDeleteProject:output_type -> google.protobuf.Empty
-	19, // 77: soloboard.v1.SoloBoard.GetHome:output_type -> soloboard.v1.HomeResponse
-	12, // 78: soloboard.v1.SoloBoard.ListTasks:output_type -> soloboard.v1.ListTasksResponse
-	3,  // 79: soloboard.v1.SoloBoard.CreateTask:output_type -> soloboard.v1.Task
-	3,  // 80: soloboard.v1.SoloBoard.UpdateTask:output_type -> soloboard.v1.Task
-	3,  // 81: soloboard.v1.SoloBoard.MoveTask:output_type -> soloboard.v1.Task
-	12, // 82: soloboard.v1.SoloBoard.PlaceTask:output_type -> soloboard.v1.ListTasksResponse
-	7,  // 83: soloboard.v1.SoloBoard.DeleteTask:output_type -> soloboard.v1.DeleteProjectResponse
-	16, // 84: soloboard.v1.SoloBoard.DeleteFinishedTasks:output_type -> soloboard.v1.DeleteFinishedTasksResponse
-	45, // 85: soloboard.v1.SoloBoard.UndoDeleteTask:output_type -> google.protobuf.Empty
-	51, // [51:86] is the sub-list for method output_type
-	16, // [16:51] is the sub-list for method input_type
+	30, // 23: soloboard.v1.SoloBoard.AwaitSyncedCopy:input_type -> soloboard.v1.GetSyncedCopyRequest
+	32, // 24: soloboard.v1.SoloBoard.PutSyncedCopy:input_type -> soloboard.v1.PutSyncedCopyRequest
+	45, // 25: soloboard.v1.SoloBoard.DeleteSyncedCopy:input_type -> google.protobuf.Empty
+	45, // 26: soloboard.v1.SoloBoard.DeleteAccount:input_type -> google.protobuf.Empty
+	35, // 27: soloboard.v1.SoloBoard.ShareLocalProject:input_type -> soloboard.v1.ShareLocalProjectRequest
+	5,  // 28: soloboard.v1.SoloBoard.StopSharing:input_type -> soloboard.v1.ProjectRequest
+	5,  // 29: soloboard.v1.SoloBoard.ForgetStoppedProject:input_type -> soloboard.v1.ProjectRequest
+	20, // 30: soloboard.v1.SoloBoard.CreateInvite:input_type -> soloboard.v1.CreateInviteRequest
+	5,  // 31: soloboard.v1.SoloBoard.ListInvites:input_type -> soloboard.v1.ProjectRequest
+	24, // 32: soloboard.v1.SoloBoard.CancelInvite:input_type -> soloboard.v1.CancelInviteRequest
+	25, // 33: soloboard.v1.SoloBoard.AcceptInvite:input_type -> soloboard.v1.AcceptInviteRequest
+	5,  // 34: soloboard.v1.SoloBoard.ListMembers:input_type -> soloboard.v1.ProjectRequest
+	28, // 35: soloboard.v1.SoloBoard.RemoveMember:input_type -> soloboard.v1.RemoveMemberRequest
+	29, // 36: soloboard.v1.SoloBoard.SetMemberRole:input_type -> soloboard.v1.SetMemberRoleRequest
+	45, // 37: soloboard.v1.SoloBoard.ListProjects:input_type -> google.protobuf.Empty
+	6,  // 38: soloboard.v1.SoloBoard.RenameProject:input_type -> soloboard.v1.RenameProjectRequest
+	9,  // 39: soloboard.v1.SoloBoard.UpdateColumns:input_type -> soloboard.v1.UpdateColumnsRequest
+	10, // 40: soloboard.v1.SoloBoard.SaveProjectKey:input_type -> soloboard.v1.SaveProjectKeyRequest
+	5,  // 41: soloboard.v1.SoloBoard.DeleteProject:input_type -> soloboard.v1.ProjectRequest
+	8,  // 42: soloboard.v1.SoloBoard.UndoDeleteProject:input_type -> soloboard.v1.UndoDeleteRequest
+	45, // 43: soloboard.v1.SoloBoard.GetHome:input_type -> google.protobuf.Empty
+	11, // 44: soloboard.v1.SoloBoard.ListTasks:input_type -> soloboard.v1.ListTasksRequest
+	13, // 45: soloboard.v1.SoloBoard.CreateTask:input_type -> soloboard.v1.CreateTaskRequest
+	14, // 46: soloboard.v1.SoloBoard.UpdateTask:input_type -> soloboard.v1.UpdateTaskRequest
+	17, // 47: soloboard.v1.SoloBoard.MoveTask:input_type -> soloboard.v1.MoveTaskRequest
+	18, // 48: soloboard.v1.SoloBoard.PlaceTask:input_type -> soloboard.v1.PlaceTaskRequest
+	15, // 49: soloboard.v1.SoloBoard.DeleteTask:input_type -> soloboard.v1.TaskRequest
+	5,  // 50: soloboard.v1.SoloBoard.DeleteFinishedTasks:input_type -> soloboard.v1.ProjectRequest
+	8,  // 51: soloboard.v1.SoloBoard.UndoDeleteTask:input_type -> soloboard.v1.UndoDeleteRequest
+	42, // 52: soloboard.v1.SoloBoard.AwaitAgentCall:output_type -> soloboard.v1.AwaitAgentCallResponse
+	45, // 53: soloboard.v1.SoloBoard.AnswerAgentCall:output_type -> google.protobuf.Empty
+	37, // 54: soloboard.v1.SoloBoard.GetEncryption:output_type -> soloboard.v1.Encryption
+	37, // 55: soloboard.v1.SoloBoard.SetEncryptionKey:output_type -> soloboard.v1.Encryption
+	45, // 56: soloboard.v1.SoloBoard.ReplaceDocument:output_type -> google.protobuf.Empty
+	37, // 57: soloboard.v1.SoloBoard.ResetEncryption:output_type -> soloboard.v1.Encryption
+	31, // 58: soloboard.v1.SoloBoard.GetSyncedCopy:output_type -> soloboard.v1.SyncedCopy
+	31, // 59: soloboard.v1.SoloBoard.AwaitSyncedCopy:output_type -> soloboard.v1.SyncedCopy
+	33, // 60: soloboard.v1.SoloBoard.PutSyncedCopy:output_type -> soloboard.v1.PutSyncedCopyResponse
+	45, // 61: soloboard.v1.SoloBoard.DeleteSyncedCopy:output_type -> google.protobuf.Empty
+	45, // 62: soloboard.v1.SoloBoard.DeleteAccount:output_type -> google.protobuf.Empty
+	36, // 63: soloboard.v1.SoloBoard.ShareLocalProject:output_type -> soloboard.v1.ProjectWithTasks
+	36, // 64: soloboard.v1.SoloBoard.StopSharing:output_type -> soloboard.v1.ProjectWithTasks
+	45, // 65: soloboard.v1.SoloBoard.ForgetStoppedProject:output_type -> google.protobuf.Empty
+	21, // 66: soloboard.v1.SoloBoard.CreateInvite:output_type -> soloboard.v1.Invite
+	23, // 67: soloboard.v1.SoloBoard.ListInvites:output_type -> soloboard.v1.ListInvitesResponse
+	45, // 68: soloboard.v1.SoloBoard.CancelInvite:output_type -> google.protobuf.Empty
+	2,  // 69: soloboard.v1.SoloBoard.AcceptInvite:output_type -> soloboard.v1.Project
+	27, // 70: soloboard.v1.SoloBoard.ListMembers:output_type -> soloboard.v1.ListMembersResponse
+	45, // 71: soloboard.v1.SoloBoard.RemoveMember:output_type -> google.protobuf.Empty
+	45, // 72: soloboard.v1.SoloBoard.SetMemberRole:output_type -> google.protobuf.Empty
+	4,  // 73: soloboard.v1.SoloBoard.ListProjects:output_type -> soloboard.v1.ListProjectsResponse
+	2,  // 74: soloboard.v1.SoloBoard.RenameProject:output_type -> soloboard.v1.Project
+	36, // 75: soloboard.v1.SoloBoard.UpdateColumns:output_type -> soloboard.v1.ProjectWithTasks
+	45, // 76: soloboard.v1.SoloBoard.SaveProjectKey:output_type -> google.protobuf.Empty
+	7,  // 77: soloboard.v1.SoloBoard.DeleteProject:output_type -> soloboard.v1.DeleteProjectResponse
+	45, // 78: soloboard.v1.SoloBoard.UndoDeleteProject:output_type -> google.protobuf.Empty
+	19, // 79: soloboard.v1.SoloBoard.GetHome:output_type -> soloboard.v1.HomeResponse
+	12, // 80: soloboard.v1.SoloBoard.ListTasks:output_type -> soloboard.v1.ListTasksResponse
+	3,  // 81: soloboard.v1.SoloBoard.CreateTask:output_type -> soloboard.v1.Task
+	3,  // 82: soloboard.v1.SoloBoard.UpdateTask:output_type -> soloboard.v1.Task
+	3,  // 83: soloboard.v1.SoloBoard.MoveTask:output_type -> soloboard.v1.Task
+	12, // 84: soloboard.v1.SoloBoard.PlaceTask:output_type -> soloboard.v1.ListTasksResponse
+	7,  // 85: soloboard.v1.SoloBoard.DeleteTask:output_type -> soloboard.v1.DeleteProjectResponse
+	16, // 86: soloboard.v1.SoloBoard.DeleteFinishedTasks:output_type -> soloboard.v1.DeleteFinishedTasksResponse
+	45, // 87: soloboard.v1.SoloBoard.UndoDeleteTask:output_type -> google.protobuf.Empty
+	52, // [52:88] is the sub-list for method output_type
+	16, // [16:52] is the sub-list for method input_type
 	16, // [16:16] is the sub-list for extension type_name
 	16, // [16:16] is the sub-list for extension extendee
 	0,  // [0:16] is the sub-list for field type_name

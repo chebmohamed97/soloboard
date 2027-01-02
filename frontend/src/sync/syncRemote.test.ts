@@ -29,19 +29,26 @@ test('anything that may have arrived counts as offline', () => {
 });
 
 test('requests and answers are converted', async () => {
-  const seen: unknown[] = [];
+  const seen: unknown[] = [], waited: unknown[] = [], { signal } = new AbortController();
+  const wait = () => transport.wait({ copyId: 'c', knownRevision: 6 }, signal);
   let state = SyncedCopyState.CURRENT;
   const transport = createSyncTransport({
     getSyncedCopy: async (request: unknown) => { seen.push(request); return new SyncedCopy({ state, copyId: 'c', revision: 7n, updatedAt: 'now', document: new Uint8Array([1]), keyId: 'k' }); },
+    awaitSyncedCopy: async (request: unknown, options: unknown) => { waited.push(request, options); return new SyncedCopy({ state, copyId: 'c', revision: 7n, keyId: 'k' }); },
     putSyncedCopy: async (request: unknown) => { seen.push(request); return new PutSyncedCopyResponse({ copyId: 'c', revision: 8n, updatedAt: 'now' }); },
     deleteSyncedCopy: async () => { throw new ConnectError('', Code.Unavailable); },
   } as unknown as SyncRpc);
   expect(await transport.get({ copyId: 'c', knownRevision: 6 })).toEqual({ state: 'current', copyId: 'c', revision: 7, updatedAt: 'now', document: new Uint8Array([1]), keyId: 'k' });
+  expect(await wait()).toEqual({ state: 'current', copyId: 'c', revision: 7 });
+  expect(waited).toMatchObject([{ copyId: 'c', knownRevision: 6n }, { signal }]);
   state = SyncedCopyState.UNCHANGED;
+  expect(await wait()).toEqual({ state: 'unchanged', keyId: 'k' });
   expect(await transport.get({ copyId: 'c', knownRevision: 7 })).toEqual({ state: 'unchanged', keyId: 'k' });
   state = SyncedCopyState.NONE;
+  expect(await wait()).toEqual({ state: 'none' });
   expect(await transport.get({ copyId: '', knownRevision: 0 })).toEqual({ state: 'none' });
   state = SyncedCopyState.UNSPECIFIED;
+  expect(await wait().catch(e => e instanceof TransportError && e.code)).toBe('offline');
   expect(await transport.get({ copyId: '', knownRevision: 0 }).catch(e => e instanceof TransportError && e.code)).toBe('offline');
   expect(await transport.put({ copyId: 'c', baseRevision: 7, document: new Uint8Array([1]), keyId: 'k' })).toEqual({ copyId: 'c', revision: 8, updatedAt: 'now' });
   expect(seen[0]).toMatchObject({ copyId: 'c', knownRevision: 6n });

@@ -199,6 +199,10 @@ service SoloBoard {
   // is not current_key_id, so the answer names the key that the account has now.
   rpc ResetEncryption(ResetEncryptionRequest) returns (Encryption);
   rpc GetSyncedCopy(GetSyncedCopyRequest) returns (SyncedCopy);
+  // Waits up to 18 seconds until the synced copy is no longer the one named here,
+  // or something about it or its key changes. The same answer without a document,
+  // which is UNCHANGED if nothing happened.
+  rpc AwaitSyncedCopy(GetSyncedCopyRequest) returns (SyncedCopy);
   rpc PutSyncedCopy(PutSyncedCopyRequest) returns (PutSyncedCopyResponse);
   // This turns sync off on every device. The account, its key and its shared
   // projects stay.

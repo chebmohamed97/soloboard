@@ -21,17 +21,27 @@ async function twoDevices(newDevice: Parameters<Parameters<typeof test>[2]>[0]['
   return { first, second };
 }
 
-test('a change on one device appears on the other within 20 seconds', async ({ newDevice }) => {
-  test.setTimeout(120_000);
+test('a change on one device appears on the other at once', async ({ newDevice }) => {
   const { first: { page: a }, second: { page: b } } = await twoDevices(newDevice);
   const errors = [watchErrors(a), watchErrors(b)];
+  for (const [from, to, title] of [[a, b, 'Book train'], [b, a, 'Buy map']] as const) {
+    await createTask(from, title);
+    await expect(card(to, title)).toBeVisible({ timeout: 8_000 });
+  }
+  expect(errors).toEqual([[], []]);
+});
+
+test('without waiting for changes, one appears on the other device within 20 seconds', async ({ newDevice }) => {
+  test.setTimeout(120_000);
+  const { first: { page: a }, second: { page: b } } = await twoDevices(newDevice);
+  // As with a server that does not have this call. The reload ends the wait that has begun.
+  for (const page of [a, b]) { await interfere(page, 'AwaitSyncedCopy', () => 'request'); await page.reload(); await expect(card(page, 'Pack')).toBeVisible(); await expectSynced(page); }
   await createTask(a, 'Book train');
   await expect(card(b, 'Book train')).toBeVisible({ timeout: 23_000 });
   await b.locator('.task-card', { hasText: 'Book train' }).dragTo(b.locator('[data-status=waiting]'));
   await expect(column(a, 'waiting')).toHaveText(['Book train'], { timeout: 23_000 });
   await a.goto('/data');
   await expect(syncSwitch(a)).toHaveAttribute('aria-checked', 'true');
-  expect(errors).toEqual([[], []]);
 });
 
 test('offline edits on both devices converge, and a clash offers the other version', async ({ newDevice }) => {

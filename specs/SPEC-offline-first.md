@@ -195,8 +195,12 @@ Turning it off keeps the tasks here and stops exchanging changes. The synced cop
 
 ### When it runs
 
-- Changes are always saved in the browser first, then sent two seconds after the last one.
+- Changes are always saved in the browser first, then sent two seconds after the last one. A single change after at least five quiet seconds is sent after 0.4 seconds.
 - The app checks for changes on opening, on returning to the tab, on reconnecting, and every 20 seconds while visible, as shared projects do today.
+- On top of that, one visible tab per browser waits for changes: a call that the server answers as soon as another device has changed, replaced or deleted the copy or its key, and after 18 seconds at the latest. An answer with news only makes the app check at once. Waiting never replaces or delays the checks every 20 seconds, so if it does not work, everything goes on as without it.
+- After three waits in a row that failed, or whose news turned out to be none, the browser stops waiting. It tries once more when the tab is shown again, on reconnecting, and when the server answers again after an outage. Between failures it pauses for a random time, so that not all browsers come back at once after the server restarts.
+- After a download, waiting rests for a time that grows with the size of the copy: one second for each 8 KB, up to 20 seconds. So the first change appears at once, but steady changes on another device do not bring a large copy much more often than the checks do.
+- An account can have 5 waiting browsers. They count towards the 12,000 in total of [SPEC-mcp.md](SPEC-mcp.md#limits), and may take up 8,000 of them, so that browsers which wait for agents always find a place.
 - Offline changes wait in the browser, survive a reload, and are sent on reconnecting.
 - Only one tab syncs at a time, using a Web Lock.
 
@@ -393,7 +397,7 @@ New calls, all requiring sign-in:
 - One account cannot read, change, or delete another's synced copy.
 - A browser with damaged tasks can go on with the latest version in the account, and nothing is replaced before the person confirms.
 - After importing a backup into such a browser and turning on sync, the account and the other devices have the content of the backup.
-- With sync on for two devices, a change on one appears on the other within about 20 seconds while both are open.
+- With sync on for two devices that are both open, a change after a quiet time appears on the other within about a second on a fast connection. Changes that follow soon after can take up to about 20 seconds with a large copy, and so can all changes if waiting does not work.
 - With sync off, no personal task is sent to the server.
 - Two devices that edit offline and then reconnect end up identical, and every row of the combining table is covered by a test.
 - Interrupting a sync at any point and retrying neither loses nor duplicates tasks.

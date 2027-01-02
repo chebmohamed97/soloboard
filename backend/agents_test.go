@@ -299,7 +299,7 @@ func TestLimitsOnTabs(t *testing.T) {
 	f.relay.mu.Lock()
 	f.relay.waiting = maxTabs
 	f.relay.mu.Unlock()
-	if err := f.relay.enter("192.0.2.2"); status.Code(err) != codes.ResourceExhausted {
+	if err := f.relay.enter("192.0.2.2", maxTabs); status.Code(err) != codes.ResourceExhausted {
 		t.Errorf("over the total: %v", err)
 	}
 

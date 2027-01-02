@@ -27,6 +27,7 @@ const (
 	SoloBoard_ReplaceDocument_FullMethodName      = "/soloboard.v1.SoloBoard/ReplaceDocument"
 	SoloBoard_ResetEncryption_FullMethodName      = "/soloboard.v1.SoloBoard/ResetEncryption"
 	SoloBoard_GetSyncedCopy_FullMethodName        = "/soloboard.v1.SoloBoard/GetSyncedCopy"
+	SoloBoard_AwaitSyncedCopy_FullMethodName      = "/soloboard.v1.SoloBoard/AwaitSyncedCopy"
 	SoloBoard_PutSyncedCopy_FullMethodName        = "/soloboard.v1.SoloBoard/PutSyncedCopy"
 	SoloBoard_DeleteSyncedCopy_FullMethodName     = "/soloboard.v1.SoloBoard/DeleteSyncedCopy"
 	SoloBoard_DeleteAccount_FullMethodName        = "/soloboard.v1.SoloBoard/DeleteAccount"
@@ -81,6 +82,10 @@ type SoloBoardClient interface {
 	// is not current_key_id, so the answer names the key that the account has now.
 	ResetEncryption(ctx context.Context, in *ResetEncryptionRequest, opts ...grpc.CallOption) (*Encryption, error)
 	GetSyncedCopy(ctx context.Context, in *GetSyncedCopyRequest, opts ...grpc.CallOption) (*SyncedCopy, error)
+	// Waits up to 18 seconds until the synced copy is no longer the one named here,
+	// or something about it or its key changes. The same answer without a document,
+	// which is UNCHANGED if nothing happened.
+	AwaitSyncedCopy(ctx context.Context, in *GetSyncedCopyRequest, opts ...grpc.CallOption) (*SyncedCopy, error)
 	PutSyncedCopy(ctx context.Context, in *PutSyncedCopyRequest, opts ...grpc.CallOption) (*PutSyncedCopyResponse, error)
 	// This turns sync off on every device. The account, its key and its shared
 	// projects stay.
@@ -203,6 +208,16 @@ func (c *soloBoardClient) GetSyncedCopy(ctx context.Context, in *GetSyncedCopyRe
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SyncedCopy)
 	err := c.cc.Invoke(ctx, SoloBoard_GetSyncedCopy_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *soloBoardClient) AwaitSyncedCopy(ctx context.Context, in *GetSyncedCopyRequest, opts ...grpc.CallOption) (*SyncedCopy, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SyncedCopy)
+	err := c.cc.Invoke(ctx, SoloBoard_AwaitSyncedCopy_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -513,6 +528,10 @@ type SoloBoardServer interface {
 	// is not current_key_id, so the answer names the key that the account has now.
 	ResetEncryption(context.Context, *ResetEncryptionRequest) (*Encryption, error)
 	GetSyncedCopy(context.Context, *GetSyncedCopyRequest) (*SyncedCopy, error)
+	// Waits up to 18 seconds until the synced copy is no longer the one named here,
+	// or something about it or its key changes. The same answer without a document,
+	// which is UNCHANGED if nothing happened.
+	AwaitSyncedCopy(context.Context, *GetSyncedCopyRequest) (*SyncedCopy, error)
 	PutSyncedCopy(context.Context, *PutSyncedCopyRequest) (*PutSyncedCopyResponse, error)
 	// This turns sync off on every device. The account, its key and its shared
 	// projects stay.
@@ -591,6 +610,9 @@ func (UnimplementedSoloBoardServer) ResetEncryption(context.Context, *ResetEncry
 }
 func (UnimplementedSoloBoardServer) GetSyncedCopy(context.Context, *GetSyncedCopyRequest) (*SyncedCopy, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetSyncedCopy not implemented")
+}
+func (UnimplementedSoloBoardServer) AwaitSyncedCopy(context.Context, *GetSyncedCopyRequest) (*SyncedCopy, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AwaitSyncedCopy not implemented")
 }
 func (UnimplementedSoloBoardServer) PutSyncedCopy(context.Context, *PutSyncedCopyRequest) (*PutSyncedCopyResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method PutSyncedCopy not implemented")
@@ -819,6 +841,24 @@ func _SoloBoard_GetSyncedCopy_Handler(srv interface{}, ctx context.Context, dec 
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SoloBoardServer).GetSyncedCopy(ctx, req.(*GetSyncedCopyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SoloBoard_AwaitSyncedCopy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSyncedCopyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SoloBoardServer).AwaitSyncedCopy(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SoloBoard_AwaitSyncedCopy_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SoloBoardServer).AwaitSyncedCopy(ctx, req.(*GetSyncedCopyRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1361,6 +1401,10 @@ var SoloBoard_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetSyncedCopy",
 			Handler:    _SoloBoard_GetSyncedCopy_Handler,
+		},
+		{
+			MethodName: "AwaitSyncedCopy",
+			Handler:    _SoloBoard_AwaitSyncedCopy_Handler,
 		},
 		{
 			MethodName: "PutSyncedCopy",

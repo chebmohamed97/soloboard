@@ -139,6 +139,7 @@ func (s *server) ReplaceDocument(ctx context.Context, req *pb.ReplaceDocumentReq
 	if err != nil {
 		return nil, internal(err)
 	}
+	s.waiters.announce(owner)
 	return &emptypb.Empty{}, nil
 }
 
@@ -180,5 +181,6 @@ func (s *server) registerKey(ctx context.Context, expected, keyID string, repeat
 	if err = tx.Commit(); err != nil {
 		return nil, internal(err)
 	}
+	s.waiters.announce(owner)
 	return out, nil
 }

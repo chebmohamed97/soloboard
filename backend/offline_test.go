@@ -43,7 +43,7 @@ func newFixture(t *testing.T) fixture {
 	if err = migrate(context.Background(), db); err != nil {
 		t.Fatal(err)
 	}
-	return fixture{t, &server{db: db}}
+	return fixture{t, &server{db: db, agents: newAgentRelay(), waiters: copyWaiters{wait: copyWait}}}
 }
 
 // testKey is the key id of the accounts that as creates.
@@ -134,6 +134,194 @@ func (f fixture) sync(ctx context.Context, doc []byte) (*pb.PutSyncedCopyRespons
 	now, err := f.GetSyncedCopy(ctx, &pb.GetSyncedCopyRequest{})
 	f.must(err)
 	return f.PutSyncedCopy(ctx, &pb.PutSyncedCopyRequest{CopyId: now.CopyId, BaseRevision: now.Revision, Document: doc, KeyId: testKey})
+}
+
+// waits is how many calls wait for a change of the synced copy.
+func (f fixture) waits(ctx context.Context) int {
+	f.waiters.mu.Lock()
+	defer f.waiters.mu.Unlock()
+	return len(f.waiters.accounts[userID(ctx)])
+}
+
+func TestAwaitSyncedCopy(t *testing.T) {
+	f := newFixture(t)
+	const none, unchanged, current = pb.SyncedCopyState_SYNCED_COPY_STATE_NONE, pb.SyncedCopyState_SYNCED_COPY_STATE_UNCHANGED, pb.SyncedCopyState_SYNCED_COPY_STATE_CURRENT
+	const newKey = "fedcba9876543210"
+	ann, bob := f.as("Ann"), f.as("Bob")
+	saved, err := f.sync(ann, document(200))
+	f.must(err)
+	known := &pb.GetSyncedCopyRequest{CopyId: saved.CopyId, KnownRevision: saved.Revision}
+
+	// What a device does not have yet is told at once, without the document.
+	for what, req := range map[string]*pb.GetSyncedCopyRequest{"nothing known": {}, "older": {CopyId: saved.CopyId}, "another copy": {CopyId: "other", KnownRevision: saved.Revision}} {
+		out, err := f.AwaitSyncedCopy(ann, req)
+		f.must(err)
+		if out.State != current || out.Revision != saved.Revision || out.CopyId != saved.CopyId || out.Document != nil {
+			t.Errorf("%s: %v", what, out)
+		}
+	}
+	if out, err := f.AwaitSyncedCopy(bob, known); err != nil || out.State != none {
+		t.Errorf("without a copy: %v, %v", out, err)
+	}
+	_, err = f.AwaitSyncedCopy(ann, &pb.GetSyncedCopyRequest{CopyId: strings.Repeat("x", 2<<10)})
+	f.want("a request that takes up memory", err, codes.InvalidArgument)
+
+	// Everything that changes the copy or its key ends the wait.
+	for _, step := range []struct {
+		what   string
+		change func() error
+		state  pb.SyncedCopyState
+		keyID  string
+	}{
+		{"an upload", func() error { _, err := f.sync(ann, document(200)); return err }, current, testKey},
+		{"a new key", func() error {
+			_, err := f.SetEncryptionKey(ann, &pb.EncryptionKeyRequest{CurrentKeyId: testKey, KeyId: newKey})
+			return err
+		}, unchanged, testKey},
+		{"the document under the new key", func() error {
+			_, err := f.ReplaceDocument(ann, &pb.ReplaceDocumentRequest{PreviousKeyId: testKey, KeyId: newKey, Document: document(200)})
+			return err
+		}, unchanged, newKey},
+		{"starting over", func() error {
+			_, err := f.ResetEncryption(ann, &pb.ResetEncryptionRequest{CurrentKeyId: newKey, KeyId: testKey})
+			return err
+		}, none, ""},
+		{"deleting the copy", func() error { _, err := f.DeleteSyncedCopy(ann, &emptypb.Empty{}); return err }, none, ""},
+		{"deleting the account", func() error { return f.deleteStored(context.Background(), userID(ann)) }, none, ""},
+	} {
+		now, err := f.GetSyncedCopy(ann, &pb.GetSyncedCopyRequest{})
+		f.must(err)
+		if now.State == none {
+			again, err := f.sync(ann, document(200))
+			f.must(err)
+			now.CopyId, now.Revision = again.CopyId, again.Revision
+		}
+		type result struct {
+			out *pb.SyncedCopy
+			err error
+		}
+		results := make(chan result, 2)
+		for range 2 {
+			go func() {
+				out, err := f.AwaitSyncedCopy(ann, &pb.GetSyncedCopyRequest{CopyId: now.CopyId, KnownRevision: now.Revision})
+				results <- result{out, err}
+			}()
+		}
+		waitUntil(t, "both devices wait", func() bool { return f.waits(ann) == 2 })
+		if _, err = f.sync(bob, document(50)); err != nil {
+			t.Fatal(err)
+		}
+		if n := f.waits(ann); n != 2 {
+			t.Errorf("%s: a change of another account ended a wait, %d left", step.what, n)
+		}
+		f.must(step.change())
+		for range 2 {
+			select {
+			case got := <-results:
+				if got.err != nil || got.out.State != step.state || got.out.KeyId != step.keyID {
+					t.Errorf("%s: %v, %v", step.what, got.out, got.err)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatalf("%s did not end the wait", step.what)
+			}
+		}
+	}
+	if n := f.waits(ann); n != 0 {
+		t.Errorf("%d waits left", n)
+	}
+}
+
+func TestAwaitSyncedCopyEnds(t *testing.T) {
+	f := newFixture(t)
+	ann := f.as("Ann")
+	saved, err := f.sync(ann, document(200))
+	f.must(err)
+	known := &pb.GetSyncedCopyRequest{CopyId: saved.CopyId, KnownRevision: saved.Revision}
+
+	ctx, cancel := context.WithCancel(ann)
+	ended := make(chan error, maxTabsPerAddress)
+	for range maxTabsPerAddress {
+		go func() { _, err := f.AwaitSyncedCopy(ctx, known); ended <- err }()
+	}
+	waitUntil(t, "all wait", func() bool { return f.waits(ann) == maxTabsPerAddress })
+	// Each looks once before it waits.
+	time.Sleep(200 * time.Millisecond)
+	if open := f.db.Stats().InUse; open != 0 {
+		t.Errorf("waiting holds %d database connections", open)
+	}
+	_, err = f.AwaitSyncedCopy(ann, known)
+	f.want("one wait too many", err, codes.ResourceExhausted)
+	// Closing the tabs makes room again.
+	cancel()
+	for range maxTabsPerAddress {
+		f.want("a closed tab", <-ended, codes.Canceled)
+	}
+	f.waiters.wait = 50 * time.Millisecond
+	out, err := f.AwaitSyncedCopy(ann, known)
+	if err != nil || out.State != pb.SyncedCopyState_SYNCED_COPY_STATE_UNCHANGED || out.KeyId != testKey {
+		t.Errorf("without a change: %v, %v", out, err)
+	}
+	if f.agents.waiting != 0 || len(f.agents.addresses) != 0 || f.waits(ann) != 0 {
+		t.Errorf("left behind: %d, %v", f.agents.waiting, f.agents.addresses)
+	}
+}
+
+func TestWaitsLeaveRoomForOtherCalls(t *testing.T) {
+	f := newFixture(t)
+	const accounts = 200
+	who := func(ctx context.Context, _ string) (context.Context, error) {
+		sent, _ := metadata.FromIncomingContext(ctx)
+		return context.WithValue(ctx, identityKey{}, identity{id: sent.Get("user")[0]}), nil
+	}
+	conn := pb.NewSoloBoardClient(serve(t, f.server, who))
+	as := func(i int) context.Context {
+		return metadata.AppendToOutgoingContext(context.Background(), "user", fmt.Sprintf("user-%d", i))
+	}
+	f.exec(`INSERT INTO users(id,email,name) SELECT 'user-'||i,'user-'||i,'' FROM generate_series(0,$1) i ON CONFLICT DO NOTHING`, accounts-1)
+	f.exec(`INSERT INTO synced_copies(owner_id,copy_id,revision,document,key_id,updated_at) SELECT 'user-'||i,'copy',1,$2,$3,now() FROM generate_series(0,$1) i ON CONFLICT DO NOTHING`, accounts-1, document(200), testKey)
+	const waits = accounts * maxTabsPerAddress
+	if waits*usualAnswerBytes <= maxAnswerBytes {
+		t.Fatal("too few to show anything")
+	}
+	waiting, stop := context.WithCancel(context.Background())
+	defer stop()
+	ended := make(chan error, waits)
+	for i := range waits {
+		go func() {
+			ctx, cancel := context.WithCancel(as(i % accounts))
+			defer cancel()
+			context.AfterFunc(waiting, cancel)
+			_, err := conn.AwaitSyncedCopy(ctx, &pb.GetSyncedCopyRequest{CopyId: "copy", KnownRevision: 1})
+			ended <- err
+		}()
+	}
+	waitUntil(t, "all wait", func() bool { f.agents.mu.Lock(); defer f.agents.mu.Unlock(); return f.agents.waiting == waits })
+	started := time.Now()
+	for i, err := range parallel(accounts, func(i int) error {
+		_, err := conn.GetSyncedCopy(as(i), &pb.GetSyncedCopyRequest{CopyId: "copy", KnownRevision: 1})
+		return err
+	}) {
+		if err != nil {
+			t.Fatalf("account %d: %v", i, err)
+		}
+	}
+	if took := time.Since(started); took > 3*time.Second {
+		t.Errorf("other calls took %v", took)
+	}
+	if n := len(ended); n != 0 {
+		t.Errorf("%d waits ended: %v", n, <-ended)
+	}
+	stop()
+	for range waits {
+		f.want("a closed tab", <-ended, codes.Canceled)
+	}
+	waitUntil(t, "nothing is left", func() bool { f.agents.mu.Lock(); defer f.agents.mu.Unlock(); return f.agents.waiting == 0 })
+
+	// Agents still have places when no more browsers may wait for a copy.
+	f.agents.waiting = maxCopyWaits
+	_, err := f.AwaitSyncedCopy(f.as("Ann"), &pb.GetSyncedCopyRequest{})
+	f.want("a wait over the limit", err, codes.ResourceExhausted)
+	f.must(f.agents.enter("192.0.2.1", maxTabs))
 }
 
 func TestSyncedCopy(t *testing.T) {

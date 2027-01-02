@@ -254,10 +254,11 @@ func (r *agentRelay) removeTab(code string, tab *waitingTab) bool {
 	return true
 }
 
-func (r *agentRelay) enter(address string) error {
+// enter counts a call that waits, unless as many as most wait already.
+func (r *agentRelay) enter(address string, most int) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.waiting >= maxTabs || r.addresses[address] >= maxTabsPerAddress {
+	if r.waiting >= most || r.addresses[address] >= maxTabsPerAddress {
 		return exhausted(reasonRateLimited, "too many browsers are waiting, try again in a moment")
 	}
 	r.waiting++
@@ -276,7 +277,7 @@ func (r *agentRelay) leave(address string) {
 
 // await returns the next call for a tab, or nil if none comes.
 func (r *agentRelay) await(ctx context.Context, who tabIdentity) (*pb.AgentCall, error) {
-	if err := r.enter(who.address); err != nil {
+	if err := r.enter(who.address, maxTabs); err != nil {
 		return nil, err
 	}
 	defer r.leave(who.address)

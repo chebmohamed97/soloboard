@@ -1,9 +1,10 @@
-// What the engine needs from the server, mirroring GetSyncedCopy, PutSyncedCopy
-// and DeleteSyncedCopy.
+// What the engine needs from the server, mirroring GetSyncedCopy, AwaitSyncedCopy,
+// PutSyncedCopy and DeleteSyncedCopy.
 export type RemoteCopy =
   | { state: 'none' }
   | { state: 'unchanged'; keyId: string }
   | { state: 'current'; copyId: string; revision: number; updatedAt: string; document: Uint8Array<ArrayBuffer>; keyId: string };
+export type RemoteNews = Exclude<RemoteCopy, { state: 'current' }> | { state: 'current'; copyId: string; revision: number };
 export type Upload = { copyId: string; baseRevision: number; document: Uint8Array<ArrayBuffer>; keyId: string };
 
 export type TransportErrorCode =
@@ -27,6 +28,9 @@ export class TransportError extends Error {
 export interface SyncTransport {
   // An empty copyId asks for whatever copy the account has.
   get(request: { copyId: string; knownRevision: number }): Promise<RemoteCopy>;
+  // Like get without the document, but answers only once there is something else
+  // than what is known, or after 18 seconds (copyWait in backend/limits.go).
+  wait(request: { copyId: string; knownRevision: number }, signal: AbortSignal): Promise<RemoteNews>;
   // An empty copyId creates the copy.
   put(upload: Upload): Promise<{ copyId: string; revision: number; updatedAt: string }>;
   delete(): Promise<void>;
